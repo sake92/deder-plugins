@@ -1,0 +1,52 @@
+module ba.sake.deder.plugins.microbench
+
+import "https://sake92.github.io/deder/config-api/DederPlugins.pkl" as P
+
+class MicrobenchPlugin extends P.DederPlugin {
+  id = "microbench"
+  version: String = "0.7.1-SNAPSHOT"
+  deps { "ba.sake::deder-microbench:\(version)" }
+  config: MicrobenchPluginConfig = new {}
+
+  /// The Scala Microbenchmark Harness library at `microbenchVersion`, for a benchmark module's
+  /// `deps { ...microbench.deps() }`.
+  function deps(): Listing<String> = new {
+    "io.github.wojciechmazur::microbench::\(config.defaults.microbenchVersion)"
+  }
+}
+
+class MicrobenchPluginConfig {
+  defaults: ModuleDefaults = new {}
+  modules: Mapping<String, ModuleOverride> = new Mapping {
+    default = (key) -> new ModuleOverride {}
+  }
+}
+
+class ModuleDefaults {
+  /// Generate the benchmark entry point and enable `microbenchRun` / `microbenchList`.
+  enabled: Boolean = false
+  /// Version of the Scala Microbenchmark Harness library, the same for all modules.
+  /// Benchmark modules depend on it with `deps { ...microbench.deps() }`.
+  microbenchVersion: String(!isEmpty) = "1.0.1"
+  /// Fully qualified benchmark classes added to the ones found by scanning the module sources.
+  benchmarkClasses: Listing<String> = new {}
+  /// Fully qualified classes left out of the generated entry point.
+  excludedClasses: Listing<String> = new {}
+  /// JVM options for the benchmark launcher (JVM modules only).
+  jvmOptions: Listing<String> = new {}
+  /// Node.js executable (Scala.js modules only).
+  node: String(!isEmpty) = "node"
+  /// Node.js options (Scala.js modules only).
+  nodeOptions: Listing<String> = new {}
+}
+
+class ModuleOverride {
+  enabled: Boolean?
+  benchmarkClasses: Listing<String>?
+  excludedClasses: Listing<String>?
+  jvmOptions: Listing<String>?
+  node: String(!isEmpty)?
+  nodeOptions: Listing<String>?
+}
+
+config: MicrobenchPluginConfig = new {}

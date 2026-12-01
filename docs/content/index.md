@@ -55,5 +55,7 @@ Each plugin also has an `examples/` folder in this GitHub repository.
 | Generates editable Scala sources from OpenAPI or JSON Schema. | |
 | **[JMH](plugins/jmh.html)** | [early-access](config/deder-jmh/early-access/JmhPlugin.pkl) |
 | Runs Java and Scala microbenchmarks. | |
+| **[Microbench](plugins/microbench.html)** | [early-access](config/deder-microbench/early-access/MicrobenchPlugin.pkl) |
+| Runs benchmarks on the JVM, Scala Native and Scala.js. | |
 | **[OWASP Dependency-Check](plugins/owasp-dependency-check.html)** | [early-access](config/deder-owasp-dependency-check/early-access/OwaspPlugin.pkl) |
 | Scans runtime dependencies for known vulnerabilities. | |

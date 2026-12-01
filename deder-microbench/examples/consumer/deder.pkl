@@ -1,0 +1,40 @@
+amends "https://sake92.github.io/deder/config/early-access/DederProject.pkl"
+import "../../resources/MicrobenchPlugin.pkl" as Microbench
+
+local const scalaVer = "3.9.0"
+
+local const microbench = new Microbench.MicrobenchPlugin {
+  version = "0.7.1-SNAPSHOT"
+  config { defaults { enabled = true; microbenchVersion = "1.0.1" } }
+}
+
+plugins { microbench }
+
+// The same benchmark sources on every platform.
+modules {
+  new ScalaModule {
+    id = "benchmarks-jvm"
+    root = "."
+    sources { "shared/src" }
+    scalaVersion = scalaVer
+    deps { ...microbench.deps() }
+  }
+  new ScalaNativeModule {
+    id = "benchmarks-native"
+    root = "."
+    sources { "shared/src" }
+    scalaVersion = scalaVer
+    // SMH is built with this Scala Native version; older ones cannot read it.
+    scalaNativeVersion = "0.5.13"
+    multithreading = true
+    deps { ...microbench.deps() }
+  }
+  new ScalaJsModule {
+    id = "benchmarks-js"
+    root = "."
+    sources { "shared/src" }
+    scalaVersion = scalaVer
+    scalaJsVersion = "1.22.0"
+    deps { ...microbench.deps() }
+  }
+}

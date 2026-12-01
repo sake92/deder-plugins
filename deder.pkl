@@ -315,6 +315,23 @@ local const owaspModules =
     }
   }.get
 
+local const microbenchModules =
+  new CreateScalaModules {
+    root = "deder-microbench"
+    id = "deder-microbench"
+    layout = "default"
+    template = new ScalaModule {
+      scalaVersion = versions.scala
+      deps { "ba.sake::deder-plugin-api:\(versions.dederPluginApi)" }
+      pomSettings = pom("deder-microbench", "Deder Microbench Plugin", "Deder plugin for Scala Microbenchmark Harness benchmarks on the JVM, Scala Native and Scala.js")
+      publish = true
+      publishTo = publishRepo
+    }
+    testTemplate = (template.asTest()) {
+      deps { "org.scalameta::munit:\(versions.munit)" }
+    }
+  }.get
+
 modules {
   ...owaspModules.all
   ...pluginModules.all
@@ -327,4 +344,5 @@ modules {
   ...springBootModules.all
   ...flywayModules.all
   ...jmhModules.all
+  ...microbenchModules.all
 }
