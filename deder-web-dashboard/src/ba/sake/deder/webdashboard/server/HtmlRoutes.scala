@@ -24,7 +24,7 @@ class HtmlRoutes(
 
   val routes = Routes {
     case GET -> Path() =>
-      Response.redirect("/server")
+      Response.redirectPermanent("/server")
 
     case GET -> Path("modules") =>
       val content = ModulesPage.modulesTable(project)
