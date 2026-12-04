@@ -124,7 +124,7 @@ class DashboardService(internals: DederProjectInternals, tasksRegistry: TasksReg
   }
 
   def requestStatusesJson: String =
-    requestStatuses.toJson
+    requestStatuses.toJson()
 
   // --- history filtering ---
 

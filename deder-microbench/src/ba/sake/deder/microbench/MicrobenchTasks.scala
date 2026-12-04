@@ -126,7 +126,7 @@ private[microbench] object MicrobenchTasks {
         val settings = MicrobenchSettings.forModule(ctx.module.id, config)
         requireEnabled(settings, ctx.module.id)
         requireEntryPoint(mainClass, ctx.module.id)
-        val command = binary +: benchmarkArgs(list, ctx.args)
+        val command = binary.absPath.toString +: benchmarkArgs(list, ctx.args)
         ctx.notifications.add(ServerNotification.RunSubprocess(command, Map.empty, ctx.watch))
         command
       }
@@ -148,7 +148,7 @@ private[microbench] object MicrobenchTasks {
         val settings = MicrobenchSettings.forModule(ctx.module.id, config)
         requireEnabled(settings, ctx.module.id)
         requireEntryPoint(mainClass, ctx.module.id)
-        val module = linkedModule(os.Path(linkedDir))
+        val module = linkedModule(linkedDir.absPath)
         val args = benchmarkArgs(list, ctx.args)
         // `-gc true` makes the harness call `gc()`, which Node.js only exposes on request.
         val collects = args.sliding(2).contains(Seq("-gc", "true"))
