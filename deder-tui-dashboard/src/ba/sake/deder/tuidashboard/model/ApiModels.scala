@@ -6,7 +6,7 @@ case class ApiModule(id: String, `type`: String, deps: Int) derives JsonRW
 case class StatsOverview(totalRequestsServed: Long, totalErrors: Long, uptimeSecs: Long) derives JsonRW
 case class ApiHistoryEntry(requestId: String, caller: String, taskName: String, moduleIds: Seq[String], startTimeMs: Long, durationMs: Long, success: Boolean) derives JsonRW
 
-enum ApiRequestState(val label: String):
+enum ApiRequestState(val label: String) derives JsonRW:
   case Queued extends ApiRequestState("QUEUED")
   case AcquiringLocks extends ApiRequestState("ACQUIRING_LOCKS")
   case Executing extends ApiRequestState("EXECUTING")

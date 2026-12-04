@@ -24,7 +24,7 @@ case class ApiHistoryEntry(
     success: Boolean
 ) derives JsonRW
 
-enum ApiRequestState(val label: String):
+enum ApiRequestState(val label: String) derives JsonRW:
   case Queued extends ApiRequestState("QUEUED")
   case AcquiringLocks extends ApiRequestState("ACQUIRING_LOCKS")
   case Executing extends ApiRequestState("EXECUTING")
