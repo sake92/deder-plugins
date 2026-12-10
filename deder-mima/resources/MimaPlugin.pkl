@@ -1,0 +1,67 @@
+module ba.sake.deder.plugins.mima
+
+import "https://sake92.github.io/deder/config-api/DederPlugins.pkl" as P
+
+/// Which compatibility direction to check.
+/// - "backward": code compiled against a previous version still links against the current one
+/// - "forward": code compiled against the current version still links against a previous one
+/// - "both": both of the above
+typealias CheckDirection = "backward" | "forward" | "both"
+
+class MimaPlugin extends P.DederPlugin {
+  id = "mima"
+  version: String = "0.7.1-SNAPSHOT"
+  deps { "ba.sake::deder-mima:\(version)" }
+  config: MimaPluginConfig = new {}
+}
+
+class MimaPluginConfig {
+  defaults: ModuleDefaults = new {}
+  modules: Mapping<String, ModuleOverride>
+}
+
+/// Excludes problems of a given MiMa problem type whose name matches a glob,
+/// e.g. `new ProblemFilter { problem = "DirectMissingMethodProblem"; name = "com.example.internal.*" }`.
+/// Use `problem = "Problem"` to match every problem type.
+class ProblemFilter {
+  /// Simple class name of a MiMa problem in `com.typesafe.tools.mima.core`, e.g. "MissingClassProblem".
+  problem: String(!isEmpty)
+  /// Fully qualified member or class name; `*` matches any sequence of characters.
+  name: String(!isEmpty)
+}
+
+class ModuleDefaults {
+  enabled: Boolean = true
+  /// Previously published versions of this module to check against.
+  /// Coordinates are taken from the module's `pomSettings` (groupId, artifactId and Scala suffix).
+  previousVersions: Listing<String> = new {}
+  /// Explicit previous artifacts, e.g. "com.example::mylib:1.0.0".
+  /// When non-empty, used instead of coordinates derived from `previousVersions`.
+  previousArtifacts: Listing<String> = new {}
+  checkDirection: CheckDirection = "backward"
+  /// Filters applied to every comparison, in both directions.
+  binaryIssueFilters: Listing<ProblemFilter> = new {}
+  /// Backward-only filters keyed by version: they apply when checking against
+  /// a previous version less than or equal to the key (same semantics as sbt-mima).
+  backwardIssueFilters: Mapping<String, Listing<ProblemFilter>>
+  /// Forward-only filters keyed by version, with the same semantics as `backwardIssueFilters`.
+  forwardIssueFilters: Mapping<String, Listing<ProblemFilter>>
+  /// Fully qualified annotation names; classes and members annotated with them are not checked.
+  excludeAnnotations: Listing<String> = new {}
+  /// Report IncompatibleSignatureProblem (generic signature changes); noisy, off by default.
+  reportSignatureProblems: Boolean = false
+}
+
+class ModuleOverride {
+  enabled: Boolean? = null
+  previousVersions: Listing<String>? = null
+  previousArtifacts: Listing<String>? = null
+  checkDirection: CheckDirection? = null
+  binaryIssueFilters: Listing<ProblemFilter>? = null
+  backwardIssueFilters: Mapping<String, Listing<ProblemFilter>>? = null
+  forwardIssueFilters: Mapping<String, Listing<ProblemFilter>>? = null
+  excludeAnnotations: Listing<String>? = null
+  reportSignatureProblems: Boolean? = null
+}
+
+config: MimaPluginConfig = new {}

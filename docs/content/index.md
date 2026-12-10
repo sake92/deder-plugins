@@ -59,3 +59,5 @@ Each plugin also has an `examples/` folder in this GitHub repository.
 | Runs benchmarks on the JVM, Scala Native and Scala.js. | |
 | **[OWASP Dependency-Check](plugins/owasp-dependency-check.html)** | [early-access](config/deder-owasp-dependency-check/early-access/OwaspPlugin.pkl) |
 | Scans runtime dependencies for known vulnerabilities. | |
+| **[MiMa](plugins/mima.html)** | [early-access](config/deder-mima/early-access/MimaPlugin.pkl) |
+| Checks binary compatibility against previous releases. | |

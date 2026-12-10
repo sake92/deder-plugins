@@ -1,0 +1,40 @@
+amends "https://sake92.github.io/deder/config/v0.24.0/DederProject.pkl"
+
+import "../../resources/MimaPlugin.pkl" as MiMa
+
+// Try it out:
+//   LIB_VERSION=0.1.0 deder exec -t publishLocal -m consumer
+//   edit src/consumer/Greeter.scala (e.g. remove or rename a method)
+//   deder exec -t mimaReportBinaryIssues -m consumer
+repositories {
+  new MavenRepository { url = "file://\(read("env:HOME"))/.m2/repository" }
+}
+
+plugins {
+  new MiMa.MimaPlugin {
+    version = "0.7.1-SNAPSHOT"
+    config {
+      defaults {
+        previousVersions { "0.1.0" }
+        binaryIssueFilters {
+          // anything under an `internal` package is not public API
+          new MiMa.ProblemFilter { problem = "Problem"; name = "consumer.internal.*" }
+        }
+      }
+    }
+  }
+}
+
+modules {
+  new ScalaModule {
+    id = "consumer"
+    root = "."
+    scalaVersion = "3.9.0"
+    publish = true
+    pomSettings {
+      groupId = "com.example"
+      artifactId = "mima-consumer"
+      version = read?("env:LIB_VERSION") ?? "0.2.0-SNAPSHOT"
+    }
+  }
+}
