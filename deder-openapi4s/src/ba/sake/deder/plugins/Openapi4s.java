@@ -9,8 +9,8 @@ import java.lang.StringBuilder;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import org.jspecify.annotations.NonNull;
 import org.pkl.config.java.mapper.Named;
-import org.pkl.config.java.mapper.NonNull;
 
 public final class Openapi4s {
   public final @NonNull Openapi4sPluginConfig config;

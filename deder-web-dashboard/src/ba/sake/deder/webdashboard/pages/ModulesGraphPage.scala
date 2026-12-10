@@ -1,7 +1,7 @@
 package ba.sake.deder.webdashboard.pages
 
 
-import play.twirl.api.HtmlFormat
+import ba.sake.sharaf.html.HtmlFormat
 import ba.sake.sharaf.*, ba.sake.sharaf.{given, *}
 import ba.sake.deder.config.DederProject
 import ba.sake.deder.config.DederProject.{DederModule}

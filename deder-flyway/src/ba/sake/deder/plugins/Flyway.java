@@ -9,8 +9,8 @@ import java.lang.StringBuilder;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import org.jspecify.annotations.NonNull;
 import org.pkl.config.java.mapper.Named;
-import org.pkl.config.java.mapper.NonNull;
 
 public final class Flyway {
   public final @NonNull FlywayPluginConfig config;
@@ -191,10 +191,8 @@ public final class Flyway {
 
     public final boolean cleanDisabled;
 
-    public ModuleDefaults(@Named("enabled") boolean enabled,
-        @Named("url") @NonNull String url,
-        @Named("user") @NonNull String user,
-        @Named("password") @NonNull String password,
+    public ModuleDefaults(@Named("enabled") boolean enabled, @Named("url") @NonNull String url,
+        @Named("user") @NonNull String user, @Named("password") @NonNull String password,
         @Named("locations") @NonNull List<@NonNull String> locations,
         @Named("schemas") @NonNull List<@NonNull String> schemas,
         @Named("jdbcDeps") @NonNull List<@NonNull String> jdbcDeps,
@@ -274,7 +272,7 @@ public final class Flyway {
 
     @Override
     public String toString() {
-      StringBuilder builder = new StringBuilder(400);
+      StringBuilder builder = new StringBuilder(450);
       builder.append(ModuleDefaults.class.getSimpleName()).append(" {");
       appendProperty(builder, "enabled", this.enabled);
       appendProperty(builder, "url", this.url);
@@ -306,10 +304,8 @@ public final class Flyway {
 
     public final Boolean cleanDisabled;
 
-    public ModuleOverride(@Named("enabled") Boolean enabled,
-        @Named("url") String url,
-        @Named("user") String user,
-        @Named("password") String password,
+    public ModuleOverride(@Named("enabled") Boolean enabled, @Named("url") String url,
+        @Named("user") String user, @Named("password") String password,
         @Named("locations") List<@NonNull String> locations,
         @Named("schemas") List<@NonNull String> schemas,
         @Named("jdbcDeps") List<@NonNull String> jdbcDeps,
@@ -389,7 +385,7 @@ public final class Flyway {
 
     @Override
     public String toString() {
-      StringBuilder builder = new StringBuilder(400);
+      StringBuilder builder = new StringBuilder(450);
       builder.append(ModuleOverride.class.getSimpleName()).append(" {");
       appendProperty(builder, "enabled", this.enabled);
       appendProperty(builder, "url", this.url);
