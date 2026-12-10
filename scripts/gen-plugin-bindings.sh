@@ -34,10 +34,11 @@ fi
 for file in "${config_files[@]}"; do
     if [ -f "$file" ]; then
         PKL_FILE="$file"
-        PLUGIN_DIR_TEMP=$(mktemp -d --suffix=_PKL_JAVA_GEN)
+        PLUGIN_DIR_TEMP=$(mktemp -d "${TMPDIR:-/tmp}/pkl-java-gen.XXXXXX")
         echo "Generating Java bindings from config: $PKL_FILE"
 
-        pkl-codegen-java "$PKL_FILE" -o "$PLUGIN_DIR_TEMP"
+        # org.pkl.config.java.mapper.NonNull is deprecated since Pkl 0.32
+        pkl-codegen-java --non-null-annotation org.jspecify.annotations.NonNull "$PKL_FILE" -o "$PLUGIN_DIR_TEMP"
 
         cp -r "$PLUGIN_DIR_TEMP/java/." "$PLUGIN_DIR/src"
         cp -r "$PLUGIN_DIR_TEMP/resources/." "$PLUGIN_DIR/resources"
