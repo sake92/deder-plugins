@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Check binary compatibility against previous releases">
+  <title>MiMa | Deder Plugins</title>
+  <link rel="canonical" href="https://sake92.github.io/deder-plugins/plugins/mima.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="MiMa">
+  <meta property="og:description" content="Check binary compatibility against previous releases">
+  <meta property="og:url" content="https://sake92.github.io/deder-plugins/plugins/mima.html">
+  <meta property="og:site_name" content="Deder Plugins">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="MiMa">
+  <meta name="twitter:description" content="Check binary compatibility against previous releases">
+  <link rel="shortcut icon" href="https://sake92.github.io/deder-plugins/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/deder-plugins/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/deder-plugins/">Deder Plugins</a>
+    <div></div>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="mima">MiMa<a href="#mima" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>Checks binary compatibility of Java and Scala modules (JVM, Scala.js, Scala Native) against previously published versions, using <a href="https://github.com/lightbend-labs/mima">MiMa</a>. Test modules are not supported.</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-mima/early-access/MimaPlugin.pkl"</span> <span class="hljs-keyword">as</span> MiMa</span>
+
+<span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> MiMa.<span class="hljs-property">MimaPlugin</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">defaults</span> {
+        <span class="hljs-property">previousVersions</span> { <span class="hljs-string">"1.0.0"</span>; <span class="hljs-string">"1.1.0"</span> }
+        <span class="hljs-property">binaryIssueFilters</span> {
+          <span class="hljs-keyword">new</span> MiMa.<span class="hljs-property">ProblemFilter</span> { <span class="hljs-property">problem</span> = <span class="hljs-string">"Problem"</span>; <span class="hljs-property">name</span> = <span class="hljs-string">"com.example.internal.*"</span> }
+        }
+      }
+    }
+  }
+}
+</code></pre>
+     <p>Run <code>deder exec -t mimaReportBinaryIssues</code> for all modules, or add <code>-m &lt;module-id&gt;</code>. The task fails when it finds problems and prints a <code>ProblemFilter</code> you can paste into the config for each one. Modules without previous versions are skipped.</p>
+     <h2 id="previous-artifacts">Previous artifacts<a href="#previous-artifacts" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>By default, the coordinates come from the module's <code>pomSettings</code>: its <code>groupId</code>, its <code>artifactId</code> with the Scala/platform suffix (e.g. <code>mylib_3</code>), and each entry of <code>previousVersions</code>. They are resolved from the project's repositories, without transitive dependencies.</p>
+     <p>If the coordinates changed (e.g. after a rename), list them explicitly in <code>previousArtifacts</code>, e.g. <code>"com.example::old-name:0.9.0"</code>. When <code>previousArtifacts</code> is non-empty, <code>previousVersions</code> is ignored.</p>
+     <h2 id="filters">Filters<a href="#filters" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>A <code>ProblemFilter</code> excludes problems of a given type whose name matches a glob:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-keyword">new</span> MiMa.<span class="hljs-property">ProblemFilter</span> { <span class="hljs-property">problem</span> = <span class="hljs-string">"DirectMissingMethodProblem"</span>; <span class="hljs-property">name</span> = <span class="hljs-string">"com.example.Api.oldMethod"</span> }
+</code></pre>
+     <p><code>problem</code> is the simple class name of a <a href="https://github.com/lightbend-labs/mima/blob/main/core/src/main/scala/com/typesafe/tools/mima/core/Problems.scala">MiMa problem</a>, or <code>"Problem"</code> to match all types. Unknown types fail plugin initialization.</p>
+     <p><code>backwardIssueFilters</code> and <code>forwardIssueFilters</code> are keyed by version: a filter applies when checking against that version or an older one, the same as in sbt-mima. Use them for breaks you accepted in a past release:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">backwardIssueFilters</span> {
+  [<span class="hljs-string">"1.1.0"</span>] { <span class="hljs-keyword">new</span> MiMa.<span class="hljs-property">ProblemFilter</span> { <span class="hljs-property">problem</span> = <span class="hljs-string">"MissingClassProblem"</span>; <span class="hljs-property">name</span> = <span class="hljs-string">"com.example.Legacy"</span> } }
+}
+</code></pre>
+     <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>.</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Field</th>
+        <th>Default</th>
+        <th>Purpose</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>enabled</code></td>
+        <td><code>true</code></td>
+        <td>Enable the check.</td>
+       </tr>
+       <tr>
+        <td><code>previousVersions</code></td>
+        <td>empty</td>
+        <td>Versions to compare against, using <code>pomSettings</code> coordinates.</td>
+       </tr>
+       <tr>
+        <td><code>previousArtifacts</code></td>
+        <td>empty</td>
+        <td>Explicit coordinates; overrides <code>previousVersions</code> when set.</td>
+       </tr>
+       <tr>
+        <td><code>checkDirection</code></td>
+        <td><code>"backward"</code></td>
+        <td><code>"backward"</code>, <code>"forward"</code> or <code>"both"</code>.</td>
+       </tr>
+       <tr>
+        <td><code>binaryIssueFilters</code></td>
+        <td>empty</td>
+        <td>Filters for all versions and directions.</td>
+       </tr>
+       <tr>
+        <td><code>backwardIssueFilters</code></td>
+        <td>empty</td>
+        <td>Backward-only filters, keyed by version.</td>
+       </tr>
+       <tr>
+        <td><code>forwardIssueFilters</code></td>
+        <td>empty</td>
+        <td>Forward-only filters, keyed by version.</td>
+       </tr>
+       <tr>
+        <td><code>excludeAnnotations</code></td>
+        <td>empty</td>
+        <td>Fully qualified annotations; annotated classes and members are skipped.</td>
+       </tr>
+       <tr>
+        <td><code>reportSignatureProblems</code></td>
+        <td><code>false</code></td>
+        <td>Report generic signature changes (<code>IncompatibleSignatureProblem</code>).</td>
+       </tr>
+      </tbody>
+     </table>
+     <p>MiMa core 1.2.1 is bundled and runs in-process.</p>
+     <h2 id="schema">Schema<a href="#schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li><a href="../config/deder-mima/early-access/MimaPlugin.pkl">early-access</a></li>
+     </ul>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#mima">MiMa</a>
+         <ul>
+          <li><a href="#previous-artifacts">Previous artifacts</a></li>
+          <li><a href="#filters">Filters</a></li>
+          <li><a href="#configuration">Configuration</a></li>
+          <li><a href="#schema">Schema</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <footer class="pico container">Deder Plugins | Official Deder Build Tool Plugins</footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/deder-plugins/scripts/code-copy.js"></script>
+ </body>
+</html>
