@@ -48,29 +48,39 @@ private[owasp] object OwaspTask {
       .dependsOn(classpathTask)
       .build { ctx =>
         val settings = normalize(ctx.module.id, config)
-        require(settings.enabled, s"OWASP dependency check is disabled for module ${ctx.module.id}")
         val jars = ctx.depResults._1.filter(p => os.isFile(p) && p.last.endsWith(".jar"))
-        require(jars.nonEmpty, s"No runtime dependency jars found for module ${ctx.module.id}")
-        val dependency = Dependency.make(s"org.owasp:dependency-check-cli:${settings.version}", "2.13.16")
-        val toolClasspath = ctx.dependencyResolver.fetchFiles(Seq(dependency), Some(ctx.notifications))
-        val data = os.FilePath(settings.dataDirectory).resolveFrom(DederGlobals.projectRootDir) / settings.version
-        val report = ctx.out / "reports"
-        os.makeDir.all(data)
-        os.makeDir.all(report)
-        val args = arguments(settings, ctx.module.id, jars, report, data)
-        val key = sys.env.get("NVD_API_KEY").filter(_.nonEmpty).toSeq.flatMap(k => Seq("--nvdApiKey", k))
-        val cmd = Seq("java", "-cp", toolClasspath.mkString(java.io.File.pathSeparator), "org.owasp.dependencycheck.App") ++ args ++ key
-        val channel = FileChannel.open((data / ".deder.lock").toNIO, StandardOpenOption.CREATE, StandardOpenOption.WRITE)
-        try {
-          // File locks are process-wide; serialize threads in this JVM as well.
-          OwaspTask.synchronized {
-            val lock = channel.lock()
+        skipReason(settings, ctx.module.id, jars) match {
+          case Some(reason) =>
+            ctx.notifications.add(ServerNotification.logInfo(reason, Some(ctx.module.id)))
+            reason
+          case None =>
+            val dependency = Dependency.make(s"org.owasp:dependency-check-cli:${settings.version}", "2.13.16")
+            val toolClasspath = ctx.dependencyResolver.fetchFiles(Seq(dependency), Some(ctx.notifications))
+            val data = os.FilePath(settings.dataDirectory).resolveFrom(DederGlobals.projectRootDir) / settings.version
+            val report = ctx.out / "reports"
+            os.makeDir.all(data)
+            os.makeDir.all(report)
+            val args = arguments(settings, ctx.module.id, jars, report, data)
+            val key = sys.env.get("NVD_API_KEY").filter(_.nonEmpty).toSeq.flatMap(k => Seq("--nvdApiKey", k))
+            val cmd = Seq("java", "-cp", toolClasspath.mkString(java.io.File.pathSeparator), "org.owasp.dependencycheck.App") ++ args ++ key
+            val channel = FileChannel.open((data / ".deder.lock").toNIO, StandardOpenOption.CREATE, StandardOpenOption.WRITE)
             try {
-              val result = os.proc(cmd).call(cwd = DederGlobals.projectRootDir, stdout = os.Inherit, stderr = os.Inherit, check = false)
-              if result.exitCode != 0 then throw new RuntimeException(s"OWASP Dependency-Check exited with code ${result.exitCode}; reports: $report")
-            } finally lock.release()
-          }
-        } finally channel.close()
-        s"OWASP Dependency-Check reports: $report"
+              // File locks are process-wide; serialize threads in this JVM as well.
+              OwaspTask.synchronized {
+                val lock = channel.lock()
+                try {
+                  val result = os.proc(cmd).call(cwd = DederGlobals.projectRootDir, stdout = os.Inherit, stderr = os.Inherit, check = false)
+                  if result.exitCode != 0 then throw new RuntimeException(s"OWASP Dependency-Check exited with code ${result.exitCode}; reports: $report")
+                } finally lock.release()
+              }
+            } finally channel.close()
+            s"OWASP Dependency-Check reports: $report"
+        }
       }
+
+  /** Why the scan does not run for a module, if it does not: a module without dependency jars has nothing to scan. */
+  def skipReason(config: ScanConfig, moduleId: String, jars: Seq[os.Path]): Option[String] =
+    if !config.enabled then Some(s"OWASP dependency check is disabled for module $moduleId")
+    else if jars.isEmpty then Some(s"OWASP dependency check skipped for module $moduleId: no dependency jars")
+    else None
 }

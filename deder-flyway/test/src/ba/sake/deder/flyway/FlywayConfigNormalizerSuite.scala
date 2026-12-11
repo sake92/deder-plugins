@@ -71,4 +71,11 @@ class FlywayTasksSuite extends FunSuite {
     FlywayTasks.validate(config.copy(cleanDisabled = false), "app", "clean")
     intercept[IllegalArgumentException](FlywayTasks.validate(config.copy(url = ""), "app", "migrate"))
   }
+
+  test("modules without a url or disabled ones are skipped, not failed") {
+    val config = ResolvedFlywayConfig(true, "jdbc:h2:mem:x", "", "", Seq(), Seq(), Seq(), true)
+    assertEquals(FlywayTasks.skipReason(config, "app"), None)
+    assert(FlywayTasks.skipReason(config.copy(url = ""), "lib").exists(_.contains("no url")))
+    assert(FlywayTasks.skipReason(config.copy(enabled = false), "app").exists(_.contains("disabled")))
+  }
 }

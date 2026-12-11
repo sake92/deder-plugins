@@ -27,7 +27,7 @@ plugins {
 }
 ```
 
-Run `deder exec -t mimaReportBinaryIssues` for all modules, or add `-m <module-id>`. The task fails when it finds problems and prints a `ProblemFilter` you can paste into the config for each one. Modules without previous versions are skipped.
+Run `deder exec -t mimaReportBinaryIssues` for all modules, or add `-m <module-id>`. The task fails when it finds problems and prints a `ProblemFilter` you can paste into the config for each one. Modules with `publish = false` and modules without previous versions are skipped, so set `previousVersions` in `defaults` and override it only for modules published after that version.
 
 ## Previous artifacts
 

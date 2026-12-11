@@ -33,4 +33,12 @@ class OwaspTaskSuite extends munit.FunSuite {
     assert(args.contains("7.0"))
     assert(args.contains("--noupdate"))
   }
+
+  test("disabled modules and modules without dependency jars are skipped, not failed") {
+    val settings = ScanConfig(true, "12.2.2", Seq("HTML"), None, Seq.empty, "data", Seq.empty)
+    val jars = Seq(os.Path("/tmp/a.jar"))
+    assertEquals(OwaspTask.skipReason(settings, "app", jars), None)
+    assert(OwaspTask.skipReason(settings, "app", Seq.empty).exists(_.contains("no dependency jars")))
+    assert(OwaspTask.skipReason(settings.copy(enabled = false), "app", jars).exists(_.contains("disabled")))
+  }
 }

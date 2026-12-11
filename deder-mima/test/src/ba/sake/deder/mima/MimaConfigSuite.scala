@@ -74,4 +74,19 @@ class MimaConfigSuite extends munit.FunSuite {
       .normalize("lib", new Mima.MimaPluginConfig(defaults.withPreviousVersions(JList.of()), JMap.of()))
     assertEquals(MimaTasks.previousDeclarations("lib", resolved, None), Seq.empty)
   }
+
+  test("unpublished modules are skipped") {
+    val resolved = MimaConfigNormalizer.normalize("examples", new Mima.MimaPluginConfig(defaults, JMap.of()))
+    assert(MimaTasks.skipReason("examples", resolved, published = false).exists(_.contains("not published")))
+    assertEquals(MimaTasks.skipReason("examples", resolved, published = true), None)
+  }
+
+  test("disabled modules and modules without previous versions are skipped") {
+    val disabled = MimaConfigNormalizer
+      .normalize("lib", new Mima.MimaPluginConfig(defaults, JMap.of("lib", emptyOverride.withEnabled(false))))
+    assert(MimaTasks.skipReason("lib", disabled, published = true).exists(_.contains("disabled")))
+    val noVersions = MimaConfigNormalizer
+      .normalize("lib", new Mima.MimaPluginConfig(defaults.withPreviousVersions(JList.of()), JMap.of()))
+    assert(MimaTasks.skipReason("lib", noVersions, published = true).exists(_.contains("no previousVersions")))
+  }
 }

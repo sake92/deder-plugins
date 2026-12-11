@@ -44,7 +44,7 @@ jdbcDeps {}
 cleanDisabled = true // flywayClean fails unless false
 ```
 
-Relative `filesystem:` locations resolve against the project root. Only SQL migrations are supported.
+Modules without a `url` are skipped, so set it in `modules["module-id"]` to run migrations for a single module. Relative `filesystem:` locations resolve against the project root. Only SQL migrations are supported.
 
 ## Schema
 

@@ -20,7 +20,7 @@ plugins {
 }
 ```
 
-Run `deder exec -t openapi4sGenerate -m <module-id>`. Generation is explicit and writes editable files to the module's first source directory by default. Add the libraries required by the selected generated backends to the module's dependencies. Review regenerated files for changes to hand-written code.
+Run `deder exec -t openapi4sGenerate -m <module-id>`. Modules without an `input` set and without the default `openapi.json` are skipped; an `input` that is set but missing fails the task. Generation is explicit and writes editable files to the module's first source directory by default. Add the libraries required by the selected generated backends to the module's dependencies. Review regenerated files for changes to hand-written code.
 
 ## Configuration
 
