@@ -35,11 +35,12 @@ compile the module to generate sources automatically.
 ## Configuration
 
 `defaults` applies to each Scala module. Set fields in `modules["module-id"]`
-to override them for one module. Set `enabled = false` to skip generation.
+to override them for one module. Modules without a `jdbcUrl` are skipped. Set
+`enabled = false` to skip generation explicitly.
 
 | Field | Default | Purpose |
 |---|---|---|
-| `jdbcUrl` | `""` | JDBC connection URL; required when enabled. |
+| `jdbcUrl` | `""` | JDBC connection URL; modules without one are skipped. |
 | `jdbcDeps` | empty | Maven dependencies for the JDBC driver. |
 | `schemaMappings` | empty | Database schema to Scala package mappings; required when enabled. |
 | `colNameIdentifierMapper` | `"camelcase"` | Column identifier mapper (`camelcase` or `noop`). |

@@ -101,4 +101,11 @@ class SqueryConfigurationSuite extends FunSuite {
     val legacyArgs = SqueryGenerationTask.arguments(config.copy(squeryVersion = "0.12.0"), os.Path("/tmp/generated"))
     assertEquals(legacyArgs.sliding(2).filter(_.head == "--newtypes").map(_.last).toSeq, Seq.empty)
   }
+
+  test("modules without a jdbcUrl or disabled ones generate nothing") {
+    val resolved = SqueryConfigNormalizer.normalize("app", new Squery.SqueryPluginConfig(defaults, JMap.of()))
+    assert(SqueryGenerationTask.shouldGenerate(resolved))
+    assert(!SqueryGenerationTask.shouldGenerate(resolved.copy(jdbcUrl = "")))
+    assert(!SqueryGenerationTask.shouldGenerate(resolved.copy(enabled = false)))
+  }
 }

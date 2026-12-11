@@ -25,7 +25,7 @@ plugins {
 }
 ```
 
-Run `deder exec -t owaspDependencyCheck -m <module-id>`. The task runs on every invocation and prints the report directory on completion or failure. Scanner failures always fail the task.
+Run `deder exec -t owaspDependencyCheck -m <module-id>`. The task runs on every invocation and prints the report directory on completion or failure. Scanner failures always fail the task. Disabled modules and modules without dependency JARs are skipped.
 
 Set `NVD_API_KEY` to speed up vulnerability data updates. The key is passed to the CLI as a command-line argument and may be visible in local process listings. Initial updates can take a long time; CI jobs sharing a key may encounter NVD rate limits.
 

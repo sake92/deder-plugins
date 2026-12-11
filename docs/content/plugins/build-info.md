@@ -10,7 +10,7 @@ layout: page.html
 
 Generates a Scala `BuildInfo` object with build metadata constants.
 
-Add it to your plugins list:
+The plugin is off by default, because it adds a generated source to each module it runs for. Enable it in the modules that need it:
 ```pkl
 import "https://sake92.github.io/deder-plugins/config/v0.4.0/BuildInfoPlugin.pkl" as BI
 
@@ -19,6 +19,7 @@ plugins {
     config = new BI.BuildInfoPluginConfig {
       modules = new Mapping {
         ["my-module"] = new BI.ModuleOverride {
+          enabled = true
           extra = new Mapping {
             ["appName"] = "my-service"
             ["buildProfile"] = "dev"
@@ -36,7 +37,7 @@ plugins {
   new BI.BuildInfoPlugin {
     config = new BI.BuildInfoPluginConfig {
       defaults = new BI.ModuleDefaults {
-        enabled = true
+        enabled = false
         packageName = null
         objectName = "BuildInfo"
         includeGitHash = false

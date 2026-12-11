@@ -42,17 +42,28 @@ object FlywayTasks {
       .build { ctx =>
         val moduleClasspath = ctx.depResults._1
         val resolved = FlywayConfigNormalizer.normalize(ctx.module.id, config)
-        require(resolved.enabled, s"flyway plugin is disabled for module ${ctx.module.id}")
-        validate(resolved, ctx.module.id, method)
-        val jdbcDeps = resolved.jdbcDeps.map(Dependency.make(_, "2.13.16"))
-        val jdbcClasspath =
-          if jdbcDeps.isEmpty then Seq.empty
-          else ctx.dependencyResolver.fetchFiles(jdbcDeps, Some(ctx.notifications))
-        ctx.notifications.add(ServerNotification.logInfo(s"Running $taskName for ${ctx.module.id}"))
-        val output = run(jdbcClasspath ++ moduleClasspath, resolved, method)
-        if output.nonEmpty then ctx.notifications.add(ServerNotification.logInfo(output))
-        output
+        skipReason(resolved, ctx.module.id) match {
+          case Some(reason) =>
+            ctx.notifications.add(ServerNotification.logInfo(reason, Some(ctx.module.id)))
+            reason
+          case None =>
+            validate(resolved, ctx.module.id, method)
+            val jdbcDeps = resolved.jdbcDeps.map(Dependency.make(_, "2.13.16"))
+            val jdbcClasspath =
+              if jdbcDeps.isEmpty then Seq.empty
+              else ctx.dependencyResolver.fetchFiles(jdbcDeps, Some(ctx.notifications))
+            ctx.notifications.add(ServerNotification.logInfo(s"Running $taskName for ${ctx.module.id}"))
+            val output = run(jdbcClasspath ++ moduleClasspath, resolved, method)
+            if output.nonEmpty then ctx.notifications.add(ServerNotification.logInfo(output))
+            output
+        }
       }
+
+  /** Why the task does not run for a module, if it does not: Flyway applies only where a database url is set. */
+  def skipReason(config: ResolvedFlywayConfig, moduleId: String): Option[String] =
+    if !config.enabled then Some(s"Flyway is disabled for module $moduleId")
+    else if config.url.isEmpty then Some(s"Flyway skipped for module $moduleId: no url configured")
+    else None
 
   def validate(config: ResolvedFlywayConfig, moduleId: String, method: String): Unit = {
     require(config.url.nonEmpty, s"Flyway url is required for module '$moduleId'")

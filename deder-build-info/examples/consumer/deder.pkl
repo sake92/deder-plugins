@@ -6,6 +6,7 @@ plugins {
   new BI.BuildInfoPlugin {
     config = new {
       defaults = new {
+        enabled = true
         packageName = "consumer"
         includeGitHash = true
         includeTimestamp = true
