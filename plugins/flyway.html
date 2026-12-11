@@ -74,7 +74,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 <span class="hljs-property">jdbcDeps</span> {}
 <span class="hljs-property">cleanDisabled</span> = <span class="hljs-literal">true</span> <span class="hljs-comment">// flywayClean fails unless false</span>
 </code></pre>
-     <p>Relative <code>filesystem:</code> locations resolve against the project root. Only SQL migrations are supported.</p>
+     <p>Modules without a <code>url</code> are skipped, so set it in <code>modules["module-id"]</code> to run migrations for a single module. Relative <code>filesystem:</code> locations resolve against the project root. Only SQL migrations are supported.</p>
      <h2 id="schema">Schema<a href="#schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <ul>
       <li><a href="../config/deder-flyway/early-access/FlywayPlugin.pkl">early-access</a></li>

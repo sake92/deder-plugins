@@ -53,7 +53,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
   }
 }
 </code></pre>
-     <p>Run <code>deder exec -t openapi4sGenerate -m &lt;module-id&gt;</code>. Generation is explicit and writes editable files to the module's first source directory by default. Add the libraries required by the selected generated backends to the module's dependencies. Review regenerated files for changes to hand-written code.</p>
+     <p>Run <code>deder exec -t openapi4sGenerate -m &lt;module-id&gt;</code>. Modules without an <code>input</code> set and without the default <code>openapi.json</code> are skipped; an <code>input</code> that is set but missing fails the task. Generation is explicit and writes editable files to the module's first source directory by default. Add the libraries required by the selected generated backends to the module's dependencies. Review regenerated files for changes to hand-written code.</p>
      <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. Paths are relative to the module root unless absolute.</p>
      <table>

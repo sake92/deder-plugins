@@ -58,7 +58,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
   }
 }
 </code></pre>
-     <p>Run <code>deder exec -t owaspDependencyCheck -m &lt;module-id&gt;</code>. The task runs on every invocation and prints the report directory on completion or failure. Scanner failures always fail the task.</p>
+     <p>Run <code>deder exec -t owaspDependencyCheck -m &lt;module-id&gt;</code>. The task runs on every invocation and prints the report directory on completion or failure. Scanner failures always fail the task. Disabled modules and modules without dependency JARs are skipped.</p>
      <p>Set <code>NVD_API_KEY</code> to speed up vulnerability data updates. The key is passed to the CLI as a command-line argument and may be visible in local process listings. Initial updates can take a long time; CI jobs sharing a key may encounter NVD rate limits.</p>
      <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. Relative paths resolve against the project root.</p>

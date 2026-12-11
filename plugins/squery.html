@@ -62,7 +62,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 </code></pre>
      <p>Add <code>ba.sake::squery:0.13.0</code> and the JDBC driver to the consuming Scala module's dependencies. Run <code>deder exec -t squeryGenerate -m &lt;module-id&gt;</code>, or compile the module to generate sources automatically.</p>
      <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p><code>defaults</code> applies to each Scala module. Set fields in <code>modules["module-id"]</code> to override them for one module. Set <code>enabled = false</code> to skip generation.</p>
+     <p><code>defaults</code> applies to each Scala module. Set fields in <code>modules["module-id"]</code> to override them for one module. Modules without a <code>jdbcUrl</code> are skipped. Set <code>enabled = false</code> to skip generation explicitly.</p>
      <table>
       <thead>
        <tr>
@@ -75,7 +75,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        <tr>
         <td><code>jdbcUrl</code></td>
         <td><code>""</code></td>
-        <td>JDBC connection URL; required when enabled.</td>
+        <td>JDBC connection URL; modules without one are skipped.</td>
        </tr>
        <tr>
         <td><code>jdbcDeps</code></td>

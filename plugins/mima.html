@@ -60,7 +60,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
   }
 }
 </code></pre>
-     <p>Run <code>deder exec -t mimaReportBinaryIssues</code> for all modules, or add <code>-m &lt;module-id&gt;</code>. The task fails when it finds problems and prints a <code>ProblemFilter</code> you can paste into the config for each one. Modules without previous versions are skipped.</p>
+     <p>Run <code>deder exec -t mimaReportBinaryIssues</code> for all modules, or add <code>-m &lt;module-id&gt;</code>. The task fails when it finds problems and prints a <code>ProblemFilter</code> you can paste into the config for each one. Modules with <code>publish = false</code> and modules without previous versions are skipped, so set <code>previousVersions</code> in <code>defaults</code> and override it only for modules published after that version.</p>
      <h2 id="previous-artifacts">Previous artifacts<a href="#previous-artifacts" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>By default, the coordinates come from the module's <code>pomSettings</code>: its <code>groupId</code>, its <code>artifactId</code> with the Scala/platform suffix (e.g. <code>mylib_3</code>), and each entry of <code>previousVersions</code>. They are resolved from the project's repositories, without transitive dependencies.</p>
      <p>If the coordinates changed (e.g. after a rename), list them explicitly in <code>previousArtifacts</code>, e.g. <code>"com.example::old-name:0.9.0"</code>. When <code>previousArtifacts</code> is non-empty, <code>previousVersions</code> is ignored.</p>

@@ -17,7 +17,9 @@ class BuildInfoPluginConfig {
 }
 
 class ModuleDefaults {
-  enabled: Boolean = true
+  /// Off by default: it adds a generated source to every module it is enabled for.
+  /// Enable it per module with `modules { ["my-module"] { enabled = true } }`.
+  enabled: Boolean = false
   packageName: String? = null
   objectName: String = "BuildInfo"
   includeGitHash: Boolean = false
