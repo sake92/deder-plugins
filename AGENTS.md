@@ -64,7 +64,7 @@ Each plugin follows the same structure:
 
 Each plugin's `*PluginImpl.init(ctx: PluginContext)`:
 1. Evaluates the Pkl config via `ctx.evaluateConfig("MyPlugin.pkl", classOf[...])` using the generated Java bindings (tests use `PluginConfigEvaluator.evaluate(...)`)
-2. Creates and returns a `Seq[PluginTask[?]]` (tasks wired together with `.dependsOn(...)`, built-in tasks from `ctx.coreTasks`)
+2. Returns `PluginSetup(tasks)` with its tasks (wired together with `.dependsOn(...)`, built-in tasks from `ctx.coreTasks`)
 3. Returns `Left(errorMessage)` on config errors
 
 Tasks are built with `TaskBuilder[T](name)` plus `withX` options, finished with `build` or `buildCached` (needs a `dependsOn`).

@@ -7,14 +7,14 @@ import ba.sake.deder.plugins.Protobuf
 class ProtobufPluginImpl extends DederPlugin {
   override def id: String = "protobuf"
 
-  override def init(params: PluginContext): Either[String, Seq[PluginTask[?]]] =
+  override def init(params: PluginContext): Either[String, PluginSetup] =
     try {
       val pluginModule = params.evaluateConfig("ProtobufPlugin.pkl", classOf[Protobuf])
       val config = pluginModule.config
       val protoSourceFiles = ProtoInputTasks.protoSourceFilesTask(config)
       val sourceGenerator = ProtobufGenerationTasks.sourceGeneratorTask(config, protoSourceFiles, params.coreTasks.allDependencies)
       val resourceGenerator = ProtobufGenerationTasks.resourceGeneratorTask(config, sourceGenerator)
-      Right(Seq(protoSourceFiles, sourceGenerator, resourceGenerator))
+      Right(PluginSetup(Seq(protoSourceFiles, sourceGenerator, resourceGenerator)))
     } catch {
       case error: Exception =>
         Left(s"Failed to initialize protobuf plugin config: ${error.getMessage}")
