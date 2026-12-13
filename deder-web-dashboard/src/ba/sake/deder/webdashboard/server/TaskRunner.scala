@@ -19,6 +19,7 @@ class TaskRunner(
   def trigger(taskName: String, moduleIds: Seq[String], logLevel: LogLevel = LogLevel.INFO): ExecEntry =
     val knownTasks = server.allTasks.map(_.name).toSet
     if !knownTasks.contains(taskName) then
+      val available = knownTasks.toSeq.sorted.mkString(", ")
       val failed = ExecEntry(
         execId = UUID.randomUUID().toString,
         taskName = taskName,
@@ -29,7 +30,7 @@ class TaskRunner(
         output = "",
         outcomes = Seq.empty,
         renderedSummary = None,
-        error = Some(s"Task '$taskName' not found. Available: ${knownTasks.toSeq.sorted.mkString(", ")}"),
+        error = Some(s"Task '$taskName' not found. Available: $available"),
         requestId = None
       )
       log.add(failed)

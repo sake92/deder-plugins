@@ -41,8 +41,8 @@ class ApiRoutes(
       Response.withBodyOpt(res, "execId")
 
     case GET -> Path("api", "modules") =>
-      val modules = internals.project.modules.asScala.toSeq.map { m =>
-        ApiModule(m.id, m.typeName, m.moduleDeps.size())
+      val modules = internals.project.modules.map { m =>
+        ApiModule(m.id, m.typeName, m.moduleDeps.size)
       }
       Response.withBody(modules)
 
@@ -155,7 +155,7 @@ class ApiRoutes(
     val usedHeapMB = jvm.heapUsedBytes / (1024 * 1024)
     val dederVersion = info.serverVersion
     val uptimeSecs = info.uptimeMillis / 1000
-    val moduleCount = if info.projectLoaded then internals.project.modules.size() else 0
+    val moduleCount = if info.projectLoaded then internals.project.modules.size else 0
     val plugins = internals.loadedPlugins.map { p =>
       ApiPluginInfo(p.id, p.taskNames.size, p.taskNames)
     }

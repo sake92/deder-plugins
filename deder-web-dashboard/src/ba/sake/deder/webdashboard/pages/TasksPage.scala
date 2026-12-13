@@ -48,7 +48,7 @@ object TasksPage {
     }
     val moduleIds = if project != null && project.modules != null then
       import scala.jdk.CollectionConverters.*
-      project.modules.asScala.toSeq.map(_.id).sorted
+      project.modules.map(_.id).sorted
     else Seq.empty
     val moduleOpts = moduleIds.map(m => html"""<option value="$m" />""")
 

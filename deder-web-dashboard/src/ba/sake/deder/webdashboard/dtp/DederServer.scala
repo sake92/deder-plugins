@@ -66,18 +66,17 @@ case class PurgeCachesResult(cachesCleared: Int, bspEntriesRemoved: Int, history
 
 case class TaskInfo(name: String, description: String, category: String, singleton: Boolean, internal: Boolean = false)
 
-/** A module; `typeName` is e.g. `SCALA`, `SCALA_JS_TEST`, `JAVA`. */
-final class ModuleInfo(
-    val id: String,
-    val typeName: String,
-    val scalaVersion: Option[String],
-    val scalaJsVersion: Option[String],
-    val scalaNativeVersion: Option[String]
-) {
-  var moduleDeps: java.util.List[ModuleInfo] = java.util.List.of()
-}
+/** A module; `typeName` is e.g. `SCALA`, `SCALA_JS_TEST`, `JAVA`; `moduleDeps` are module ids. */
+final case class ModuleInfo(
+    id: String,
+    typeName: String,
+    moduleDeps: Seq[String],
+    scalaVersion: Option[String],
+    scalaJsVersion: Option[String],
+    scalaNativeVersion: Option[String]
+)
 
-final case class ProjectView(modules: java.util.List[ModuleInfo])
+final case class ProjectView(modules: Seq[ModuleInfo])
 
 case class JvmInfo(
     javaVersion: String,
@@ -244,16 +243,10 @@ final class SocketDederServer(api: DederApi) extends DederServer {
   def project: ProjectView = {
     val wires = api.call[Seq[ModuleWire]]("modules/list")
     val modules = wires.map { m =>
-      m.id -> ModuleInfo(
-        m.id,
-        m.`type`.toUpperCase.replace('-', '_'),
-        m.scalaVersion,
-        m.scalaJsVersion,
-        m.scalaNativeVersion
-      )
-    }.toMap
-    wires.foreach(w => modules(w.id).moduleDeps = w.moduleDeps.flatMap(modules.get).asJava)
-    ProjectView(wires.map(w => modules(w.id)).asJava)
+      val typeName = m.`type`.toUpperCase.replace('-', '_')
+      ModuleInfo(m.id, typeName, m.moduleDeps, m.scalaVersion, m.scalaJsVersion, m.scalaNativeVersion)
+    }
+    ProjectView(modules)
   }
 
   def allTasks: Seq[TaskInfo] =

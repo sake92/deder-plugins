@@ -12,11 +12,11 @@ object ModulesGraphPage {
   val scalaNativeIcon = "/icons/scalanative.png"
   val javaIcon = "/icons/java.svg"
   def dependencyGraph(project: ProjectView): Html = {
-    val modules = if project == null then java.util.List.of() else project.modules
+    val modules = if project == null then Seq.empty else project.modules
     if modules == null || modules.isEmpty then
       html"""<p>No modules found in this project.</p>"""
     else
-      val modList = modules.asScala.toSeq
+      val modList = modules
       val json = buildGraphJson(modList)
       html"""
         <div x-data="{
@@ -177,7 +177,7 @@ object ModulesGraphPage {
     }
 
     val edges = modules.flatMap { m =>
-      val deps = m.moduleDeps.asScala.toSeq.map(_.id)
+      val deps = m.moduleDeps
       deps.map(dep =>
         s"""{ "data": { "id": "${esc(m.id)}->${esc(dep)}", "source": "${esc(m.id)}", "target": "${esc(dep)}" } }"""
       )

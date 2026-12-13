@@ -6,11 +6,11 @@ import ba.sake.deder.webdashboard.dtp.{ModuleInfo, ProjectView}
 
 object ModulesPage {
   def modulesTable(project: ProjectView): Html = {
-    val modules = if project == null then java.util.List.of() else project.modules
+    val modules = if project == null then Seq.empty else project.modules
     if modules == null || modules.isEmpty then
       html"""<p>No modules found in this project.</p>"""
     else
-      val modList = modules.asScala.toSeq
+      val modList = modules
       val rows = modList.map(buildRow)
       val total = modList.size
       html"""
@@ -49,7 +49,7 @@ object ModulesPage {
       else if m.scalaVersion.isDefined then m.scalaVersion.filter(_.nonEmpty).getOrElse("Scala 3")
       else if m.typeName.startsWith("JAVA") then "Java"
       else "?"
-    val depCount = m.moduleDeps.size()
+    val depCount = m.moduleDeps.size
     html"""
       <tr x-show="filter === '' || $$el.textContent.toLowerCase().includes(filter.toLowerCase())">
         <td>${m.id}</td>

@@ -16,7 +16,7 @@ class StubServer(
     val allRequestStatuses: Seq[RequestStatus] = Seq.empty,
     val cancelFn: String => Boolean = _ => false,
     val purgeFn: () => PurgeCachesResult = () => PurgeCachesResult(0, 0, 0),
-    val project: ProjectView = ProjectView(java.util.List.of()),
+    val project: ProjectView = ProjectView(Seq.empty),
     val allTasks: Seq[TaskInfo] = Seq.empty,
     val runFn: (String, Seq[String]) => Either[String, String] = (_, _) => Left("not supported"),
     val requestFn: String => RequestWire = id => throw IllegalArgumentException(s"unknown request $id"),

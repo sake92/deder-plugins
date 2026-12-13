@@ -28,7 +28,7 @@ object ServerPage {
     val info = internals.serverInfo
     val dederVersion = info.serverVersion
     val uptimeStr = formatUptime(Duration.ofMillis(info.uptimeMillis))
-    val moduleCount = if project != null && project.modules != null then project.modules.size() else 0
+    val moduleCount = if project != null && project.modules != null then project.modules.size else 0
     val plugins = internals.loadedPlugins
     val maxHeapMB = info.jvm.heapMaxBytes / (1024 * 1024)
     val usedHeapMB = info.jvm.heapUsedBytes / (1024 * 1024)

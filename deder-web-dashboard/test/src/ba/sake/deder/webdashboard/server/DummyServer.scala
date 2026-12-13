@@ -14,16 +14,15 @@ import ba.sake.deder.webdashboard.server.stubs.*
 
   // --- modules: one of each type ---
   val modules = Seq(
-    ModuleInfo("java-lib", "JAVA", None, None, None),
-    ModuleInfo("java-lib-test", "JAVA_TEST", None, None, None),
-    ModuleInfo("scala-core", "SCALA", Some("3.9.0"), None, None),
-    ModuleInfo("scala-core-test", "SCALA_TEST", Some("3.9.0"), None, None),
-    ModuleInfo("scala-js-app", "SCALA_JS", Some("3.9.0"), Some("1.22.0"), None),
-    ModuleInfo("scala-js-app-test", "SCALA_JS_TEST", Some("3.9.0"), Some("1.22.0"), None),
-    ModuleInfo("scala-native-app", "SCALA_NATIVE", Some("3.9.0"), None, Some("0.5.10")),
-    ModuleInfo("scala-native-app-test", "SCALA_NATIVE_TEST", Some("3.9.0"), None, Some("0.5.10"))
+    ModuleInfo("java-lib", "JAVA", Seq.empty, None, None, None),
+    ModuleInfo("java-lib-test", "JAVA_TEST", Seq.empty, None, None, None),
+    ModuleInfo("scala-core", "SCALA", Seq("java-lib"), Some("3.9.0"), None, None),
+    ModuleInfo("scala-core-test", "SCALA_TEST", Seq.empty, Some("3.9.0"), None, None),
+    ModuleInfo("scala-js-app", "SCALA_JS", Seq.empty, Some("3.9.0"), Some("1.22.0"), None),
+    ModuleInfo("scala-js-app-test", "SCALA_JS_TEST", Seq.empty, Some("3.9.0"), Some("1.22.0"), None),
+    ModuleInfo("scala-native-app", "SCALA_NATIVE", Seq.empty, Some("3.9.0"), None, Some("0.5.10")),
+    ModuleInfo("scala-native-app-test", "SCALA_NATIVE_TEST", Seq.empty, Some("3.9.0"), None, Some("0.5.10"))
   )
-  modules.find(_.id == "scala-core").foreach(_.moduleDeps = java.util.List.of(modules.head))
 
   val server = StubServer(
     recentHistory = Seq(
@@ -51,7 +50,7 @@ import ba.sake.deder.webdashboard.server.stubs.*
         Some(LockProgress(1, 2, Some("scala-core.compile"), Some("req-101"))),
         None)
     ),
-    project = ProjectView(modules.asJava),
+    project = ProjectView(modules),
     allTasks = Seq(
       TaskInfo("compile", "Compile Scala/Java sources", "Build", singleton = false),
       TaskInfo("test", "Run tests", "Test", singleton = false),
