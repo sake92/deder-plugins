@@ -6,9 +6,9 @@ import ba.sake.deder.plugins.Openapi4s
 class Openapi4sPluginImpl extends DederPlugin:
   override val id: String = "openapi4s"
 
-  override def init(params: PluginContext): Either[String, Seq[PluginTask[?]]] =
+  override def init(params: PluginContext): Either[String, PluginSetup] =
     try
       val pluginModule = params.evaluateConfig("Openapi4sPlugin.pkl", classOf[Openapi4s])
-      Right(Seq(Openapi4sGenerationTask.make(pluginModule.config)))
+      Right(PluginSetup(Seq(Openapi4sGenerationTask.make(pluginModule.config))))
     catch
       case error: Exception => Left(s"Failed to initialize openapi4s plugin config: ${error.getMessage}")

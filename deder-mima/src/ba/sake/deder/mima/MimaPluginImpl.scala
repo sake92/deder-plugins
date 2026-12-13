@@ -6,14 +6,14 @@ import ba.sake.deder.plugins.Mima
 class MimaPluginImpl extends DederPlugin {
   override def id: String = "mima"
 
-  override def init(params: PluginContext): Either[String, Seq[PluginTask[?]]] =
+  override def init(params: PluginContext): Either[String, PluginSetup] =
     try {
       val config = params.evaluateConfig("MimaPlugin.pkl", classOf[Mima])
         .config
       // Fail fast on unknown problem types instead of at task execution.
       validateFilters(MimaConfigNormalizer.normalize("", config))
       config.modules.keySet.forEach(id => validateFilters(MimaConfigNormalizer.normalize(id, config)))
-      Right(Seq(MimaTasks.reportBinaryIssuesTask(config, params.coreTasks)))
+      Right(PluginSetup(Seq(MimaTasks.reportBinaryIssuesTask(config, params.coreTasks))))
     } catch {
       case error: Exception => Left(s"Failed to initialize mima plugin config: ${error.getMessage}")
     }

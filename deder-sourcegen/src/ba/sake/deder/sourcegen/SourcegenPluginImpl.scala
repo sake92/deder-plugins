@@ -7,7 +7,7 @@ class SourcegenPluginImpl extends DederPlugin:
 
   override val id: String = "sourcegen"
 
-  override def init(params: PluginContext): Either[String, Seq[PluginTask[?]]] =
+  override def init(params: PluginContext): Either[String, PluginSetup] =
     try
       val pluginModule = params.evaluateConfig("SourcegenPlugin.pkl", classOf[Sourcegen])
       val config = pluginModule.config
@@ -17,7 +17,7 @@ class SourcegenPluginImpl extends DederPlugin:
         config, discoverTask, params.coreTasks.allDependencies
       )
 
-      Right(Seq(discoverTask, generateTask))
+      Right(PluginSetup(Seq(discoverTask, generateTask)))
     catch
       case error: Exception =>
         Left(s"Failed to initialize sourcegen plugin config: ${error.getMessage}")
