@@ -16,7 +16,8 @@ case class DashboardState(
     taskStats: Seq[ApiTaskAggregate] = Seq.empty,
     errors: Seq[ApiErrorSummaryEntry] = Seq.empty,
     serverInfo: Option[ApiServerInfo] = None,
-    serverUrl: String = "http://localhost:9292",
+    serverUrl: String = ".deder/server-tooling.sock",
+    taskNames: Seq[String] = Seq.empty,
     lastError: Option[String] = None,
     activeTab: Tab = Tab.Modules,
     historySort: SortOrder = SortOrder.Newest,
@@ -49,13 +50,15 @@ case class DashboardState(
 )
 
 sealed trait Msg
-case class ModulesResp(result: Either[String, String]) extends Msg
-case class OverviewResp(result: Either[String, String]) extends Msg
-case class CurrentResp(result: Either[String, String]) extends Msg
-case class HistoryResp(result: Either[String, String]) extends Msg
-case class TaskStatsResp(result: Either[String, String]) extends Msg
-case class ErrorsResp(result: Either[String, String]) extends Msg
-case class ServerInfoResp(result: Either[String, String]) extends Msg
+case object Poll extends Msg
+case class ModulesResp(result: Either[String, Seq[ApiModule]]) extends Msg
+case class TaskNamesResp(result: Either[String, Seq[String]]) extends Msg
+case class OverviewResp(result: Either[String, StatsOverview]) extends Msg
+case class CurrentResp(result: Either[String, Seq[ApiRequestStatus]]) extends Msg
+case class HistoryResp(result: Either[String, Seq[ApiHistoryEntry]]) extends Msg
+case class TaskStatsResp(result: Either[String, Seq[ApiTaskAggregate]]) extends Msg
+case class ErrorsResp(result: Either[String, Seq[ApiErrorSummaryEntry]]) extends Msg
+case class ServerInfoResp(result: Either[String, ApiServerInfo]) extends Msg
 case class ChangeTab(tab: Tab) extends Msg
 case object ToggleSort extends Msg
 case object Quit extends Msg
@@ -69,8 +72,9 @@ case class ToggleModule(moduleId: String) extends Msg
 case object SelectAllModules extends Msg
 case object DeselectAllModules extends Msg
 case object RunTask extends Msg
-case class TaskExecsResp(result: Either[String, String]) extends Msg
+case class TaskExecsResp(result: Either[String, Seq[ApiExecEntry]]) extends Msg
 case class RunTaskResp(result: Either[String, String]) extends Msg
+case class CancelResp(result: Either[String, Boolean]) extends Msg
 case class CancelExec(execId: String) extends Msg
 case class ExpandExec(execId: String) extends Msg
 case object CursorLeft extends Msg
@@ -88,23 +92,46 @@ case object Home extends Msg
 case object End extends Msg
 case object ToggleChartView extends Msg
 
-class DashboardApp(serverUrl: String, pollMs: Int) extends LayoutzApp[DashboardState, Msg] {
+class DashboardApp(api: DederApi, socketPath: String, pollMs: Int) extends LayoutzApp[DashboardState, Msg] {
 
   def init: (DashboardState, Cmd[Msg]) = (
-    DashboardState(serverUrl = serverUrl),
-    Cmd.none
+    DashboardState(serverUrl = socketPath),
+    pollAll
+  )
+
+  /** Runs `f` off the UI thread, its result becomes a message. */
+  private def task[A](f: => A, toMsg: Either[String, A] => Msg): Cmd[Msg] = Cmd.task[A, Msg](f)(toMsg)
+
+  /** Fetches everything the dashboard shows from the Deder Tooling Protocol. */
+  private def pollAll: Cmd[Msg] = Cmd.batch(
+      task(api.modules(), ModulesResp.apply),
+      task(api.taskNames(), TaskNamesResp.apply),
+      task(api.overview(), OverviewResp.apply),
+      task(api.currentRequests(), CurrentResp.apply),
+      task(api.history(), HistoryResp.apply),
+      task(api.taskAggregates(), TaskStatsResp.apply),
+      task(api.errorSummary(), ErrorsResp.apply),
+      task(api.serverInfo(), ServerInfoResp.apply),
+      task(api.runs(), TaskExecsResp.apply)
   )
 
   def update(msg: Msg, state: DashboardState): (DashboardState, Cmd[Msg]) = msg match {
-    case ModulesResp(Right(json)) =>
-      safely(state)(_.copy(modules = json.parseJson[Seq[ApiModule]], lastError = None,
+    case Poll =>
+      (state, pollAll)
+
+    case TaskNamesResp(Right(names)) =>
+      state.copy(taskNames = names)
+    case TaskNamesResp(Left(err)) =>
+      state.copy(lastError = Some(s"tasks: $err"))
+
+    case ModulesResp(Right(mods)) =>
+      safely(state)(_.copy(modules = mods, lastError = None,
         spinnerFrame = (state.spinnerFrame + 1) % 100))
     case ModulesResp(Left(err)) =>
       state.copy(lastError = Some(s"modules: $err"))
 
-    case OverviewResp(Right(json)) =>
+    case OverviewResp(Right(ov)) =>
       safely(state) { s =>
-        val ov = json.parseJson[StatsOverview]
         val delta = if s.lastRequestCount > 0 then ov.totalRequestsServed - s.lastRequestCount else 0L
         val newHistory = (s.requestCountHistory :+ delta).takeRight(60)
         s.copy(
@@ -118,35 +145,35 @@ class DashboardApp(serverUrl: String, pollMs: Int) extends LayoutzApp[DashboardS
     case OverviewResp(Left(err)) =>
       state.copy(lastError = Some(s"overview: $err"))
 
-    case CurrentResp(Right(json)) =>
-      safely(state)(_.copy(currentRequests = json.parseJson[Seq[ApiRequestStatus]], lastError = None,
+    case CurrentResp(Right(current)) =>
+      safely(state)(_.copy(currentRequests = current, lastError = None,
         spinnerFrame = (state.spinnerFrame + 1) % 100))
     case CurrentResp(Left(err)) =>
       state.copy(lastError = Some(s"current: $err"))
 
-    case HistoryResp(Right(json)) =>
-      safely(state)(_.copy(history = json.parseJson[Seq[ApiHistoryEntry]], lastError = None,
+    case HistoryResp(Right(history)) =>
+      safely(state)(_.copy(history = history, lastError = None,
         spinnerFrame = (state.spinnerFrame + 1) % 100))
     case HistoryResp(Left(err)) =>
       state.copy(lastError = Some(s"history: $err"))
 
-    case TaskStatsResp(Right(json)) =>
+    case TaskStatsResp(Right(stats)) =>
       safely(state)(_.copy(
-        taskStats = json.parseJson[Seq[ApiTaskAggregate]].sortBy(-_.totalTimeMs),
+        taskStats = stats.sortBy(-_.totalTimeMs),
         lastError = None,
         spinnerFrame = (state.spinnerFrame + 1) % 100
       ))
     case TaskStatsResp(Left(err)) =>
       state.copy(lastError = Some(s"task stats: $err"))
 
-    case ErrorsResp(Right(json)) =>
-      safely(state)(_.copy(errors = json.parseJson[Seq[ApiErrorSummaryEntry]], lastError = None,
+    case ErrorsResp(Right(errors)) =>
+      safely(state)(_.copy(errors = errors, lastError = None,
         spinnerFrame = (state.spinnerFrame + 1) % 100))
     case ErrorsResp(Left(err)) =>
       state.copy(lastError = Some(s"errors: $err"))
 
-    case ServerInfoResp(Right(json)) =>
-      safely(state)(_.copy(serverInfo = Some(json.parseJson[ApiServerInfo]), lastError = None,
+    case ServerInfoResp(Right(info)) =>
+      safely(state)(_.copy(serverInfo = Some(info), lastError = None,
         spinnerFrame = (state.spinnerFrame + 1) % 100))
     case ServerInfoResp(Left(err)) =>
       state.copy(lastError = Some(s"server info: $err"))
@@ -183,7 +210,7 @@ class DashboardApp(serverUrl: String, pollMs: Int) extends LayoutzApp[DashboardS
       (state.copy(taskInput = "", cursorPos = 0, selectedTaskName = None, lastError = None), Cmd.none)
 
     case TaskNameConfirm =>
-      val tasks = state.serverInfo.toSeq.flatMap(_.plugins).flatMap(_.taskNames)
+      val tasks = state.taskNames
       val filtered = if state.taskInput.isEmpty then tasks
       else tasks.filter(_.toLowerCase.contains(state.taskInput.toLowerCase))
       filtered.headOption match
@@ -212,30 +239,28 @@ class DashboardApp(serverUrl: String, pollMs: Int) extends LayoutzApp[DashboardS
     case RunTask =>
       val taskName = state.taskInput.trim
       if taskName.nonEmpty then
-        val moduleIdsQs = if state.toggledModuleIds.isEmpty then ""
-        else state.toggledModuleIds.map(id => s"moduleIds=$id").mkString("&", "&", "")
-        val url = s"${state.serverUrl}/api/tasks/exec?taskName=$taskName$moduleIdsQs&logLevel=INFO"
-        (state, Cmd.http.post(url, "", RunTaskResp.apply))
+        val moduleIds = state.toggledModuleIds.toSeq.sorted
+        (state, task(api.runTask(taskName, moduleIds), RunTaskResp.apply))
       else (state.copy(lastError = Some("No task selected")), Cmd.none)
 
-    case TaskExecsResp(Right(json)) =>
-      safely(state)(_.copy(taskExecutions = json.parseJson[Seq[ApiExecEntry]], lastError = None,
+    case TaskExecsResp(Right(execs)) =>
+      safely(state)(_.copy(taskExecutions = execs, lastError = None,
         spinnerFrame = (state.spinnerFrame + 1) % 100))
     case TaskExecsResp(Left(err)) =>
       state.copy(lastError = Some(s"task execs: $err"))
 
-    case RunTaskResp(Right(json)) =>
-      safely(state) { s =>
-        val result = json.parseJson[TaskRunResult]
-        val err = result.error.map(e => s"Task error: $e")
-        s.copy(lastError = err, spinnerFrame = (s.spinnerFrame + 1) % 100)
-      }
+    case RunTaskResp(Right(_)) =>
+      (state.copy(lastError = None, spinnerFrame = (state.spinnerFrame + 1) % 100), task(api.runs(), TaskExecsResp.apply))
     case RunTaskResp(Left(err)) =>
       state.copy(lastError = Some(s"run task: $err"), spinnerFrame = (state.spinnerFrame + 1) % 100)
 
     case CancelExec(execId) =>
-      val url = s"${state.serverUrl}/api/tasks/cancel?execId=$execId"
-      (state, Cmd.http.post(url, "", (_: Either[String, String]) => TaskExecsResp(Right("[]"))))
+      (state, task(api.cancel(execId), CancelResp.apply))
+
+    case CancelResp(Right(_)) =>
+      (state, task(api.runs(), TaskExecsResp.apply))
+    case CancelResp(Left(err)) =>
+      state.copy(lastError = Some(s"cancel: $err"))
 
     case ExpandExec(execId) =>
       val newExpanded = if state.expandedExecId.contains(execId) then None else Some(execId)
@@ -346,14 +371,7 @@ class DashboardApp(serverUrl: String, pollMs: Int) extends LayoutzApp[DashboardS
   }
 
   def subscriptions(state: DashboardState): Sub[Msg] = Sub.batch(
-    Sub.http.pollMs(s"${state.serverUrl}/api/modules", pollMs, ModulesResp.apply),
-    Sub.http.pollMs(s"${state.serverUrl}/api/stats/overview", pollMs, OverviewResp.apply),
-    Sub.http.pollMs(s"${state.serverUrl}/api/stats/request-statuses", pollMs, CurrentResp.apply),
-    Sub.http.pollMs(s"${state.serverUrl}/api/stats/history", pollMs, HistoryResp.apply),
-    Sub.http.pollMs(s"${state.serverUrl}/api/stats/task-aggregates", pollMs, TaskStatsResp.apply),
-    Sub.http.pollMs(s"${state.serverUrl}/api/stats/error-summary", pollMs, ErrorsResp.apply),
-    Sub.http.pollMs(s"${state.serverUrl}/api/server", pollMs, ServerInfoResp.apply),
-    Sub.http.pollMs(s"${state.serverUrl}/api/tasks", pollMs, TaskExecsResp.apply),
+    Sub.time.everyMs(pollMs.toLong, Poll),
     Sub.onKeyPress {
       case Key.Char('1')       => taskCharOr(state, '1', ChangeTab(Tab.Modules))
       case Key.Char('2')       => taskCharOr(state, '2', ChangeTab(Tab.Tasks))
@@ -441,7 +459,7 @@ class DashboardApp(serverUrl: String, pollMs: Int) extends LayoutzApp[DashboardS
     }
 
     val projectLine = state.serverInfo.map(si => s"Project: ${si.projectRoot}").getOrElse("")
-    val webDashLine = s"Web dashboard: ${state.serverUrl}"
+    val webDashLine = s"Deder server: ${state.serverUrl}"
 
     layout(
       banner(
@@ -585,7 +603,7 @@ class DashboardApp(serverUrl: String, pollMs: Int) extends LayoutzApp[DashboardS
   }
 
   private def taskTriggerView(state: DashboardState): Element = {
-    val allTasks = state.serverInfo.toSeq.flatMap(_.plugins).flatMap(_.taskNames).distinct.sorted
+    val allTasks = state.taskNames
     val filteredTasks = if state.taskInput.isEmpty then allTasks
     else allTasks.filter(_.toLowerCase.contains(state.taskInput.toLowerCase))
 

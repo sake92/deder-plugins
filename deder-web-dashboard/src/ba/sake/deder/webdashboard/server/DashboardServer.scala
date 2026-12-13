@@ -1,13 +1,10 @@
 package ba.sake.deder.webdashboard.server
 
-import java.time.Instant
 import ba.sake.sharaf.*, ba.sake.sharaf.potateh.*
-import ba.sake.deder.*
-import ba.sake.deder.config.DederProject
-import ba.sake.deder.plugins.WebDashboard.WebDashboardPluginConfig
+import ba.sake.deder.webdashboard.DashboardConfig
 
 class DashboardServer(
-    config: WebDashboardPluginConfig,
+    config: DashboardConfig,
     apiRoutes: ApiRoutes,
     htmlRoutes: HtmlRoutes
 ) {
@@ -16,7 +13,7 @@ class DashboardServer(
   private val routes = Routes.merge(Seq(apiRoutes.routes, htmlRoutes.routes))
 
   def start(): Unit = {
-    server = Some(PotatehSharafServer(routes, config.host, config.port.toInt))
+    server = Some(PotatehSharafServer(routes, config.host, config.port))
     server.foreach(_.start())
   }
 

@@ -3,8 +3,6 @@ amends "https://sake92.github.io/deder/config/v0.24.0/DederProject.pkl"
 local const versions = new {
   scala = "3.9.0"
   dederPluginApi = "0.24.1-SNAPSHOT"
-  // web-dashboard still uses the old plugin API, until it moves to the Deder Tooling Protocol
-  dederPluginApiLegacy = "0.24.0"
   munit = "1.3.6"
   sharaf = "0.25.0"
   tupson = "0.33.0"
@@ -110,14 +108,16 @@ local const dashboardModules =
       scalaVersion = versions.scala
       scalacOptions { "-Yretain-trees" }
       deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApiLegacy)"
+        "ba.sake::tupson:\(versions.tupson)"
         "ba.sake::sharaf-potateh:\(versions.sharaf)"
       }
+      // a tool (`deder tool web`), reading the server over the Deder Tooling Protocol
+      mainClass = "ba.sake.deder.webdashboard.WebDashboardMain"
       pomSettings =
         pom(
           "deder-web-dashboard",
-          "Deder Web Dashboard Plugin",
-          "Deder plugin that starts a web dashboard showing module info and live server stats",
+          "Deder Web Dashboard",
+          "Web dashboard showing module info and live Deder server stats",
         )
       publish = true
       publishTo = publishRepo

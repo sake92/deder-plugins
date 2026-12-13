@@ -1,6 +1,6 @@
 ---
 title: Web Dashboard
-description: Web Dashboard plugin tasks, schema, and screenshots
+description: Web dashboard for the Deder server, run with deder tool web
 pagination:
   enabled: false
 layout: page.html
@@ -8,40 +8,32 @@ layout: page.html
 
 # Web Dashboard
 
-Starts an HTTP server app that shows modules info, modules graph, live stats etc.  
-By default it is available at http://localhost:9292
+A web app that shows modules info, the modules graph, live requests, history and stats, and runs tasks.
+It is a Deder tool, not a plugin: it reads the server over the
+[Deder Tooling Protocol](https://sake92.github.io/deder/reference/tooling-protocol.html), so it sees every request,
+whether it came from the CLI, an IDE (BSP) or the dashboard itself.
 
-Add it to your plugins list:
-```pkl
-import "https://sake92.github.io/deder-plugins/config/v0.4.0/WebDashboardPlugin.pkl" as WD
+## Running
 
-plugins {
-  new WD.WebDashboardPlugin {}
-}
+Deder predefines it as the `web` tool. Run it from your project root:
+
+```bash
+deder tool web
+deder tool web -- --port 8080
 ```
 
-Here are the defaults if you need to tweak them:
-```pkl
-plugins {
-  new WD.WebDashboardPlugin {
-    config = new {
-      enabled = true
-      host = "localhost"
-      port = 9292
-      statsRefreshIntervalMs = 5000
-    }
-  }
-}
-```
+By default it is available at http://127.0.0.1:9292.
 
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--host` | `127.0.0.1` | Address to listen on |
+| `--port` | `9292` | Port to listen on |
+| `--refresh-ms` | `1000` | Auto-refresh interval of the pages |
+| `--tasks-max-concurrent` | `3` | Tasks run from the dashboard at the same time |
+| `--tasks-max-history` | `200` | Task runs kept in the Tasks page |
+| `--socket` | `.deder/server-tooling.sock` | Tooling Protocol socket of the Deder server |
 
-## Schema
-
-- [early-access](../config/deder-web-dashboard/early-access/WebDashboardPlugin.pkl)
-
-## Tasks
-
-This plugin starts the dashboard server during plugin initialization and does not currently expose dedicated build tasks.
+Tasks that run a process (like `run`) need a terminal, so the dashboard shows a warning for them instead.
 
 ## Screenshots
 

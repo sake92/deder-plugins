@@ -2,12 +2,11 @@ package ba.sake.deder.webdashboard.pages
 
 import java.time.Duration
 import ba.sake.sharaf.*, ba.sake.sharaf.{given, *}
-import ba.sake.deder.*
-import ba.sake.deder.config.DederProject
+import ba.sake.deder.webdashboard.dtp.*
 
 object ServerPage {
 
-  def fullPage(internals: DederProjectInternals, project: DederProject, refreshMs: Int): Html =
+  def fullPage(internals: DederServer, project: ProjectView, refreshMs: Int): Html =
     html"""
       <div class="controls-bar">
         <label>
@@ -21,17 +20,18 @@ object ServerPage {
            hx-swap="innerHTML">
         ${dederCard(internals, project)}
       </div>
-      ${systemInfo}
-      ${jdkInfo}
+      ${systemInfo(internals.serverInfo.jvm)}
+      ${jdkInfo(internals.serverInfo.jvm)}
     """
 
-  def dederCard(internals: DederProjectInternals, project: DederProject): Html = {
-    val dederVersion = DederGlobals.version
-    val uptimeStr = formatUptime(internals.serverUptime)
+  def dederCard(internals: DederServer, project: ProjectView): Html = {
+    val info = internals.serverInfo
+    val dederVersion = info.serverVersion
+    val uptimeStr = formatUptime(Duration.ofMillis(info.uptimeMillis))
     val moduleCount = if project != null && project.modules != null then project.modules.size() else 0
     val plugins = internals.loadedPlugins
-    val maxHeapMB = Runtime.getRuntime().maxMemory() / (1024 * 1024)
-    val usedHeapMB = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024 * 1024)
+    val maxHeapMB = info.jvm.heapMaxBytes / (1024 * 1024)
+    val usedHeapMB = info.jvm.heapUsedBytes / (1024 * 1024)
 
     html"""
       <article>
@@ -46,17 +46,17 @@ object ServerPage {
     """
   }
 
-  def serverInfo(internals: DederProjectInternals, project: DederProject): Html =
+  def serverInfo(internals: DederServer, project: ProjectView): Html =
     html"""
       ${dederCard(internals, project)}
-      ${systemInfo}
-      ${jdkInfo}
+      ${systemInfo(internals.serverInfo.jvm)}
+      ${jdkInfo(internals.serverInfo.jvm)}
     """
 
-  private def systemInfo: Html = {
-    val osName = System.getProperty("os.name")
-    val osArch = System.getProperty("os.arch")
-    val processors = Runtime.getRuntime().availableProcessors()
+  private def systemInfo(jvm: JvmInfo): Html = {
+    val osName = jvm.osName
+    val osArch = jvm.osArch
+    val processors = jvm.processors
     html"""
       <article>
         <header><h3>System</h3></header>
@@ -66,9 +66,9 @@ object ServerPage {
     """
   }
 
-  private def jdkInfo: Html = {
-    val jdkVersion = System.getProperty("java.version")
-    val jdkVendor = System.getProperty("java.vendor")
+  private def jdkInfo(jvm: JvmInfo): Html = {
+    val jdkVersion = jvm.javaVersion
+    val jdkVendor = jvm.javaVendor
     html"""
       <article>
         <header><h3>JDK</h3></header>

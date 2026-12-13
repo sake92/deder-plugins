@@ -1,9 +1,11 @@
 package ba.sake.deder.tuidashboard.app
 
 import layoutz.Key
+import ba.sake.deder.tuidashboard.model.DederApi
 
 @main def TuiDashboardMain(args: String*): Unit = {
-  val serverUrl = parseFlagValue(args.toSeq, "--server-url", "http://localhost:9292")
+  // `deder tool tui` runs in the project root, where the server listens on .deder/server-tooling.sock
+  val socket = parseFlagValue(args.toSeq, "--socket", ".deder/server-tooling.sock")
   val pollMs = parseFlagValue(args.toSeq, "--poll-ms", "1000").toInt
 
   // Safety net: if the JVM is killed by an external signal (e.g. Ctrl+C / SIGINT)
@@ -15,7 +17,7 @@ import layoutz.Key
     System.out.flush()
   }))
 
-  DashboardApp(serverUrl, pollMs).run(
+  DashboardApp(DederApi(java.nio.file.Path.of(socket)), socket, pollMs).run(
     tickIntervalMs = 100,
     renderIntervalMs = 50,
     clearOnStart = true,
