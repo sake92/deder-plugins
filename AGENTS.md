@@ -54,7 +54,7 @@ The repo contains three Deder plugins, each in its own subdirectory:
 
 Each plugin follows the same structure:
 - `resources/*Plugin.pkl` — the Pkl schema users reference in their `deder.pkl`
-- `src/ba/sake/deder/<plugin>/` — Scala 3 implementation; the entry point is `*PluginImpl extends DederPluginApi`
+- `src/ba/sake/deder/<plugin>/` — Scala 3 implementation; the entry point is `*PluginImpl extends ba.sake.deder.plugin.DederPlugin`, registered in `resources/META-INF/services/ba.sake.deder.plugin.DederPlugin`
 - `src/ba/sake/deder/*.java` — **generated** Java bindings from `pkl-codegen-java`; do not edit
 - `test/` — munit `FunSuite` tests
 - `examples/consumer/` — minimal project consuming the published plugin
@@ -62,12 +62,16 @@ Each plugin follows the same structure:
 
 ### Plugin lifecycle
 
-Each plugin's `*PluginImpl.init(params)`:
-1. Evaluates the Pkl config via `PluginConfigEvaluators.evaluate(...)` using the generated Java bindings
-2. Creates and returns a `Seq[AbstractTask[?]]` (tasks wired together with `.dependsOn(...)`)
+Each plugin's `*PluginImpl.init(ctx: PluginContext)`:
+1. Evaluates the Pkl config via `ctx.evaluateConfig("MyPlugin.pkl", classOf[...])` using the generated Java bindings (tests use `PluginConfigEvaluator.evaluate(...)`)
+2. Creates and returns a `Seq[PluginTask[?]]` (tasks wired together with `.dependsOn(...)`, built-in tasks from `ctx.coreTasks`)
 3. Returns `Left(errorMessage)` on config errors
 
-Tasks are built with `CachedTaskBuilder.make[T](name, supportedModuleTypes, category, kind)`.
+Tasks are built with `TaskBuilder[T](name)` plus `withX` options, finished with `build` or `buildCached` (needs a `dependsOn`).
+Generators use `TaskBuilder.sourceGenerator` / `resourceGenerator`, file inputs `TaskBuilder.sourceFiles`.
+Use only the `ba.sake.deder.plugin` API: the server's other classes and libraries are not visible to plugins at runtime,
+so declare every library a plugin uses (e.g. coursier in deder-protobuf) in its own `deps`.
+See https://sake92.github.io/deder/howtos/plugins.html.
 
 ### Config normalisation pattern
 

@@ -27,7 +27,7 @@ class OwaspTaskSuite extends munit.FunSuite {
   test("scan arguments include each unique jar, formats and threshold") {
     val settings = ScanConfig(true, "12.2.2", Seq("HTML", "JSON"), Some(7.0), Seq.empty, "data", Seq("--noupdate"))
     val jar = os.Path("/tmp/example.jar")
-    val args = OwaspTask.arguments(settings, "app", Seq(jar, jar), os.Path("/tmp/reports"), os.Path("/tmp/data"))
+    val args = OwaspTask.arguments(settings, "app", Seq(jar, jar), os.Path("/tmp/reports"), os.Path("/tmp/data"), os.pwd)
     assertEquals(args.count(_ == "--scan"), 1)
     assertEquals(args.count(_ == "--format"), 2)
     assert(args.contains("7.0"))

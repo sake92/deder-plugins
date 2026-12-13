@@ -1,10 +1,8 @@
 package ba.sake.deder.mima
 
-import ba.sake.deder.{*, given}
+import ba.sake.deder.plugin.{*, given}
 import ba.sake.deder.config.DederProject.{DederModule, JavaModule, ModuleType}
-import ba.sake.deder.deps.Dependency
 import ba.sake.deder.plugins.Mima
-import ba.sake.deder.publish.PomSettings
 
 object MimaTasks {
 
@@ -15,7 +13,7 @@ object MimaTasks {
   def previousDeclarations(
       moduleId: String,
       config: ResolvedMimaConfig,
-      pom: Option[PomSettings]
+      pom: Option[ArtifactCoordinates]
   ): Seq[(declaration: String, version: String)] =
     if config.previousArtifacts.nonEmpty then config.previousArtifacts.map(d => (d, versionOf(d)))
     else if config.previousVersions.isEmpty then Seq.empty
@@ -51,24 +49,19 @@ object MimaTasks {
 
   def reportBinaryIssuesTask(
       config: Mima.MimaPluginConfig,
-      core: CoreTasksApi
-  ): AbstractTask[String] =
-    TaskBuilder
-      .make[String](
-        name = "mimaReportBinaryIssues",
-        supportedModuleTypes = supportedModuleTypes,
-        category = "MiMa"
-      )
+      core: CoreTasks
+  ): PluginTask[String] =
+    TaskBuilder[String]("mimaReportBinaryIssues").withSupportedModuleTypes(supportedModuleTypes).withCategory("MiMa")
       .withDescription("Check binary compatibility against previously published versions with MiMa")
-      .dependsOn(core.jarTask)
-      .dependsOn(core.runClasspathTask)
-      .dependsOn(core.pomSettingsTask)
-      .dependsOn(core.scalaVersionTask)
+      .dependsOn(core.jar)
+      .dependsOn(core.runClasspath)
+      .dependsOn(core.publishCoordinates)
+      .dependsOn(core.scalaVersion)
       .build { ctx =>
         val (jar, classpath, pom, scalaVersion) = ctx.depResults
         val moduleId = ctx.module.id
         val resolved = MimaConfigNormalizer.normalize(moduleId, config)
-        def info(msg: String): Unit = ctx.notifications.add(ServerNotification.logInfo(msg, Some(moduleId)))
+        def info(msg: String): Unit = ctx.log.info(msg)
 
         skipReason(moduleId, resolved, isPublished(ctx.module)) match {
           case Some(reason) =>
@@ -76,9 +69,9 @@ object MimaTasks {
             reason
           case None =>
             val previous = previousDeclarations(moduleId, resolved, pom).map { (declaration, version) =>
-              val dependency = Dependency.make(intransitive(declaration), scalaVersion)
+              val dependency = Dependency(intransitive(declaration), scalaVersion)
               val files =
-                try ctx.dependencyResolver.fetchFiles(Seq(dependency), Some(ctx.notifications))
+                try ctx.fetchDependencies(Seq(dependency))
                 catch {
                   case e: Exception =>
                     throw new RuntimeException(s"Could not resolve previous artifact $declaration: ${e.getMessage}", e)
@@ -91,16 +84,16 @@ object MimaTasks {
   
             val reports = MimaChecker.check(
               classpath = classpath,
-              current = jar.absPath,
+              current = jar,
               previous = previous,
               config = resolved,
-              warn = msg => ctx.notifications.add(ServerNotification.logWarning(msg, Some(moduleId)))
+              warn = msg => ctx.log.warn(msg)
             )
             reports.foreach { r =>
               val filtered = if r.filteredCount > 0 then s" (${r.filteredCount} filtered)" else ""
               val summary = s"MiMa: ${r.problems.size} problem(s) against ${r.previous.label}$filtered"
               if r.problems.isEmpty then info(summary)
-              else ctx.notifications.add(ServerNotification.logError(formatProblems(summary, r.problems), Some(moduleId)))
+              else ctx.log.error(formatProblems(summary, r.problems))
             }
   
             val total = reports.map(_.problems.size).sum

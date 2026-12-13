@@ -1,8 +1,7 @@
 package ba.sake.deder.protobuf.tasks
 
-import ba.sake.deder.{*, given}
+import ba.sake.deder.plugin.{*, given}
 import ba.sake.deder.config.DederProject.ModuleType
-import ba.sake.deder.deps.Dependency
 import ba.sake.deder.protobuf.config.*
 import ba.sake.deder.protobuf.protoc.*
 import ba.sake.deder.protobuf.sources.ProtoInputResolver
@@ -15,19 +14,13 @@ object ProtobufGenerationTasks {
 
   def sourceGeneratorTask(
       config: Protobuf.ProtobufPluginConfig,
-      protoSourceFilesTask: SourceFilesTask,
-      allDependenciesTask: AbstractTask[Seq[Dependency]]
-  ): AbstractTask[DederPath] =
-    CachedTaskBuilder
-      .make[DederPath](
-        name = "protobufGenerate",
-        supportedModuleTypes = supportedModuleTypes,
-        category = "Protobuf",
-        kind = TaskKind.SourceGenerator
-      )
+      protoSourceFilesTask: TaskRef[Seq[os.Path]],
+      allDependenciesTask: TaskRef[Seq[Dependency]]
+  ): PluginTask[os.Path] =
+    TaskBuilder.sourceGenerator("protobufGenerate").withSupportedModuleTypes(supportedModuleTypes).withCategory("Protobuf")
       .dependsOn(protoSourceFilesTask)
       .dependsOn(allDependenciesTask)
-      .build { ctx =>
+      .buildCached { ctx =>
         val (protoFiles, dependencies) = ctx.depResults
         val resolved = ProtobufConfigNormalizer.normalize(ctx.module, config)
         val sourceOut = ctx.out / "sources"
@@ -36,14 +29,15 @@ object ProtobufGenerationTasks {
         // TODO improve logic
         if !resolved.enabled || !resolved.sourceSet.enabled || protoFiles.isEmpty then ()
         else {
-          val moduleRoot = ProtoInputResolver.moduleRoot(ctx.module)
+          val moduleRoot = ProtoInputResolver.moduleRoot(ctx.projectRoot, ctx.module)
           val inputs = ProtoInputResolver.resolveGenerationInputs(
+            projectRoot = ctx.projectRoot,
             module = ctx.module,
             sourceSet = resolved.sourceSet,
             imports = resolved.imports,
             projectDependencies = dependencies,
-            dependencyResolver = ctx.dependencyResolver,
-            notifications = ctx.notifications,
+            dependencyResolver = ctx.fetchDependencies,
+            notifications = ctx.log,
             workspace = ctx.out / "imports"
           )
           val request = ProtocInvocationRequest(
@@ -81,36 +75,30 @@ object ProtobufGenerationTasks {
               request = request,
               env = resolved.sourceSet.env,
               cwd = moduleRoot,
-              notifications = ctx.notifications
+              notifications = ctx.log
             )
           }
         }
-        DederPath(sourceOut)
+        sourceOut
       }
 
   def resourceGeneratorTask(
       config: Protobuf.ProtobufPluginConfig,
-      sourceGeneratorTask: AbstractTask[DederPath]
+      sourceGeneratorTask: TaskRef[os.Path]
   ) =
-    CachedTaskBuilder
-      .make[DederPath](
-        name = "protobufGenerateResources",
-        supportedModuleTypes = supportedModuleTypes,
-        category = "Protobuf",
-        kind = TaskKind.ResourceGenerator
-      )
+    TaskBuilder.resourceGenerator("protobufGenerateResources").withSupportedModuleTypes(supportedModuleTypes).withCategory("Protobuf")
       .dependsOn(sourceGeneratorTask)
-      .build { ctx =>
+      .buildCached { ctx =>
         val sourceGeneratorOut = ctx.depResults._1
         val resolved = ProtobufConfigNormalizer.normalize(ctx.module, config)
         val resourceOut = ctx.out / "resources"
         prepareDirectory(resourceOut)
         resolved.descriptor.foreach { _ =>
-          val generatedResourcesDir = sourceGeneratorOut.absPath / os.up / "resources"
+          val generatedResourcesDir = sourceGeneratorOut / os.up / "resources"
           if os.exists(generatedResourcesDir) then
             os.copy.over(generatedResourcesDir, resourceOut, createFolders = true)
         }
-        DederPath(resourceOut)
+        resourceOut
       }
 
   private def prepareDirectory(path: os.Path): Unit = {

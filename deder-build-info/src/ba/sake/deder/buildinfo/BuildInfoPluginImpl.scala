@@ -1,19 +1,14 @@
 package ba.sake.deder.buildinfo
 
-import ba.sake.deder.*
+import ba.sake.deder.plugin.*
 import ba.sake.deder.plugins.Buildinfo
 
-class BuildInfoPluginImpl extends DederPluginApi {
+class BuildInfoPluginImpl extends DederPlugin {
   override def id: String = "build-info"
 
-  override def init(params: PluginInitParams): Either[String, Seq[AbstractTask[?]]] =
+  override def init(params: PluginContext): Either[String, Seq[PluginTask[?]]] =
     try {
-      val pluginModule = PluginConfigEvaluators.evaluate(
-        pluginClassLoader = getClass.getClassLoader,
-        modulePath = "BuildInfoPlugin.pkl",
-        configText = params.configText,
-        clazz = classOf[Buildinfo]
-      )
+      val pluginModule = params.evaluateConfig("BuildInfoPlugin.pkl", classOf[Buildinfo])
       val config = pluginModule.config
       val generator = BuildInfoGenerationTasks.sourceGeneratorTask(config)
       Right(Seq(generator))

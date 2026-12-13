@@ -1,8 +1,7 @@
 package ba.sake.deder.protobuf.tasks
 
-import ba.sake.deder.{*, given}
+import ba.sake.deder.plugin.{*, given}
 import ba.sake.deder.plugins.Protobuf
-import ba.sake.deder.deps.Dependency
 import ba.sake.tupson.JsonRW
 import munit.FunSuite
 
@@ -31,6 +30,6 @@ class ProtobufGenerationTasksSuite extends FunSuite {
     new Protobuf.SourceSetConfig(true, JList.of(), JList.of("**/*.proto"), JList.of(), JList.of(), JList.of(), JList.of(), JMap.of())
   )
 
-  private def constantTask[T: JsonRW: Hashable](name: String, value: T): AbstractTask[T] =
-    TaskBuilder.make[T](name).build(_ => value)
+  private def constantTask[T: JsonRW: Hashable](name: String, value: T): PluginTask[T] =
+    TaskBuilder[T](name).build(_ => value)
 }

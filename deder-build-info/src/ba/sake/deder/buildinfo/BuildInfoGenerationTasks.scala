@@ -1,29 +1,23 @@
 package ba.sake.deder.buildinfo
 
-import ba.sake.deder.{*, given}
+import ba.sake.deder.plugin.{*, given}
 import ba.sake.deder.config.DederProject.{DederModule, JavaModule, JavaTestModule, ScalaModule, ScalaTestModule}
 import ba.sake.deder.config.DederProject.ModuleType
 import ba.sake.deder.plugins.Buildinfo
 
 object BuildInfoGenerationTasks {
 
-  private def moduleRoot(module: DederModule): os.Path =
-    if module.root == "." then DederGlobals.projectRootDir
-    else DederGlobals.projectRootDir / os.RelPath(module.root)
+  private def moduleRoot(projectRoot: os.Path, module: DederModule): os.Path =
+    if module.root == "." then projectRoot
+    else projectRoot / os.RelPath(module.root)
 
   private val supportedModuleTypes: Set[ModuleType] =
     Set(ModuleType.JAVA, ModuleType.JAVA_TEST, ModuleType.SCALA, ModuleType.SCALA_TEST)
 
   def sourceGeneratorTask(
       config: Buildinfo.BuildInfoPluginConfig
-  ): AbstractTask[DederPath] =
-    TaskBuilder
-      .make[DederPath](
-        name = "buildInfoGenerate",
-        supportedModuleTypes = supportedModuleTypes,
-        category = "BuildInfo",
-        kind = TaskKind.SourceGenerator
-      )
+  ): PluginTask[os.Path] =
+    TaskBuilder.sourceGenerator("buildInfoGenerate").withSupportedModuleTypes(supportedModuleTypes).withCategory("BuildInfo")
       .build { ctx =>
         val moduleName = ctx.module.id
         val (moduleType, scalaVersion) = extractModuleMeta(ctx.module)
@@ -38,7 +32,7 @@ object BuildInfoGenerationTasks {
 
         if resolved.enabled then {
           val gitHash = Option.when(resolved.includeGitHash) {
-            val root = moduleRoot(ctx.module)
+            val root = moduleRoot(ctx.projectRoot, ctx.module)
             GitSupport.gitHead(root)
           }
 
@@ -62,7 +56,7 @@ object BuildInfoGenerationTasks {
           val sourceFile = pkgDir / s"${resolved.objectName}.scala"
           os.write(sourceFile, sourceCode)
         }
-        DederPath(sourceOut)
+        sourceOut
       }
 
   private[buildinfo] def generateScalaSource(

@@ -1,25 +1,20 @@
 package ba.sake.deder.sourcegen
 
-import ba.sake.deder.{DederPluginApi, PluginInitParams, AbstractTask, PluginConfigEvaluators}
+import ba.sake.deder.plugin.*
 import ba.sake.deder.plugins.Sourcegen
 
-class SourcegenPluginImpl extends DederPluginApi:
+class SourcegenPluginImpl extends DederPlugin:
 
   override val id: String = "sourcegen"
 
-  override def init(params: PluginInitParams): Either[String, Seq[AbstractTask[?]]] =
+  override def init(params: PluginContext): Either[String, Seq[PluginTask[?]]] =
     try
-      val pluginModule = PluginConfigEvaluators.evaluate(
-        pluginClassLoader = getClass.getClassLoader,
-        modulePath = "SourcegenPlugin.pkl",
-        configText = params.configText,
-        clazz = classOf[Sourcegen]
-      )
+      val pluginModule = params.evaluateConfig("SourcegenPlugin.pkl", classOf[Sourcegen])
       val config = pluginModule.config
 
       val discoverTask = SourcegenGenerationTasks.scriptSourceFilesTask(config)
       val generateTask = SourcegenGenerationTasks.sourceGeneratorTask(
-        config, discoverTask, params.coreTasks.allDependenciesTask
+        config, discoverTask, params.coreTasks.allDependencies
       )
 
       Right(Seq(discoverTask, generateTask))

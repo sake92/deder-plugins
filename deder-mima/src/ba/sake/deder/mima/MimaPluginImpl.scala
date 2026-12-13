@@ -1,20 +1,14 @@
 package ba.sake.deder.mima
 
-import ba.sake.deder.*
+import ba.sake.deder.plugin.*
 import ba.sake.deder.plugins.Mima
 
-class MimaPluginImpl extends DederPluginApi {
+class MimaPluginImpl extends DederPlugin {
   override def id: String = "mima"
 
-  override def init(params: PluginInitParams): Either[String, Seq[AbstractTask[?]]] =
+  override def init(params: PluginContext): Either[String, Seq[PluginTask[?]]] =
     try {
-      val config = PluginConfigEvaluators
-        .evaluate(
-          pluginClassLoader = getClass.getClassLoader,
-          modulePath = "MimaPlugin.pkl",
-          configText = params.configText,
-          clazz = classOf[Mima]
-        )
+      val config = params.evaluateConfig("MimaPlugin.pkl", classOf[Mima])
         .config
       // Fail fast on unknown problem types instead of at task execution.
       validateFilters(MimaConfigNormalizer.normalize("", config))

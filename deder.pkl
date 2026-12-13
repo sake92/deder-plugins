@@ -2,7 +2,9 @@ amends "https://sake92.github.io/deder/config/v0.24.0/DederProject.pkl"
 
 local const versions = new {
   scala = "3.9.0"
-  dederPluginApi = "0.24.0"
+  dederPluginApi = "0.24.1-SNAPSHOT"
+  // web-dashboard still uses the old plugin API, until it moves to the Deder Tooling Protocol
+  dederPluginApiLegacy = "0.24.0"
   munit = "1.3.6"
   sharaf = "0.25.0"
   tupson = "0.33.0"
@@ -108,7 +110,7 @@ local const dashboardModules =
       scalaVersion = versions.scala
       scalacOptions { "-Yretain-trees" }
       deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
+        "ba.sake::deder-plugin-api:\(versions.dederPluginApiLegacy)"
         "ba.sake::sharaf-potateh:\(versions.sharaf)"
       }
       pomSettings =

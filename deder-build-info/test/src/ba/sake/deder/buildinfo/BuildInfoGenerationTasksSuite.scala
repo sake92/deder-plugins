@@ -1,6 +1,6 @@
 package ba.sake.deder.buildinfo
 
-import ba.sake.deder.{*, given}
+import ba.sake.deder.plugin.{*, given}
 import ba.sake.deder.plugins.Buildinfo
 import ba.sake.tupson.JsonRW
 import munit.FunSuite

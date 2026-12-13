@@ -1,6 +1,6 @@
 package ba.sake.deder.jmh
 
-import ba.sake.deder.PluginConfigEvaluators
+import ba.sake.deder.plugin.PluginConfigEvaluator
 import ba.sake.deder.plugins.Jmh
 import java.util.{List as JList, Map as JMap}
 
@@ -19,7 +19,7 @@ class JmhSettingsSuite extends munit.FunSuite {
       |    ["bench"] { enabled = true; jmhVersion = null; jvmOptions = null }
       |  }
       |}""".stripMargin
-    val config = PluginConfigEvaluators.evaluate(getClass.getClassLoader, "JmhPlugin.pkl", text, classOf[Jmh]).config
+    val config = PluginConfigEvaluator.evaluate("JmhPlugin.pkl", text, classOf[Jmh]).config
     assertEquals(JmhSettings.forModule("bench", config), JmhSettings(true, "1.37", Seq.empty))
   }
 }

@@ -1,9 +1,8 @@
 package ba.sake.deder.protobuf.sources
 
-import ba.sake.deder.DederGlobals
-import ba.sake.deder.ServerNotificationsLogger
+import ba.sake.deder.plugin.Logger
 import ba.sake.deder.config.DederProject.{DederModule, ScalaModule}
-import ba.sake.deder.deps.{Dependency, DependencyResolverApi}
+import ba.sake.deder.plugin.Dependency
 import ba.sake.deder.protobuf.config.{ResolvedImportConfig, ResolvedSourceSetConfig}
 import scala.jdk.CollectionConverters.*
 import scala.util.Try
@@ -15,9 +14,9 @@ final case class ResolvedProtoInputs(
 
 object ProtoInputResolver {
 
-  def moduleRoot(module: DederModule): os.Path =
-    if module.root == "." then DederGlobals.projectRootDir
-    else DederGlobals.projectRootDir / os.RelPath(module.root)
+  def moduleRoot(projectRoot: os.Path, module: DederModule): os.Path =
+    if module.root == "." then projectRoot
+    else projectRoot / os.RelPath(module.root)
 
   def localSourceRoots(moduleRoot: os.Path, sourceSet: ResolvedSourceSetConfig): Seq[os.Path] =
     sourceSet.sourceDirs
@@ -47,15 +46,16 @@ object ProtoInputResolver {
   }
 
   def resolveGenerationInputs(
+      projectRoot: os.Path,
       module: DederModule,
       sourceSet: ResolvedSourceSetConfig,
       imports: ResolvedImportConfig,
       projectDependencies: Seq[Dependency],
-      dependencyResolver: DependencyResolverApi,
-      notifications: ServerNotificationsLogger,
+      dependencyResolver: (Seq[Dependency] => Seq[os.Path]),
+      notifications: Logger,
       workspace: os.Path
   ): ResolvedProtoInputs = {
-    val moduleRootPath = moduleRoot(module)
+    val moduleRootPath = moduleRoot(projectRoot, module)
     val localRoots = localSourceRoots(moduleRootPath, sourceSet)
     val localFiles = localSourceFiles(moduleRootPath, sourceSet)
     val extraPathRoots = resolvePathImports(
@@ -70,7 +70,7 @@ object ProtoInputResolver {
       notifications
     )
     val projectDepFiles =
-      if imports.includeProjectDependencies then dependencyResolver.fetchFiles(projectDependencies, Some(notifications))
+      if imports.includeProjectDependencies then dependencyResolver(projectDependencies)
       else Seq.empty
     val extractedConfiguredImports = ArchiveProtoExtractor.extractArchives(configuredDepFiles, workspace / "configured-dep-imports")
     val extractedProjectImports = ArchiveProtoExtractor.extractArchives(projectDepFiles, workspace / "project-dep-imports")
@@ -103,16 +103,16 @@ object ProtoInputResolver {
   private def fetchConfiguredDependencyFiles(
       declarations: Seq[String],
       module: DederModule,
-      dependencyResolver: DependencyResolverApi,
-      notifications: ServerNotificationsLogger
+      dependencyResolver: (Seq[Dependency] => Seq[os.Path]),
+      notifications: Logger
   ): Seq[os.Path] = {
     val scalaVersion = module match {
       case sm: ScalaModule => sm.scalaVersion
       case _               => "3.7.4"
     }
-    val dependencies = declarations.distinct.map(declaration => Dependency.make(declaration, scalaVersion))
+    val dependencies = declarations.distinct.map(declaration => Dependency(declaration, scalaVersion))
     if dependencies.isEmpty then Seq.empty
-    else dependencyResolver.fetchFiles(dependencies, Some(notifications))
+    else dependencyResolver(dependencies)
   }
 
   private def resolvePath(moduleRoot: os.Path, pathStr: String): os.Path =
