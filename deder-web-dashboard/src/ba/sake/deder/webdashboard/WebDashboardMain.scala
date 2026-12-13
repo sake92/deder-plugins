@@ -1,7 +1,8 @@
 package ba.sake.deder.webdashboard
 
 import java.nio.file.Path
-import ba.sake.deder.webdashboard.dtp.{DederApi, SocketDederServer}
+import ba.sake.deder.tooling.client.DederToolingClient
+import ba.sake.deder.webdashboard.dtp.SocketDederServer
 import ba.sake.deder.webdashboard.server.*
 
 /** Settings of the web dashboard, from its command line flags. */
@@ -36,7 +37,7 @@ object DashboardConfig {
   */
 @main def WebDashboardMain(args: String*): Unit = {
   val config = DashboardConfig.parse(args)
-  val server = SocketDederServer(DederApi(Path.of(config.socket)))
+  val server = SocketDederServer(DederToolingClient(Path.of(config.socket)))
   val projectRoot = server.serverInfo.projectRoot
   val dashboardService = DashboardService(server)
   val executionLog = TaskExecutionLog(config.tasksMaxHistory)

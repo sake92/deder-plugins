@@ -1,7 +1,7 @@
 package ba.sake.deder.webdashboard
 
 import ba.sake.tupson.*
-import ba.sake.deder.webdashboard.dtp.RequestState
+import ba.sake.deder.tooling.protocol.models.RequestState
 
 case class ApiModule(id: String, `type`: String, deps: Int) derives JsonRW
 

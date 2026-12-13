@@ -2,6 +2,7 @@ package ba.sake.deder.webdashboard.pages
 
 import java.time.Duration
 import ba.sake.sharaf.*, ba.sake.sharaf.{given, *}
+import ba.sake.deder.tooling.protocol.models.JvmInfo
 import ba.sake.deder.webdashboard.dtp.*
 
 object ServerPage {

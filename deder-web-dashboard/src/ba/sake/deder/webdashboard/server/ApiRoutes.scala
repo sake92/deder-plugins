@@ -3,6 +3,7 @@ package ba.sake.deder.webdashboard.server
 import scala.jdk.CollectionConverters.*
 import ba.sake.sharaf.{*, given}
 import ba.sake.querson.QueryStringRW
+import ba.sake.deder.tooling.protocol.models.LogLevel
 import ba.sake.deder.webdashboard.dtp.*
 import ba.sake.deder.webdashboard.*
 

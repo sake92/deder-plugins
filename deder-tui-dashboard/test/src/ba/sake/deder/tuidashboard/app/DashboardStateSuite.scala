@@ -135,12 +135,6 @@ class DashboardStateSuite extends FunSuite {
     assertEquals(parsed(0).requestId, Some("r1"))
   }
 
-  test("parse CancelResult JSON") {
-    val json = """{"cancelled":true}"""
-    val parsed = json.parseJson[CancelResult]
-    assertEquals(parsed.cancelled, true)
-  }
-
   test("TaskNameInput inserts character at cursor position") {
     val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(taskInput = "com", cursorPos = 2)

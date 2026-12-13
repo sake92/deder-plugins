@@ -3,7 +3,8 @@ package ba.sake.deder.webdashboard.server
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.{Executors, Semaphore}
-import ba.sake.deder.webdashboard.dtp.{DederServer, LogLevel}
+import ba.sake.deder.tooling.protocol.models.LogLevel
+import ba.sake.deder.webdashboard.dtp.DederServer
 
 /** Runs tasks through the Deder Tooling Protocol (`tasks/run`) and follows their output (`requests/output`). */
 class TaskRunner(
@@ -88,7 +89,7 @@ class TaskRunner(
       if !done then Thread.sleep(pollMs)
     if subprocessRequested then output.append("\n[WARN] Running processes via web dashboard is not supported\n")
     val finished = server.request(requestId).finished
-    val outcomes = finished.flatMap(_.outcomes).getOrElse(Seq.empty).map(o =>
+    val outcomes = finished.map(_.outcomes).getOrElse(Seq.empty).map(o =>
       ExecModuleOutcome(o.moduleId, o.success, o.error, o.fromCache)
     )
     val success = finished.exists(_.success)

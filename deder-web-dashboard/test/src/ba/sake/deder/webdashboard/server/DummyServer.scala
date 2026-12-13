@@ -3,6 +3,7 @@ package ba.sake.deder.webdashboard.server
 import java.time.{Duration, Instant}
 import scala.jdk.CollectionConverters.*
 import ba.sake.deder.webdashboard.DashboardConfig
+import ba.sake.deder.tooling.protocol.models.{LockProgress, OutputPage, RequestState, StageProgress}
 import ba.sake.deder.webdashboard.dtp.*
 import ba.sake.deder.webdashboard.server.stubs.*
 
@@ -44,7 +45,7 @@ import ba.sake.deder.webdashboard.server.stubs.*
     allRequestStatuses = Seq(
       RequestStatus("req-101", "cli", "compile", Seq("scala-core"), now,
         RequestState.EXECUTING, None,
-        Some(TaskStageProgress(1, 3, Seq(), Seq(), Seq(), Seq("scala-core"), Seq("java-lib", "scala-js-app")))),
+        Some(StageProgress(1, 3, Seq(), Seq(), Seq(), Seq("scala-core"), Seq("java-lib", "scala-js-app")))),
       RequestStatus("req-102", "bsp", "test", Seq("scala-core-test"), now.minusSeconds(3),
         RequestState.ACQUIRING_LOCKS,
         Some(LockProgress(1, 2, Some("scala-core.compile"), Some("req-101"))),
@@ -59,7 +60,7 @@ import ba.sake.deder.webdashboard.server.stubs.*
     runFn = (task, _) => Right(s"req-$task"),
     requestFn = id => StubServer.finishedRequest(id, id.stripPrefix("req-"), success = true, Seq("scala-core")),
     outputFn = (id, from) =>
-      OutputPage(Seq(StubServer.outputEntry(0, s"[$id] done")).drop(from.toInt), 1, finished = true, truncated = false)
+      OutputPage(next = 1, finished = true, truncated = false, entries = Seq(StubServer.outputEntry(0, s"[$id] done")).drop(from.toInt))
   )
 
   val dashboardService = new DashboardService(server)

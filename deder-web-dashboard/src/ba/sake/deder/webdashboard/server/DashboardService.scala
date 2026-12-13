@@ -3,6 +3,7 @@ package ba.sake.deder.webdashboard.server
 import java.time.{Duration, Instant}
 import scala.jdk.CollectionConverters.*
 import ba.sake.tupson.*
+import ba.sake.deder.tooling.protocol.models.RequestState
 import ba.sake.deder.webdashboard.dtp.*
 import ba.sake.deder.webdashboard.*
 

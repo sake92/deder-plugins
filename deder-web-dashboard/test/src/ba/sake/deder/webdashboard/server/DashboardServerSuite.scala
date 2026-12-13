@@ -4,6 +4,7 @@ import java.time.{Duration, Instant}
 import ba.sake.tupson.*
 import sttp.client4.quick.*
 import ba.sake.deder.webdashboard.*
+import ba.sake.deder.tooling.protocol.models.{LockProgress, OutputPage, RequestState, StageProgress}
 import ba.sake.deder.webdashboard.dtp.*
 import ba.sake.deder.webdashboard.server.stubs.*
 import munit.FunSuite
@@ -43,7 +44,7 @@ class DashboardServerSuite extends FunSuite {
         None),
       RequestStatus("req-e1", "cli", "compile", Seq("app"), now.minusSeconds(10),
         RequestState.EXECUTING, None,
-        Some(TaskStageProgress(2, 5, Seq("a", "b"), Seq.empty, Seq.empty, Seq("c", "d"), Seq("e", "f", "g")))),
+        Some(StageProgress(2, 5, Seq("a", "b"), Seq.empty, Seq.empty, Seq("c", "d"), Seq("e", "f", "g")))),
       RequestStatus("req-e2", "bsp", "run", Seq("app"), now.minusSeconds(20),
         RequestState.EXECUTING, None, None)
     ),
@@ -74,10 +75,10 @@ class DashboardServerSuite extends FunSuite {
     },
     outputFn = (id, from) =>
       OutputPage(
-        Seq(StubServer.outputEntry(0, s"Running ${id.split("-", 3)(1)}...")).drop(from.toInt),
-        1,
+        next = 1,
         finished = true,
-        truncated = false
+        truncated = false,
+        entries = Seq(StubServer.outputEntry(0, s"Running ${id.split("-", 3)(1)}...")).drop(from.toInt)
       )
   )
 

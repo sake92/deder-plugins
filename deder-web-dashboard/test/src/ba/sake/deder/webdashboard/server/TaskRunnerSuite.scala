@@ -1,8 +1,8 @@
 package ba.sake.deder.webdashboard.server
 
-import scala.collection.immutable.VectorMap
+import java.time.Instant
 import munit.FunSuite
-import ba.sake.tupson.Json
+import ba.sake.deder.tooling.protocol.models.{Log, LogLevel, OutputEntry, OutputPage, RunSubprocess}
 import ba.sake.deder.webdashboard.dtp.*
 import ba.sake.deder.webdashboard.server.stubs.StubServer
 
@@ -11,14 +11,14 @@ class TaskRunnerSuite extends FunSuite {
   private val tasks = Seq("compile", "test", "run").map(TaskInfo(_, "", "", singleton = false))
 
   /** A server that runs every task instantly, with the given output lines and outcome. */
-  private def server(success: Boolean, lines: Seq[String] = Seq.empty, extraEntries: Seq[Json] = Seq.empty): StubServer =
+  private def server(success: Boolean, lines: Seq[String] = Seq.empty, extraEntries: Seq[OutputEntry] = Seq.empty): StubServer =
     StubServer(
       allTasks = tasks,
       runFn = (task, _) => Right(s"req-$task"),
       requestFn = id => StubServer.finishedRequest(id, id.stripPrefix("req-"), success, Seq("mod1")),
       outputFn = (_, from) => {
         val entries = lines.zipWithIndex.map((l, i) => StubServer.outputEntry(i.toLong, l)) ++ extraEntries
-        OutputPage(entries.drop(from.toInt), entries.size.toLong, finished = true, truncated = false)
+        OutputPage(next = entries.size.toLong, finished = true, truncated = false, entries = entries.drop(from.toInt))
       }
     )
 
@@ -82,7 +82,7 @@ class TaskRunnerSuite extends FunSuite {
       allTasks = tasks,
       runFn = (task, _) => Right(s"req-$task"),
       requestFn = id => StubServer.finishedRequest(id, "compile", success = true, Seq("mod1")),
-      outputFn = (_, from) => OutputPage(Seq.empty, from, finished = false, truncated = false) // never finishes
+      outputFn = (_, from) => OutputPage(next = from, finished = false, truncated = false) // never finishes
     )
     val runner = TaskRunner(slow, log, maxConcurrent = 2, pollMs = 50)
     runner.trigger("compile", Seq.empty)
@@ -98,19 +98,11 @@ class TaskRunnerSuite extends FunSuite {
 
   test("output and logs are captured, debug logs only at debug level") {
     val log = TaskExecutionLog(10)
-    def logEntry(seq: Long, level: String, message: String): Json =
-      Json.Obj(
-        VectorMap(
-          "seq" -> Json.Num(seq.toString),
-          "kind" -> Json.Str("log"),
-          "level" -> Json.Str(level),
-          "message" -> Json.Str(message)
-        )
-      )
+    def logEntry(seq: Long, level: LogLevel, message: String): OutputEntry = Log(seq, Instant.EPOCH, level, message)
     val srv = server(
       success = true,
       Seq("line 1", "line 2"),
-      Seq(logEntry(2, "INFO", "log message"), logEntry(3, "DEBUG", "debug message"))
+      Seq(logEntry(2, LogLevel.INFO, "log message"), logEntry(3, LogLevel.DEBUG, "debug message"))
     )
     val runner = TaskRunner(srv, log, maxConcurrent = 3, pollMs = 10)
     runner.trigger("compile", Seq.empty)
@@ -123,7 +115,7 @@ class TaskRunnerSuite extends FunSuite {
 
   test("a task that wants to run a process gets a warning and no summary") {
     val log = TaskExecutionLog(10)
-    val runSubprocess = Json.Obj(VectorMap("seq" -> Json.Num("0"), "kind" -> Json.Str("runSubprocess")))
+    val runSubprocess = RunSubprocess(0, Instant.EPOCH, watch = false, command = Seq("java", "-cp", "app.jar"))
     val runner = TaskRunner(server(success = true, extraEntries = Seq(runSubprocess)), log, maxConcurrent = 3, pollMs = 10)
     runner.trigger("run", Seq.empty)
     val completed = waitForDone(log)

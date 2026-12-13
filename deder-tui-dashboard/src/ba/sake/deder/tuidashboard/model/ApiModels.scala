@@ -66,5 +66,3 @@ case class ApiExecEntry(
     requestId: Option[String] = None,
     renderedSummary: Option[String] = None
 ) derives JsonRW
-
-case class CancelResult(cancelled: Boolean) derives JsonRW
