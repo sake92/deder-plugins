@@ -1,23 +1,17 @@
 package ba.sake.deder.springboot
 
-import ba.sake.deder.*
+import ba.sake.deder.plugin.*
 import ba.sake.deder.plugins.Springboot
 
-class SpringBootPluginImpl extends DederPluginApi {
+class SpringBootPluginImpl extends DederPlugin {
   override def id: String = "spring-boot"
 
-  override def init(params: PluginInitParams): Either[String, Seq[AbstractTask[?]]] =
+  override def init(ctx: PluginContext): Either[String, Seq[PluginTask[?]]] =
     try {
-      val pluginModule = PluginConfigEvaluators.evaluate(
-        pluginClassLoader = getClass.getClassLoader,
-        modulePath = "SpringBootPlugin.pkl",
-        configText = params.configText,
-        clazz = classOf[Springboot]
-      )
-      val config = pluginModule.config
-      val core = params.coreTasks
-      val jar = SpringBootTasks.jarTask(config, core.runClasspathTask, core.finalMainClassTask)
-      val run = SpringBootTasks.runTask(config, jar, core.javaHomeTask)
+      val config = ctx.evaluateConfig("SpringBootPlugin.pkl", classOf[Springboot]).config
+      val core = ctx.coreTasks
+      val jar = SpringBootTasks.jarTask(config, core.runClasspath, core.mainClass)
+      val run = SpringBootTasks.runTask(config, jar, core.javaHome)
       Right(Seq(jar, run))
     } catch {
       case error: Exception =>

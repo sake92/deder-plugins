@@ -1,19 +1,14 @@
 package ba.sake.deder.jmh
 
-import ba.sake.deder.*
+import ba.sake.deder.plugin.*
 import ba.sake.deder.plugins.Jmh
 
-class JmhPluginImpl extends DederPluginApi {
+class JmhPluginImpl extends DederPlugin {
   override def id: String = "jmh"
 
-  override def init(params: PluginInitParams): Either[String, Seq[AbstractTask[?]]] =
+  override def init(params: PluginContext): Either[String, Seq[PluginTask[?]]] =
     try {
-      val config = PluginConfigEvaluators.evaluate(
-        pluginClassLoader = getClass.getClassLoader,
-        modulePath = "JmhPlugin.pkl",
-        configText = params.configText,
-        clazz = classOf[Jmh]
-      ).config
+      val config = params.evaluateConfig("JmhPlugin.pkl", classOf[Jmh]).config
       val core = params.coreTasks
       Right(Seq(
         JmhTasks.runTask("jmhRun", false, config, core),

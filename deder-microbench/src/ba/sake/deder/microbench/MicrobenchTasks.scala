@@ -1,6 +1,6 @@
 package ba.sake.deder.microbench
 
-import ba.sake.deder.*
+import ba.sake.deder.plugin.*
 import ba.sake.deder.config.DederProject.ModuleType
 import ba.sake.deder.plugins.Microbench
 
@@ -10,17 +10,11 @@ private[microbench] object MicrobenchTasks {
   private val supportedModuleTypes = Set(ModuleType.SCALA, ModuleType.SCALA_NATIVE, ModuleType.SCALA_JS)
 
   /** Writes `microbench.generated.BenchmarkMain`, listing the benchmark classes found in the module sources. */
-  def generateTask(config: Microbench.MicrobenchPluginConfig, core: CoreTasksApi): AbstractTask[DederPath] =
-    TaskBuilder
-      .make[DederPath](
-        name = "microbenchGenerate",
-        supportedModuleTypes = supportedModuleTypes,
-        category = category,
-        kind = TaskKind.SourceGenerator
-      )
+  def generateTask(config: Microbench.MicrobenchPluginConfig, core: CoreTasks): PluginTask[os.Path] =
+    TaskBuilder.sourceGenerator("microbenchGenerate").withSupportedModuleTypes(supportedModuleTypes).withCategory(category)
       .withDescription("Generate the Scala Microbenchmark Harness entry point")
-      .dependsOn(core.sourceFilesTask)
-      .dependsOn(core.compileClasspathTask)
+      .dependsOn(core.sourceFiles)
+      .dependsOn(core.compileClasspath)
       .build { ctx =>
         val (sourceFiles, classpath) = ctx.depResults
         val settings = MicrobenchSettings.forModule(ctx.module.id, config)
@@ -33,26 +27,24 @@ private[microbench] object MicrobenchTasks {
             val message =
               s"Add io.github.wojciechmazur::microbench::${settings.microbenchVersion} to module ${ctx.module.id} " +
                 "dependencies with deps { ...microbench.deps() }"
-            ctx.notifications.add(ServerNotification.logError(message, Some(ctx.module.id)))
+            ctx.log.error(message)
             throw IllegalArgumentException(message)
           }
-          val sources = sourceFiles.map(_.absPath).filter(p => p.ext == "scala" && os.isFile(p)).map(os.read(_))
+          val sources = sourceFiles.filter(p => p.ext == "scala" && os.isFile(p)).map(os.read(_))
           val (found, warnings) = BenchmarkScanner.benchmarkClasses(sources)
-          warnings.foreach(w => ctx.notifications.add(ServerNotification.logWarning(w, Some(ctx.module.id))))
+          warnings.foreach(w => ctx.log.warn(w))
           val classes =
             (found ++ settings.benchmarkClasses).distinct.filterNot(settings.excludedClasses.contains).sorted
           if classes.isEmpty then
-            ctx.notifications.add(
-              ServerNotification.logWarning("No benchmark classes found", Some(ctx.module.id))
-            )
+            ctx.log.warn("No benchmark classes found")
           val file = out / EntryPoint.packageName.split('.').toSeq / s"${EntryPoint.objectName}.scala"
           os.write(file, EntryPoint.source(classes), createFolders = true)
         }
-        DederPath(out)
+        out
       }
 
   /** One `microbenchRun` / `microbenchList` per platform; Deder picks the one matching the module type. */
-  def runTasks(params: PluginInitParams, config: Microbench.MicrobenchPluginConfig): Seq[AbstractTask[?]] =
+  def runTasks(params: PluginContext, config: Microbench.MicrobenchPluginConfig): Seq[PluginTask[?]] =
     for {
       (name, list) <- Seq("microbenchRun" -> false, "microbenchList" -> true)
       task <- Seq(
@@ -83,24 +75,25 @@ private[microbench] object MicrobenchTasks {
       name: String,
       list: Boolean,
       config: Microbench.MicrobenchPluginConfig,
-      core: CoreTasksApi
-  ): AbstractTask[Seq[String]] =
-    TaskBuilder
-      .make[Seq[String]](name, singleton = true, supportedModuleTypes = Set(ModuleType.SCALA), category = category)
+      core: CoreTasks
+  ): PluginTask[Seq[String]] =
+    TaskBuilder[Seq[String]](name)
+      .withSingleton(true)
+      .withSupportedModuleTypes(Set(ModuleType.SCALA))
+      .withCategory(category)
       .withDescription(description(list))
-      .dependsOn(core.compileTask)
-      .dependsOn(core.runClasspathTask)
-      .dependsOn(core.javaHomeTask)
+      .dependsOn(core.compile)
+      .dependsOn(core.runClasspath)
+      .dependsOn(core.javaHome)
       .build { ctx =>
-        val (compiled, classpath, javaHome) = ctx.depResults
+        val (_, classpath, javaHome) = ctx.depResults
         val settings = MicrobenchSettings.forModule(ctx.module.id, config)
         requireEnabled(settings, ctx.module.id)
-        require(compiled.success, s"Compilation failed for module ${ctx.module.id}")
         val javaBin = javaHome.map(home => (home / "bin" / "java").toString).getOrElse("java")
         val cp = classpath.map(_.toString).mkString(java.io.File.pathSeparator)
         val command = Seq(javaBin) ++ settings.jvmOptions ++ Seq("-cp", cp, EntryPoint.mainClass) ++
           benchmarkArgs(list, ctx.args)
-        ctx.notifications.add(ServerNotification.RunSubprocess(command, Map.empty, ctx.watch))
+        ctx.runSubprocess(command, Map.empty)
         command
       }
 
@@ -108,26 +101,23 @@ private[microbench] object MicrobenchTasks {
       name: String,
       list: Boolean,
       config: Microbench.MicrobenchPluginConfig,
-      params: PluginInitParams
-  ): AbstractTask[Seq[String]] =
-    TaskBuilder
-      .make[Seq[String]](
-        name,
-        singleton = true,
-        supportedModuleTypes = Set(ModuleType.SCALA_NATIVE),
-        category = category
-      )
+      params: PluginContext
+  ): PluginTask[Seq[String]] =
+    TaskBuilder[Seq[String]](name)
+      .withSingleton(true)
+      .withSupportedModuleTypes(Set(ModuleType.SCALA_NATIVE))
+      .withCategory(category)
       .withDescription(description(list))
-      .dependsOn(params.coreTasks.finalMainClassTask)
+      .dependsOn(params.coreTasks.mainClass)
       // Release-full mode with full LTO, whatever the module's own `mode` is.
-      .dependsOn(params.snTasks.fullNativeLinkTask)
+      .dependsOn(params.scalaNativeTasks.fullNativeLink)
       .build { ctx =>
         val (mainClass, binary) = ctx.depResults
         val settings = MicrobenchSettings.forModule(ctx.module.id, config)
         requireEnabled(settings, ctx.module.id)
         requireEntryPoint(mainClass, ctx.module.id)
-        val command = binary.absPath.toString +: benchmarkArgs(list, ctx.args)
-        ctx.notifications.add(ServerNotification.RunSubprocess(command, Map.empty, ctx.watch))
+        val command = binary.toString +: benchmarkArgs(list, ctx.args)
+        ctx.runSubprocess(command, Map.empty)
         command
       }
 
@@ -135,27 +125,29 @@ private[microbench] object MicrobenchTasks {
       name: String,
       list: Boolean,
       config: Microbench.MicrobenchPluginConfig,
-      params: PluginInitParams
-  ): AbstractTask[Seq[String]] =
-    TaskBuilder
-      .make[Seq[String]](name, singleton = true, supportedModuleTypes = Set(ModuleType.SCALA_JS), category = category)
+      params: PluginContext
+  ): PluginTask[Seq[String]] =
+    TaskBuilder[Seq[String]](name)
+      .withSingleton(true)
+      .withSupportedModuleTypes(Set(ModuleType.SCALA_JS))
+      .withCategory(category)
       .withDescription(description(list))
-      .dependsOn(params.coreTasks.finalMainClassTask)
+      .dependsOn(params.coreTasks.mainClass)
       // Optimized output with production semantics.
-      .dependsOn(params.sjsTasks.fullLinkJsTask)
+      .dependsOn(params.scalaJsTasks.fullLinkJs)
       .build { ctx =>
         val (mainClass, linkedDir) = ctx.depResults
         val settings = MicrobenchSettings.forModule(ctx.module.id, config)
         requireEnabled(settings, ctx.module.id)
         requireEntryPoint(mainClass, ctx.module.id)
-        val module = linkedModule(linkedDir.absPath)
+        val module = linkedModule(linkedDir)
         val args = benchmarkArgs(list, ctx.args)
         // `-gc true` makes the harness call `gc()`, which Node.js only exposes on request.
         val collects = args.sliding(2).contains(Seq("-gc", "true"))
         val exposeGc = Option.when(collects && !settings.nodeOptions.contains("--expose-gc"))("--expose-gc")
         // The SMH runtime relaunches itself under its Node.js host, which needs the module path as argv[1].
         val command = Seq(settings.node) ++ settings.nodeOptions ++ exposeGc ++ Seq(module.toString) ++ args
-        ctx.notifications.add(ServerNotification.RunSubprocess(command, Map.empty, ctx.watch))
+        ctx.runSubprocess(command, Map.empty)
         command
       }
 

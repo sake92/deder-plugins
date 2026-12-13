@@ -1,6 +1,6 @@
 package ba.sake.deder.protobuf.protoc
 
-import ba.sake.deder.{ServerNotification, ServerNotificationsLogger}
+import ba.sake.deder.plugin.Logger
 
 object ProtocRunner {
 
@@ -8,15 +8,15 @@ object ProtocRunner {
       request: ProtocInvocationRequest,
       env: Map[String, String],
       cwd: os.Path,
-      notifications: ServerNotificationsLogger
+      notifications: Logger
   ): Unit = {
     val command = ProtocCommandBuilder.build(request)
-    notifications.add(ServerNotification.logInfo(s"Running protoc: ${command.mkString(" ")}"))
+    notifications.info(s"Running protoc: ${command.mkString(" ")}")
     val result = os.proc(command).call(cwd = cwd, env = env, stdout = os.Pipe, stderr = os.Pipe, check = false)
     val stdout = result.out.text().trim
-    if stdout.nonEmpty then stdout.linesIterator.foreach(line => notifications.add(ServerNotification.logInfo(line)))
+    if stdout.nonEmpty then stdout.linesIterator.foreach(line => notifications.info(line))
     val stderr = result.err.text().trim
-    if stderr.nonEmpty then stderr.linesIterator.foreach(line => notifications.add(ServerNotification.logWarning(line)))
+    if stderr.nonEmpty then stderr.linesIterator.foreach(line => notifications.warn(line))
     if result.exitCode != 0 then
       throw RuntimeException(s"protoc failed with exit code ${result.exitCode}")
   }

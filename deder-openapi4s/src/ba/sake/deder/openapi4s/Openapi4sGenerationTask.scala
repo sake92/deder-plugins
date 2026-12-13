@@ -1,8 +1,7 @@
 package ba.sake.deder.openapi4s
 
-import ba.sake.deder.{*, given}
+import ba.sake.deder.plugin.{*, given}
 import ba.sake.deder.config.DederProject.{DederModule, ModuleType, ScalaModule}
-import ba.sake.deder.deps.Dependency
 import ba.sake.deder.plugins.Openapi4s
 import scala.jdk.CollectionConverters.*
 
@@ -10,16 +9,15 @@ private[openapi4s] object Openapi4sGenerationTask:
   private val mainClass = "ba.sake.openapi4s.cli.OpenApi4sMain"
   private val moduleTypes = Set(ModuleType.SCALA, ModuleType.SCALA_JS, ModuleType.SCALA_NATIVE)
 
-  def make(config: Openapi4s.Openapi4sPluginConfig): AbstractTask[String] =
-    TaskBuilder
-      .make[String](name = "openapi4sGenerate", supportedModuleTypes = moduleTypes, category = "OpenAPI4s")
+  def make(config: Openapi4s.Openapi4sPluginConfig): PluginTask[String] =
+    TaskBuilder[String]("openapi4sGenerate").withSupportedModuleTypes(moduleTypes).withCategory("OpenAPI4s")
       .build { ctx =>
         val settings = settingsFor(ctx.module, config)
-        val root = moduleRoot(ctx.module)
+        val root = moduleRoot(ctx.projectRoot, ctx.module)
         val input = resolve(root, settings.input.getOrElse(defaultInput(ctx.module)))
         skipReason(ctx.module.id, settings.enabled, settings.input.isDefined, os.exists(input)) match
           case Some(reason) =>
-            ctx.notifications.add(ServerNotification.logInfo(reason, Some(ctx.module.id)))
+            ctx.log.info(reason)
             reason
           case None =>
             val target = resolve(root, settings.targetDir.getOrElse(defaultTarget(ctx.module)))
@@ -29,10 +27,8 @@ private[openapi4s] object Openapi4sGenerationTask:
 
             val scalaVersion = ctx.module.asInstanceOf[ScalaModule].scalaVersion
             // The CLI runs in a separate JVM and its jars never enter the consumer compile classpath.
-            val cliJars = ctx.dependencyResolver.fetchFiles(
-              Seq(Dependency.make(s"ba.sake:openapi4s-cli_2.13:${settings.version}", scalaVersion)),
-              Some(ctx.notifications)
-            )
+            val cliJars = ctx.fetchDependencies(
+              Seq(Dependency(s"ba.sake:openapi4s-cli_2.13:${settings.version}", scalaVersion)))
             val args = Seq(
               "--models", settings.models,
               "--url", input.toNIO.toUri.toString,
@@ -46,12 +42,12 @@ private[openapi4s] object Openapi4sGenerationTask:
               sys.props.getOrElse("java.home", "") + "/bin/java",
               "-cp", cliJars.map(_.toString).mkString(java.io.File.pathSeparator), mainClass
             ) ++ args
-            ctx.notifications.add(ServerNotification.logInfo(s"Generating OpenAPI4s sources in $target"))
+            ctx.log.info(s"Generating OpenAPI4s sources in $target")
             val result = os.proc(command).call(cwd = root, stdout = os.Pipe, stderr = os.Pipe, check = false, timeout = 600000)
             val stdout = result.out.text().trim
-            if stdout.nonEmpty then stdout.linesIterator.foreach(line => ctx.notifications.add(ServerNotification.logInfo(line)))
+            if stdout.nonEmpty then stdout.linesIterator.foreach(line => ctx.log.info(line))
             val stderr = result.err.text().trim
-            if stderr.nonEmpty then stderr.linesIterator.foreach(line => ctx.notifications.add(ServerNotification.logWarning(line)))
+            if stderr.nonEmpty then stderr.linesIterator.foreach(line => ctx.log.warn(line))
             if result.exitCode != 0 then throw RuntimeException(s"OpenAPI4s exited with code ${result.exitCode}")
             s"Generated OpenAPI4s sources in $target"
       }
@@ -98,9 +94,9 @@ private[openapi4s] object Openapi4sGenerationTask:
   private def optional(flag: String, value: String): Seq[String] =
     if value.isEmpty || value == "none" then Seq.empty else Seq(flag, value)
 
-  private def moduleRoot(module: DederModule): os.Path =
-    if module.root == "." || module.root.isEmpty then DederGlobals.projectRootDir
-    else DederGlobals.projectRootDir / os.RelPath(module.root)
+  private def moduleRoot(projectRoot: os.Path, module: DederModule): os.Path =
+    if module.root == "." || module.root.isEmpty then projectRoot
+    else projectRoot / os.RelPath(module.root)
 
   private def defaultInput(module: DederModule): String =
     val resources = module.asInstanceOf[ScalaModule].resources.asScala.headOption.getOrElse("resources")

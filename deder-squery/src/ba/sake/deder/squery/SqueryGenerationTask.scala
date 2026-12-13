@@ -1,8 +1,7 @@
 package ba.sake.deder.squery
 
-import ba.sake.deder.{*, given}
+import ba.sake.deder.plugin.{*, given}
 import ba.sake.deder.config.DederProject.ModuleType
-import ba.sake.deder.deps.Dependency
 import ba.sake.deder.plugins.Squery
 
 import java.lang.reflect.InvocationTargetException
@@ -11,14 +10,8 @@ import java.net.URLClassLoader
 object SqueryGenerationTask {
   private val supportedModuleTypes = Set(ModuleType.SCALA, ModuleType.SCALA_TEST)
 
-  def make(config: Squery.SqueryPluginConfig): AbstractTask[DederPath] =
-    TaskBuilder
-      .make[DederPath](
-        name = "squeryGenerate",
-        supportedModuleTypes = supportedModuleTypes,
-        category = "Squery",
-        kind = TaskKind.SourceGenerator
-      )
+  def make(config: Squery.SqueryPluginConfig): PluginTask[os.Path] =
+    TaskBuilder.sourceGenerator("squeryGenerate").withSupportedModuleTypes(supportedModuleTypes).withCategory("Squery")
       .build { ctx =>
         val sourceOut = ctx.out / "sources"
         val resolved = SqueryConfigNormalizer.normalize(ctx.module.id, config)
@@ -27,14 +20,14 @@ object SqueryGenerationTask {
         if shouldGenerate(resolved) then {
           require(resolved.schemaMappings.nonEmpty, s"Squery schemaMappings are required for module '${ctx.module.id}'")
 
-          val cli = Dependency.make(s"ba.sake:squery-cli_2.13:${resolved.squeryVersion}", "2.13.16")
-          val jdbcDeps = resolved.jdbcDeps.map(Dependency.make(_, "2.13.16"))
-          val classpath = ctx.dependencyResolver.fetchFiles(cli +: jdbcDeps, Some(ctx.notifications))
-          ctx.notifications.add(ServerNotification.logInfo(s"Generating Squery sources for ${ctx.module.id}"))
+          val cli = Dependency(s"ba.sake:squery-cli_2.13:${resolved.squeryVersion}", "2.13.16")
+          val jdbcDeps = resolved.jdbcDeps.map(Dependency(_, "2.13.16"))
+          val classpath = ctx.fetchDependencies(cli +: jdbcDeps)
+          ctx.log.info(s"Generating Squery sources for ${ctx.module.id}")
           run(classpath, arguments(resolved, sourceOut))
         }
 
-        DederPath(sourceOut)
+        sourceOut
       }
 
   /** Squery generates sources only for modules with a database url, so adding the plugin leaves other modules alone. */

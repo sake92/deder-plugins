@@ -1,7 +1,7 @@
 package ba.sake.deder.mima
 
+import ba.sake.deder.plugin.ArtifactCoordinates
 import ba.sake.deder.plugins.Mima
-import ba.sake.deder.publish.PomSettings
 import java.util.{List as JList, Map as JMap}
 
 class MimaConfigSuite extends munit.FunSuite {
@@ -51,7 +51,7 @@ class MimaConfigSuite extends munit.FunSuite {
 
   test("previous artifacts are derived from pomSettings, which already carry the Scala suffix") {
     val resolved = MimaConfigNormalizer.normalize("lib", new Mima.MimaPluginConfig(defaults, JMap.of()))
-    val pom = PomSettings("com.example", "lib_3", "1.1.0")
+    val pom = ArtifactCoordinates("com.example", "lib_3", "1.1.0")
     assertEquals(
       MimaTasks.previousDeclarations("lib", resolved, Some(pom)).map(d => (d.declaration, d.version)),
       Seq(("com.example:lib_3:1.0.0", "1.0.0"))

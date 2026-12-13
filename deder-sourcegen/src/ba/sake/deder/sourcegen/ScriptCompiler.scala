@@ -1,7 +1,7 @@
 package ba.sake.deder.sourcegen
 
-import ba.sake.deder.ServerNotificationsLogger
-import ba.sake.deder.deps.{Dependency, DependencyResolverApi}
+import ba.sake.deder.plugin.Logger
+import ba.sake.deder.plugin.Dependency
 
 object ScriptCompiler:
 
@@ -12,7 +12,7 @@ object ScriptCompiler:
       sourceFiles: Seq[os.Path],
       classpath: String,
       outputDir: os.Path,
-      notifications: ServerNotificationsLogger
+      notifications: Logger
   ): Either[String, Unit] =
     if sourceFiles.isEmpty then Right(())
     else
@@ -32,9 +32,9 @@ object ScriptCompiler:
 
   /** Resolves scala3-compiler and scala3-library JARs for the given Scala version. */
   def resolveCompilerClasspath(
-      resolver: DependencyResolverApi,
+      resolver: (Seq[Dependency] => Seq[os.Path]),
       scalaVersion: String,
-      notifications: ServerNotificationsLogger
+      notifications: Logger
   ): Seq[os.Path] =
-    val compilerDep = Dependency.make(s"org.scala-lang::scala3-compiler:$scalaVersion", scalaVersion)
-    resolver.fetchFiles(Seq(compilerDep), Some(notifications))
+    val compilerDep = Dependency(s"org.scala-lang::scala3-compiler:$scalaVersion", scalaVersion)
+    resolver(Seq(compilerDep))

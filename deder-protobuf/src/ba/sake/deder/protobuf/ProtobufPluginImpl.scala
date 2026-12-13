@@ -1,23 +1,18 @@
 package ba.sake.deder.protobuf
 
-import ba.sake.deder.*
+import ba.sake.deder.plugin.*
 import ba.sake.deder.protobuf.tasks.{ProtoInputTasks, ProtobufGenerationTasks}
 import ba.sake.deder.plugins.Protobuf
 
-class ProtobufPluginImpl extends DederPluginApi {
+class ProtobufPluginImpl extends DederPlugin {
   override def id: String = "protobuf"
 
-  override def init(params: PluginInitParams): Either[String, Seq[AbstractTask[?]]] =
+  override def init(params: PluginContext): Either[String, Seq[PluginTask[?]]] =
     try {
-      val pluginModule = PluginConfigEvaluators.evaluate(
-        pluginClassLoader = getClass.getClassLoader,
-        modulePath = "ProtobufPlugin.pkl",
-        configText = params.configText,
-        clazz = classOf[Protobuf]
-      )
+      val pluginModule = params.evaluateConfig("ProtobufPlugin.pkl", classOf[Protobuf])
       val config = pluginModule.config
       val protoSourceFiles = ProtoInputTasks.protoSourceFilesTask(config)
-      val sourceGenerator = ProtobufGenerationTasks.sourceGeneratorTask(config, protoSourceFiles, params.coreTasks.allDependenciesTask)
+      val sourceGenerator = ProtobufGenerationTasks.sourceGeneratorTask(config, protoSourceFiles, params.coreTasks.allDependencies)
       val resourceGenerator = ProtobufGenerationTasks.resourceGeneratorTask(config, sourceGenerator)
       Right(Seq(protoSourceFiles, sourceGenerator, resourceGenerator))
     } catch {

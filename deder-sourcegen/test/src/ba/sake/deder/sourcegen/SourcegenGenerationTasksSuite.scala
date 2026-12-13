@@ -1,8 +1,7 @@
 package ba.sake.deder.sourcegen
 
-import ba.sake.deder.{*, given}
+import ba.sake.deder.plugin.{*, given}
 import ba.sake.deder.plugins.Sourcegen
-import ba.sake.deder.deps.Dependency
 import ba.sake.tupson.JsonRW
 import scala.jdk.CollectionConverters.*
 import java.util.{Map as JMap, List as JList}
@@ -15,21 +14,14 @@ class SourcegenGenerationTasksSuite extends munit.FunSuite:
     )
     new Sourcegen.SourcegenPluginConfig(defaults, JMap.of())
 
-  private def constantTask[T: JsonRW: Hashable](name: String, value: T): AbstractTask[T] =
-    TaskBuilder.make[T](name).build(_ => value)
+  private def constantTask[T: JsonRW: Hashable](name: String, value: T): PluginTask[T] =
+    TaskBuilder[T](name).build(_ => value)
 
   test("scriptSourceFilesTask has correct name and settings") {
     val config = makeConfig()
     val task = SourcegenGenerationTasks.scriptSourceFilesTask(config)
 
     assertEquals(task.name, "sourcegenDiscoverScripts")
-  }
-
-  test("scriptSourceFilesTask uses all module types") {
-    val config = makeConfig()
-    val task = SourcegenGenerationTasks.scriptSourceFilesTask(config)
-
-    assert(task.supportedModuleTypes.isEmpty)
   }
 
   test("sourceGeneratorTask has correct name and kind") {

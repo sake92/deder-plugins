@@ -1,8 +1,7 @@
 package ba.sake.deder.owasp
 
-import ba.sake.deder.{*, given}
+import ba.sake.deder.plugin.{*, given}
 import ba.sake.deder.config.DederProject.ModuleType
-import ba.sake.deder.deps.Dependency
 import ba.sake.deder.plugins.Owasp
 import scala.jdk.CollectionConverters.*
 import java.nio.channels.FileChannel
@@ -33,34 +32,34 @@ private[owasp] object OwaspTask {
     result
   }
 
-  def arguments(config: ScanConfig, module: String, jars: Seq[os.Path], report: os.Path, data: os.Path): Seq[String] = {
+  def arguments(config: ScanConfig, module: String, jars: Seq[os.Path], report: os.Path, data: os.Path, projectRoot: os.Path): Seq[String] = {
     val scans = jars.distinct.flatMap(path => Seq("--scan", path.toString))
     val formats = config.formats.flatMap(format => Seq("--format", format))
     val threshold = config.threshold.toSeq.flatMap(value => Seq("--failOnCVSS", value.toString))
     val suppressions = config.suppressions.flatMap { path =>
-      Seq("--suppression", os.FilePath(path).resolveFrom(DederGlobals.projectRootDir).toString)
+      Seq("--suppression", os.FilePath(path).resolveFrom(projectRoot).toString)
     }
     Seq("--project", module, "--out", report.toString, "--data", data.toString) ++ scans ++ formats ++ threshold ++ suppressions ++ config.extraArgs
   }
 
-  def make(config: Owasp.OwaspPluginConfig, classpathTask: AbstractTask[Seq[os.Path]]): AbstractTask[String] =
-    TaskBuilder.make[String](name = "owaspDependencyCheck", supportedModuleTypes = Set(ModuleType.JAVA, ModuleType.SCALA), category = "OWASP")
+  def make(config: Owasp.OwaspPluginConfig, classpathTask: TaskRef[Seq[os.Path]]): PluginTask[String] =
+    TaskBuilder[String]("owaspDependencyCheck").withSupportedModuleTypes(Set(ModuleType.JAVA, ModuleType.SCALA)).withCategory("OWASP")
       .dependsOn(classpathTask)
       .build { ctx =>
         val settings = normalize(ctx.module.id, config)
         val jars = ctx.depResults._1.filter(p => os.isFile(p) && p.last.endsWith(".jar"))
         skipReason(settings, ctx.module.id, jars) match {
           case Some(reason) =>
-            ctx.notifications.add(ServerNotification.logInfo(reason, Some(ctx.module.id)))
+            ctx.log.info(reason)
             reason
           case None =>
-            val dependency = Dependency.make(s"org.owasp:dependency-check-cli:${settings.version}", "2.13.16")
-            val toolClasspath = ctx.dependencyResolver.fetchFiles(Seq(dependency), Some(ctx.notifications))
-            val data = os.FilePath(settings.dataDirectory).resolveFrom(DederGlobals.projectRootDir) / settings.version
+            val dependency = Dependency(s"org.owasp:dependency-check-cli:${settings.version}", "2.13.16")
+            val toolClasspath = ctx.fetchDependencies(Seq(dependency))
+            val data = os.FilePath(settings.dataDirectory).resolveFrom(ctx.projectRoot) / settings.version
             val report = ctx.out / "reports"
             os.makeDir.all(data)
             os.makeDir.all(report)
-            val args = arguments(settings, ctx.module.id, jars, report, data)
+            val args = arguments(settings, ctx.module.id, jars, report, data, ctx.projectRoot)
             val key = sys.env.get("NVD_API_KEY").filter(_.nonEmpty).toSeq.flatMap(k => Seq("--nvdApiKey", k))
             val cmd = Seq("java", "-cp", toolClasspath.mkString(java.io.File.pathSeparator), "org.owasp.dependencycheck.App") ++ args ++ key
             val channel = FileChannel.open((data / ".deder.lock").toNIO, StandardOpenOption.CREATE, StandardOpenOption.WRITE)
@@ -69,7 +68,7 @@ private[owasp] object OwaspTask {
               OwaspTask.synchronized {
                 val lock = channel.lock()
                 try {
-                  val result = os.proc(cmd).call(cwd = DederGlobals.projectRootDir, stdout = os.Inherit, stderr = os.Inherit, check = false)
+                  val result = os.proc(cmd).call(cwd = ctx.projectRoot, stdout = os.Inherit, stderr = os.Inherit, check = false)
                   if result.exitCode != 0 then throw new RuntimeException(s"OWASP Dependency-Check exited with code ${result.exitCode}; reports: $report")
                 } finally lock.release()
               }

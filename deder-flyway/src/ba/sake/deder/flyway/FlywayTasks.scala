@@ -1,8 +1,7 @@
 package ba.sake.deder.flyway
 
-import ba.sake.deder.{*, given}
+import ba.sake.deder.plugin.{*, given}
 import ba.sake.deder.config.DederProject.ModuleType
-import ba.sake.deder.deps.Dependency
 import ba.sake.deder.plugins.Flyway
 
 import org.flywaydb.core.api.MigrationInfo
@@ -23,38 +22,33 @@ object FlywayTasks {
     "flywayRepair" -> "repair"
   )
 
-  def all(config: Flyway.FlywayPluginConfig, runClasspathTask: AbstractTask[Seq[os.Path]]): Seq[AbstractTask[?]] =
+  def all(config: Flyway.FlywayPluginConfig, runClasspathTask: TaskRef[Seq[os.Path]]): Seq[PluginTask[?]] =
     commands.map { case (taskName, method) => task(config, runClasspathTask, taskName, method) }
 
   private def task(
       config: Flyway.FlywayPluginConfig,
-      runClasspathTask: AbstractTask[Seq[os.Path]],
+      runClasspathTask: TaskRef[Seq[os.Path]],
       taskName: String,
       method: String
-  ): AbstractTask[String] =
-    TaskBuilder
-      .make[String](
-        name = taskName,
-        supportedModuleTypes = supportedModuleTypes,
-        category = "Flyway"
-      )
+  ): PluginTask[String] =
+    TaskBuilder[String](taskName).withSupportedModuleTypes(supportedModuleTypes).withCategory("Flyway")
       .dependsOn(runClasspathTask)
       .build { ctx =>
         val moduleClasspath = ctx.depResults._1
         val resolved = FlywayConfigNormalizer.normalize(ctx.module.id, config)
         skipReason(resolved, ctx.module.id) match {
           case Some(reason) =>
-            ctx.notifications.add(ServerNotification.logInfo(reason, Some(ctx.module.id)))
+            ctx.log.info(reason)
             reason
           case None =>
             validate(resolved, ctx.module.id, method)
-            val jdbcDeps = resolved.jdbcDeps.map(Dependency.make(_, "2.13.16"))
+            val jdbcDeps = resolved.jdbcDeps.map(Dependency(_, "2.13.16"))
             val jdbcClasspath =
               if jdbcDeps.isEmpty then Seq.empty
-              else ctx.dependencyResolver.fetchFiles(jdbcDeps, Some(ctx.notifications))
-            ctx.notifications.add(ServerNotification.logInfo(s"Running $taskName for ${ctx.module.id}"))
-            val output = run(jdbcClasspath ++ moduleClasspath, resolved, method)
-            if output.nonEmpty then ctx.notifications.add(ServerNotification.logInfo(output))
+              else ctx.fetchDependencies(jdbcDeps)
+            ctx.log.info(s"Running $taskName for ${ctx.module.id}")
+            val output = run(jdbcClasspath ++ moduleClasspath, resolved, method, ctx.projectRoot)
+            if output.nonEmpty then ctx.log.info(output)
             output
         }
       }
@@ -82,14 +76,14 @@ object FlywayTasks {
     } else location
   }
 
-  private def run(classpath: Seq[os.Path], config: ResolvedFlywayConfig, method: String): String = {
+  private def run(classpath: Seq[os.Path], config: ResolvedFlywayConfig, method: String, projectRoot: os.Path): String = {
     // JDBC drivers, Flyway database modules and classpath migrations are found through this loader
     val loader = new URLClassLoader(classpath.map(_.toNIO.toUri.toURL).toArray, getClass.getClassLoader)
     try {
       val builder = FlywayCore
         .configure(loader)
         .dataSource(config.url, config.user, config.password)
-        .locations(config.locations.map(resolveLocation(_, DederGlobals.projectRootDir))*)
+        .locations(config.locations.map(resolveLocation(_, projectRoot))*)
         .cleanDisabled(config.cleanDisabled)
       if config.schemas.nonEmpty then builder.schemas(config.schemas*)
       val flyway = builder.load()

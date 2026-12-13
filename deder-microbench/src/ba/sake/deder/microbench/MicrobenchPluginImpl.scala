@@ -1,20 +1,14 @@
 package ba.sake.deder.microbench
 
-import ba.sake.deder.*
+import ba.sake.deder.plugin.*
 import ba.sake.deder.plugins.Microbench
 
-class MicrobenchPluginImpl extends DederPluginApi {
+class MicrobenchPluginImpl extends DederPlugin {
   override def id: String = "microbench"
 
-  override def init(params: PluginInitParams): Either[String, Seq[AbstractTask[?]]] =
+  override def init(params: PluginContext): Either[String, Seq[PluginTask[?]]] =
     try {
-      val config = PluginConfigEvaluators
-        .evaluate(
-          pluginClassLoader = getClass.getClassLoader,
-          modulePath = "MicrobenchPlugin.pkl",
-          configText = params.configText,
-          clazz = classOf[Microbench]
-        )
+      val config = params.evaluateConfig("MicrobenchPlugin.pkl", classOf[Microbench])
         .config
       Right(MicrobenchTasks.generateTask(config, params.coreTasks) +: MicrobenchTasks.runTasks(params, config))
     } catch {

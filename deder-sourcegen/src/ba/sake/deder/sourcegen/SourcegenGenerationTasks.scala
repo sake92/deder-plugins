@@ -1,8 +1,7 @@
 package ba.sake.deder.sourcegen
 
-import ba.sake.deder.{*, given}
+import ba.sake.deder.plugin.{*, given}
 import ba.sake.deder.config.DederProject.{DederModule, ModuleType, ScalaModule, ScalaTestModule}
-import ba.sake.deder.deps.Dependency
 import ba.sake.deder.plugins.Sourcegen
 
 object SourcegenGenerationTasks:
@@ -10,51 +9,41 @@ object SourcegenGenerationTasks:
   // Set.empty means "all module types" (JAVA, SCALA, SCALA_JS, SCALA_NATIVE, and their test variants)
   private val allModuleTypes: Set[ModuleType] = Set.empty
 
-  private def resolveModuleRoot(module: DederModule): os.Path =
-    if module.root == "." || module.root.isEmpty then DederGlobals.projectRootDir
-    else DederGlobals.projectRootDir / os.RelPath(module.root)
+  private def resolveModuleRoot(projectRoot: os.Path, module: DederModule): os.Path =
+    if module.root == "." || module.root.isEmpty then projectRoot
+    else projectRoot / os.RelPath(module.root)
 
-  def scriptSourceFilesTask(config: Sourcegen.SourcegenPluginConfig): SourceFilesTask =
-    SourceFilesTask(
-      name = "sourcegenDiscoverScripts",
-      execute = { ctx =>
+  def scriptSourceFilesTask(config: Sourcegen.SourcegenPluginConfig): PluginTask[Seq[os.Path]] =
+    TaskBuilder
+      .sourceFiles("sourcegenDiscoverScripts")
+      .withSupportedModuleTypes(allModuleTypes)
+      .withDescription("Discovered sourcegen .scala scripts for the module")
+      .withCategory("Sourcegen")
+      .build { ctx =>
         val resolved = SourcegenConfigNormalizer.normalize(ctx.module, config)
         if !resolved.enabled then Seq.empty
         else
-          val moduleRoot = resolveModuleRoot(ctx.module)
+          val moduleRoot = resolveModuleRoot(ctx.projectRoot, ctx.module)
           val scriptsDir = moduleRoot / os.RelPath(resolved.scriptsDir)
-          if os.exists(scriptsDir) then
-            os.walk(scriptsDir)
-              .filter(_.ext == "scala")
-              .map(f => DederPath(f))
+          if os.exists(scriptsDir) then os.walk(scriptsDir).filter(_.ext == "scala")
           else Seq.empty
-      },
-      supportedModuleTypes = allModuleTypes,
-      description = "Discovered sourcegen .scala scripts for the module",
-      category = "Sourcegen"
-    )
+      }
 
   def sourceGeneratorTask(
       config: Sourcegen.SourcegenPluginConfig,
-      scriptsTask: SourceFilesTask,
-      allDependenciesTask: AbstractTask[Seq[Dependency]]
-  ): AbstractTask[DederPath] =
-    CachedTaskBuilder
-      .make[DederPath](
-        name = "sourcegenGenerate",
-        supportedModuleTypes = allModuleTypes,
-        category = "Sourcegen",
-        kind = TaskKind.SourceGenerator
-      )
+      scriptsTask: TaskRef[Seq[os.Path]],
+      allDependenciesTask: TaskRef[Seq[Dependency]]
+  ): PluginTask[os.Path] =
+    TaskBuilder.sourceGenerator("sourcegenGenerate").withSupportedModuleTypes(allModuleTypes).withCategory("Sourcegen")
       .dependsOn(scriptsTask)
       .dependsOn(allDependenciesTask)
-      .build { ctx =>
+      .buildCached { ctx =>
         val (scriptPaths, allDeps) = ctx.depResults
         val resolved = SourcegenConfigNormalizer.normalize(ctx.module, config)
 
-        if !resolved.enabled || scriptPaths.isEmpty then DederPath(ctx.out)
+        if !resolved.enabled || scriptPaths.isEmpty then ctx.out
         else
-          ctx.notifications.add(ServerNotification.logInfo(s"Sourcegen: discovered ${scriptPaths.size} script(s)"))
+          ctx.log.info(s"Sourcegen: discovered ${scriptPaths.size} script(s)")
 
           // Resolve user-specified generator dependencies
           val scalaVer = resolved.scalaVersion.getOrElse {
@@ -65,29 +54,29 @@ object SourcegenGenerationTasks:
               case _ => "3.7.4"
           }
 
-          val userDeps = resolved.deps.map(d => Dependency.make(d, scalaVer))
-          val generatorJars = ctx.dependencyResolver.fetchFiles(userDeps, Some(ctx.notifications))
-          val compilerJars = ScriptCompiler.resolveCompilerClasspath(ctx.dependencyResolver, scalaVer, ctx.notifications)
+          val userDeps = resolved.deps.map(d => Dependency(d, scalaVer))
+          val generatorJars = ctx.fetchDependencies(userDeps)
+          val compilerJars = ScriptCompiler.resolveCompilerClasspath(ctx.fetchDependencies, scalaVer, ctx.log)
 
           // Compile scripts
           val compiledOut = ctx.out / "classes"
           os.makeDir.all(compiledOut)
 
-          val scriptFiles = scriptPaths.map(p => os.Path(p.path, os.pwd))
+          val scriptFiles = scriptPaths
           val fullClasspath = (generatorJars ++ compilerJars).map(_.toString).mkString(":")
 
-          ScriptCompiler.compile(scriptFiles, fullClasspath, compiledOut, ctx.notifications) match
+          ScriptCompiler.compile(scriptFiles, fullClasspath, compiledOut, ctx.log) match
             case Left(error) =>
-              ctx.notifications.add(ServerNotification.logError(error))
+              ctx.log.error(error)
               throw new RuntimeException(s"Sourcegen script compilation failed: $error")
             case Right(_) =>
-              ctx.notifications.add(ServerNotification.logInfo("Sourcegen: compilation successful"))
+              ctx.log.info("Sourcegen: compilation successful")
 
           // Prepare output directory and write config
           val sourceOut = ctx.out / "sources"
           os.makeDir.all(sourceOut)
 
-          val moduleRoot = resolveModuleRoot(ctx.module).toString
+          val moduleRoot = resolveModuleRoot(ctx.projectRoot, ctx.module).toString
           val moduleTypeStr = ctx.module.`type`.toString.toLowerCase
           val configFile = ScriptRunner.writeConfig(
             sourceOut, resolved, ctx.module.id, moduleRoot, scalaVer, moduleTypeStr
@@ -95,7 +84,7 @@ object SourcegenGenerationTasks:
 
           // Run scripts
           val runClasspath = fullClasspath + ":" + compiledOut.toString
-          ScriptRunner.runScripts(compiledOut, runClasspath, configFile, ctx.notifications)
+          ScriptRunner.runScripts(compiledOut, runClasspath, configFile, ctx.log)
 
-          DederPath(sourceOut)
+          sourceOut
       }

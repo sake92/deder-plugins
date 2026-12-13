@@ -1,6 +1,6 @@
 package ba.sake.deder.sourcegen
 
-import ba.sake.deder.{ServerNotification, ServerNotificationsLogger}
+import ba.sake.deder.plugin.Logger
 
 object ScriptRunner:
 
@@ -23,14 +23,14 @@ object ScriptRunner:
       classesDir: os.Path,
       classpath: String,
       configPath: os.Path,
-      notifications: ServerNotificationsLogger
+      notifications: Logger
   ): Unit =
     val mainMethods = discoverMainMethods(classesDir, classpath)
     if mainMethods.isEmpty then
-      notifications.add(ServerNotification.logInfo("No @main entry points found in compiled scripts"))
+      notifications.info("No @main entry points found in compiled scripts")
     else
       mainMethods.foreach { case (className, method) =>
-        notifications.add(ServerNotification.logInfo(s"Running sourcegen script: $className"))
+        notifications.info(s"Running sourcegen script: $className")
         method.invoke(null, Array(configPath.toString))
       }
 
