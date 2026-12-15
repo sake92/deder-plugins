@@ -4,18 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Web Dashboard plugin tasks, schema, and screenshots">
+  <meta name="description" content="Web dashboard for the Deder server, run with deder tool web">
   <title>Web Dashboard | Deder Plugins</title>
   <link rel="canonical" href="https://sake92.github.io/deder-plugins/plugins/web-dashboard.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Web Dashboard">
-  <meta property="og:description" content="Web Dashboard plugin tasks, schema, and screenshots">
+  <meta property="og:description" content="Web dashboard for the Deder server, run with deder tool web">
   <meta property="og:url" content="https://sake92.github.io/deder-plugins/plugins/web-dashboard.html">
   <meta property="og:site_name" content="Deder Plugins">
   <meta property="og:locale" content="en">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Web Dashboard">
-  <meta name="twitter:description" content="Web Dashboard plugin tasks, schema, and screenshots">
+  <meta name="twitter:description" content="Web dashboard for the Deder server, run with deder tool web">
   <link rel="shortcut icon" href="https://sake92.github.io/deder-plugins/images/favicon.png" type="image/png">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
@@ -44,34 +44,55 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
    <div>
     <div class="content">
      <h1 id="web-dashboard">Web Dashboard<a href="#web-dashboard" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
-     <p>Starts an HTTP server app that shows modules info, modules graph, live stats etc.
-      <br>
-      By default it is available at <a href="http://localhost:9292">http://localhost:9292</a></p>
-     <p>Add it to your plugins list:</p>
-     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/v0.4.0/WebDashboardPlugin.pkl"</span> <span class="hljs-keyword">as</span> WD</span>
-
-<span class="hljs-property">plugins</span> {
-  <span class="hljs-keyword">new</span> WD.<span class="hljs-property">WebDashboardPlugin</span> {}
-}
+     <p>A web app that shows modules info, the modules graph, live requests, history and stats, and runs tasks. It is a Deder tool, not a plugin: it reads the server over the <a href="https://sake92.github.io/deder/reference/tooling-protocol.html">Deder Tooling Protocol</a>, so it sees every request, whether it came from the CLI, an IDE (BSP) or the dashboard itself.</p>
+     <h2 id="running">Running<a href="#running" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Deder predefines it as the <code>web</code> tool. Run it from your project root:</p>
+     <pre><code class="language-bash hljs" data-highlighted="yes">deder tool web
+deder tool web -- --port 8080
 </code></pre>
-     <p>Here are the defaults if you need to tweak them:</p>
-     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">plugins</span> {
-  <span class="hljs-keyword">new</span> WD.<span class="hljs-property">WebDashboardPlugin</span> {
-    <span class="hljs-property">config</span> = <span class="hljs-property">new</span> {
-      <span class="hljs-property">enabled</span> = <span class="hljs-literal">true</span>
-      <span class="hljs-property">host</span> = <span class="hljs-string">"localhost"</span>
-      <span class="hljs-property">port</span> = <span class="hljs-number">9292</span>
-      <span class="hljs-property">statsRefreshIntervalMs</span> = <span class="hljs-number">5000</span>
-    }
-  }
-}
-</code></pre>
-     <h2 id="schema">Schema<a href="#schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <ul>
-      <li><a href="../config/deder-web-dashboard/early-access/WebDashboardPlugin.pkl">early-access</a></li>
-     </ul>
-     <h2 id="tasks">Tasks<a href="#tasks" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>This plugin starts the dashboard server during plugin initialization and does not currently expose dedicated build tasks.</p>
+     <p>By default it is available at <a href="http://127.0.0.1:9292">http://127.0.0.1:9292</a>.</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Flag</th>
+        <th>Default</th>
+        <th>Description</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>--host</code></td>
+        <td><code>127.0.0.1</code></td>
+        <td>Address to listen on</td>
+       </tr>
+       <tr>
+        <td><code>--port</code></td>
+        <td><code>9292</code></td>
+        <td>Port to listen on</td>
+       </tr>
+       <tr>
+        <td><code>--refresh-ms</code></td>
+        <td><code>1000</code></td>
+        <td>Auto-refresh interval of the pages</td>
+       </tr>
+       <tr>
+        <td><code>--tasks-max-concurrent</code></td>
+        <td><code>3</code></td>
+        <td>Tasks run from the dashboard at the same time</td>
+       </tr>
+       <tr>
+        <td><code>--tasks-max-history</code></td>
+        <td><code>200</code></td>
+        <td>Task runs kept in the Tasks page</td>
+       </tr>
+       <tr>
+        <td><code>--socket</code></td>
+        <td><code>.deder/server-tooling.sock</code></td>
+        <td>Tooling Protocol socket of the Deder server</td>
+       </tr>
+      </tbody>
+     </table>
+     <p>Tasks that run a process (like <code>run</code>) need a terminal, so the dashboard shows a warning for them instead.</p>
      <h2 id="screenshots">Screenshots<a href="#screenshots" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <article>
       <img src="https://sake92.github.io/deder-plugins/images/deder-web-dashboard/home.png" alt="Server info">
@@ -109,8 +130,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        <ul>
         <li><a href="#web-dashboard">Web Dashboard</a>
          <ul>
-          <li><a href="#schema">Schema</a></li>
-          <li><a href="#tasks">Tasks</a></li>
+          <li><a href="#running">Running</a></li>
           <li><a href="#screenshots">Screenshots</a></li>
          </ul></li>
        </ul>

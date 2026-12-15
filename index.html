@@ -47,10 +47,10 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>Official plugins for the <a href="https://sake92.github.io/deder/">Deder build tool</a>.</p>
      <h2 id="using-a-plugin">Using a Plugin<a href="#using-a-plugin" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Add a plugin to your <code>deder.pkl</code> by importing its config, and adding it in the <code>plugins</code> listing:</p>
-     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-web-dashboard/early-access/WebDashboardPlugin.pkl"</span> <span class="hljs-keyword">as</span> WD</span>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-build-info/early-access/BuildInfoPlugin.pkl"</span> <span class="hljs-keyword">as</span> BI</span>
 
 <span class="hljs-property">plugins</span> {
-  <span class="hljs-keyword">new</span> WD.<span class="hljs-property">WebDashboardPlugin</span> {
+  <span class="hljs-keyword">new</span> BI.<span class="hljs-property">BuildInfoPlugin</span> {
     <span class="hljs-comment">// version = "1.2.3" // optionally override version</span>
     <span class="hljs-property">config</span> { <span class="hljs-comment">// most plugins have some config</span>
 
@@ -87,18 +87,18 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td><strong><a href="plugins/web-dashboard.html">Web Dashboard</a></strong></td>
-        <td><a href="config/deder-web-dashboard/early-access/WebDashboardPlugin.pkl">early-access</a></td>
+        <td>— (tool: <code>deder tool web</code>)</td>
        </tr>
        <tr>
-        <td>Embedded HTTP dashboard with module info and live stats.</td>
+        <td>Web dashboard with module info, live requests and stats.</td>
         <td></td>
        </tr>
        <tr>
         <td><strong><a href="plugins/tui-dashboard.html">TUI Dashboard</a></strong></td>
-        <td>—</td>
+        <td>— (tool: <code>deder tool tui</code>)</td>
        </tr>
        <tr>
-        <td>Terminal-based dashboard that polls the Web Dashboard API.</td>
+        <td>Terminal dashboard with live requests and stats.</td>
         <td></td>
        </tr>
        <tr>
