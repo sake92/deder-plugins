@@ -17,7 +17,6 @@ deder exec -t test -m deder-protobuf-test
 
 # Same for other plugins
 deder exec -t test -m deder-build-info-test
-deder exec -t test -m deder-web-dashboard-test
 
 # Publish a plugin locally (for local consumer testing)
 deder exec -t publishLocal -m deder-protobuf
@@ -49,9 +48,6 @@ The repo contains three Deder plugins, each in its own subdirectory:
 |---|---|---|
 | `deder-protobuf/` | `protobuf` | Protobuf / gRPC code generation via `protoc` |
 | `deder-build-info/` | `build-info` | Generates a `BuildInfo` Scala object with build metadata |
-| `deder-web-dashboard/` | — (tool) | Web dashboard (`deder tool web`), reads the server over the Deder Tooling Protocol |
-| `deder-tui-dashboard/` | — (tool) | TUI dashboard (`deder tool tui`), reads the server over the Deder Tooling Protocol |
-| `deder-tooling-client/` | — (library) | Deder Tooling Protocol client and models, shared by both dashboards |
 | `deder-spring-boot/` | `spring-boot` | Bundles (JarLauncher layout) and runs Spring Boot 3.x apps |
 
 Each plugin follows the same structure:
@@ -62,14 +58,7 @@ Each plugin follows the same structure:
 - `examples/consumer/` — minimal project consuming the published plugin
 - `scripts/gen-plugin-bindings.sh` — per-plugin binding generation script (called by root `scripts/gen-plugin-bindings.sh`)
 
-### Deder Tooling Protocol models
-
-The models in `deder-tooling-client/src/ba/sake/deder/tooling/protocol/models/` are generated with openapi4s from the
-protocol's JSON Schemas (https://sake92.github.io/deder/tooling-protocol/early-access/): run
-`./scripts/gen-tooling-models.sh` after the protocol changes. Regenerating keeps manual edits in case classes and sealed
-traits (the `@fallback case class UnknownEntry` in `OutputEntry.scala`), but rewrites enums: re-add the
-`@fallback case UNKNOWN` lines in `RequestState`, `LogLevel` and `Severity` afterwards.
-`DederToolingClient` pairs each protocol method with its params and result types by hand.
+The web and TUI dashboards and the Tooling Protocol client now live in the [Deder repo](https://github.com/sake92/deder).
 
 ### Plugin lifecycle
 

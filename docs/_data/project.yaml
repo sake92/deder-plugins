@@ -7,14 +7,6 @@ plugins:
     dir: deder-protobuf
     schema: ProtobufPlugin.pkl
     description: Generates protobuf and gRPC Java/Scala code from .proto files.
-  - name: Web Dashboard
-    dir: deder-web-dashboard
-    schema: ""
-    description: Web dashboard (deder tool web) with module info, dependency graph, live requests and stats.
-  - name: TUI Dashboard
-    dir: deder-tui-dashboard
-    schema: ""
-    description: Terminal dashboard (deder tool tui) with live requests and stats.
   - name: Sourcegen
     dir: deder-sourcegen
     schema: SourcegenPlugin.pkl
