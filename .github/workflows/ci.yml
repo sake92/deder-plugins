@@ -52,6 +52,13 @@ jobs:
         run: deder exec -t compile
       - name: Test Deder
         run: deder exec -t test
+      - name: Deder output
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: deder-logs
+          path: |
+            .deder/logs/server.log
 
   publish-snapshots:
     name: publish snapshots
