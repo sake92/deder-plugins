@@ -3,15 +3,13 @@ package ba.sake.deder.webdashboard.server
 import scala.jdk.CollectionConverters.*
 import ba.sake.sharaf.{*, given}
 import ba.sake.querson.QueryStringRW
-import ba.sake.deder.*
-import ba.sake.deder.ServerNotification.LogLevel
-import ba.sake.deder.config.DederProject
+import ba.sake.deder.tooling.protocol.models.LogLevel
+import ba.sake.deder.webdashboard.dtp.*
 import ba.sake.deder.webdashboard.*
 
 class ApiRoutes(
     dashboardService: DashboardService,
-    project: DederProject,
-    internals: DederProjectInternals,
+    internals: DederServer,
     executionLog: TaskExecutionLog,
     taskRunner: TaskRunner,
     projectRoot: String
@@ -44,18 +42,17 @@ class ApiRoutes(
       Response.withBodyOpt(res, "execId")
 
     case GET -> Path("api", "modules") =>
-      val modules = project.modules.asScala.toSeq.map { m =>
-        val moduleType = Option(m.`type`).map(_.name()).getOrElse("UNKNOWN")
-        ApiModule(m.id, moduleType, m.moduleDeps.size())
+      val modules = internals.project.modules.map { m =>
+        ApiModule(m.id, m.typeName, m.moduleDeps.size)
       }
       Response.withBody(modules)
 
     case GET -> Path("api", "stats", "overview") =>
-      val uptimeSecs = internals.serverUptime.getSeconds
+      val info = internals.serverInfo
       val res = StatsOverview(
-        totalRequestsServed = internals.totalRequestsServed,
-        totalErrors = internals.totalErrors,
-        uptimeSecs = uptimeSecs
+        totalRequestsServed = info.requestsServed,
+        totalErrors = info.requestErrors,
+        uptimeSecs = info.uptimeMillis / 1000
       )
       Response.withBody(res)
 
@@ -148,16 +145,18 @@ class ApiRoutes(
   }
 
   private def serverInfoJson = {
-    val jdkVersion = System.getProperty("java.version")
-    val jdkVendor = System.getProperty("java.vendor")
-    val osName = System.getProperty("os.name")
-    val osArch = System.getProperty("os.arch")
-    val processors = Runtime.getRuntime().availableProcessors()
-    val maxHeapMB = Runtime.getRuntime().maxMemory() / (1024 * 1024)
-    val usedHeapMB = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024 * 1024)
-    val dederVersion = DederGlobals.version
-    val uptimeSecs = internals.serverUptime.getSeconds
-    val moduleCount = project.modules.size()
+    val info = internals.serverInfo
+    val jvm = info.jvm
+    val jdkVersion = jvm.javaVersion
+    val jdkVendor = jvm.javaVendor
+    val osName = jvm.osName
+    val osArch = jvm.osArch
+    val processors = jvm.processors
+    val maxHeapMB = jvm.heapMaxBytes / (1024 * 1024)
+    val usedHeapMB = jvm.heapUsedBytes / (1024 * 1024)
+    val dederVersion = info.serverVersion
+    val uptimeSecs = info.uptimeMillis / 1000
+    val moduleCount = if info.projectLoaded then internals.project.modules.size else 0
     val plugins = internals.loadedPlugins.map { p =>
       ApiPluginInfo(p.id, p.taskNames.size, p.taskNames)
     }
@@ -178,10 +177,6 @@ class ApiRoutes(
     )
   }
 
-  private def formatCallerType(ct: CallerType): String = ct match
-    case CallerType.Cli => "CLI"
-    case CallerType.Bsp => "BSP"
-    case null           => "unknown"
-    case _              => ct.toString
+  private def formatCallerType(caller: String): String = Option(caller).map(_.toUpperCase).getOrElse("UNKNOWN")
 
 }

@@ -1,12 +1,11 @@
 package ba.sake.deder.webdashboard.server
 
 import java.time.{Duration, Instant}
-import ba.sake.deder.*
-import ba.sake.deder.config.DederProject
-import ba.sake.deder.plugins.WebDashboard.WebDashboardPluginConfig
 import ba.sake.tupson.*
 import sttp.client4.quick.*
 import ba.sake.deder.webdashboard.*
+import ba.sake.deder.tooling.protocol.models.{LockProgress, OutputPage, RequestState, StageProgress}
+import ba.sake.deder.webdashboard.dtp.*
 import ba.sake.deder.webdashboard.server.stubs.*
 import munit.FunSuite
 
@@ -18,82 +17,77 @@ class DashboardServerSuite extends FunSuite {
 
   private def now: Instant = Instant.now()
 
-  private lazy val stubInternals: DederProjectInternals = StubInternals(
-    currentRequests = Seq(LiveRequest("req-001", CallerType.Cli, "compile", Seq("my-module"), now)),
+  private lazy val stubInternals: StubServer = StubServer(
+    currentRequestsOverride = Some(Seq(LiveRequest("req-001", "cli", "compile", Seq("my-module"), now))),
     recentHistory = Seq(
-      CompletedRequest("req-000", CallerType.Cli, "compile", Seq("my-module"), now.minusSeconds(10), Duration.ofSeconds(5), true, None),
-      CompletedRequest("req-001", CallerType.Bsp, "test", Seq("core-test"), now.minusSeconds(20), Duration.ofSeconds(12), false, Some("test failed")),
-      CompletedRequest("req-002", CallerType.Cli, "compile", Seq("core"), now.minusSeconds(30), Duration.ofSeconds(2), true, None),
-      CompletedRequest("req-003", CallerType.Cli, "compile", Seq("api"), now.minusSeconds(40), Duration.ofMillis(800), true, None),
-      CompletedRequest("req-004", CallerType.Bsp, "compile", Seq("core", "api"), now.minusSeconds(50), Duration.ofSeconds(45), true, None),
-      CompletedRequest("req-005", CallerType.Cli, "test", Seq("core-test"), now.minusSeconds(60), Duration.ofSeconds(1), false, Some("assertion error")),
+      CompletedRequest("req-000", "cli", "compile", Seq("my-module"), now.minusSeconds(10), Duration.ofSeconds(5), true, None),
+      CompletedRequest("req-001", "bsp", "test", Seq("core-test"), now.minusSeconds(20), Duration.ofSeconds(12), false, Some("test failed")),
+      CompletedRequest("req-002", "cli", "compile", Seq("core"), now.minusSeconds(30), Duration.ofSeconds(2), true, None),
+      CompletedRequest("req-003", "cli", "compile", Seq("api"), now.minusSeconds(40), Duration.ofMillis(800), true, None),
+      CompletedRequest("req-004", "bsp", "compile", Seq("core", "api"), now.minusSeconds(50), Duration.ofSeconds(45), true, None),
+      CompletedRequest("req-005", "cli", "test", Seq("core-test"), now.minusSeconds(60), Duration.ofSeconds(1), false, Some("assertion error")),
     ),
-    totalRequestsServed = 100L,
-    totalErrors = 5L,
-    serverUptime = Duration.ofSeconds(8130L),
+    totalRequestsServed0 = 100L,
+    totalErrors0 = 5L,
+    serverUptime0 = Duration.ofSeconds(8130L),
     loadedPlugins = Seq(
       LoadedPluginInfo("web-dashboard", Seq()),
       LoadedPluginInfo("core", Seq("compile", "test", "run", "jar", "publishLocal"))
     ),
     cancelFn = _ != "nonexistent",
     allRequestStatuses = Seq(
-      RequestStatus("req-q1", CallerType.Cli, "compile", Seq("core"), now,
+      RequestStatus("req-q1", "cli", "compile", Seq("core"), now,
         RequestState.QUEUED, None, None),
-      RequestStatus("req-l1", CallerType.Bsp, "test", Seq("core-test"), now.minusSeconds(5),
+      RequestStatus("req-l1", "bsp", "test", Seq("core-test"), now.minusSeconds(5),
         RequestState.ACQUIRING_LOCKS,
         Some(LockProgress(1, 3, Some("core.compile"), Some("req-042"))),
         None),
-      RequestStatus("req-e1", CallerType.Cli, "compile", Seq("app"), now.minusSeconds(10),
+      RequestStatus("req-e1", "cli", "compile", Seq("app"), now.minusSeconds(10),
         RequestState.EXECUTING, None,
-        Some(TaskStageProgress(2, 5, Seq("a", "b"), Seq.empty, Seq.empty, Seq("c", "d"), Seq("e", "f", "g")))),
-      RequestStatus("req-e2", CallerType.Bsp, "run", Seq("app"), now.minusSeconds(20),
+        Some(StageProgress(2, 5, Seq("a", "b"), Seq.empty, Seq.empty, Seq("c", "d"), Seq("e", "f", "g")))),
+      RequestStatus("req-e2", "bsp", "run", Seq("app"), now.minusSeconds(20),
         RequestState.EXECUTING, None, None)
     ),
   )
 
-  private lazy val stubProject: DederProject =
-    new DederProject(
-      java.util.List.of(),
-      java.util.List.of(),
-      java.util.List.of(),
-      true,
-      java.util.List.of(),
-      true,
-      1L,
-      1L,
-      java.util.Map.of()
-    )
+  private val config = DashboardConfig(host = testHost, port = testPort, statsRefreshIntervalMs = testRefreshMs)
 
-  private val config = WebDashboardPluginConfig(true, testHost, testPort.toLong, testRefreshMs.toLong, 3L, 200L, 500L)
-
-  private lazy val stubTaskInvoker: TaskInvokerApi = StubTaskInvoker { (taskName, moduleIds, _, onNotification) =>
-    onNotification(ServerNotification.Output(s"Running $taskName..."))
-    val outcomes = moduleIds.map { m =>
-      TaskInvokeOutcome(m, success = true, None, fromCache = false)
-    }
-    TaskInvokeResult(outcomes, None, None)
-  }
-
-  private lazy val stubTaskRegistry: TasksRegistryApi = StubTaskRegistry(tasks = Seq(
-    TaskInfo("compile", "Compile Scala/Java sources", "Build", TaskKind.Standard, Seq.empty, false, false, false, Seq.empty),
-    TaskInfo("test", "Run tests", "Test", TaskKind.Standard, Seq.empty, false, false, false, Seq.empty),
-    TaskInfo("run", "Run main class", "Run", TaskKind.Standard, Seq.empty, false, false, false, Seq.empty),
-  ))
-
-  val dashboardService = new DashboardService(stubInternals, stubTaskRegistry)
-  val executionLog = TaskExecutionLog(config.tasksMaxHistory.toInt)
-  val taskRunner = TaskRunner(
-    stubProject,
-    stubTaskInvoker,
-    stubInternals,
-    executionLog,
-    config.tasksMaxConcurrent.toInt,
-    stubTaskRegistry
+  private lazy val tasks = Seq(
+    TaskInfo("compile", "Compile Scala/Java sources", "Build", singleton = false),
+    TaskInfo("test", "Run tests", "Test", singleton = false),
+    TaskInfo("run", "Run main class", "Run", singleton = false)
   )
-  private val projectRoot = os.pwd.toString
-  val apiRoutes = new ApiRoutes(dashboardService, stubProject, stubInternals, executionLog, taskRunner, projectRoot)
-  val htmlRoutes =
-    new HtmlRoutes(config, dashboardService, stubProject, stubInternals, executionLog, taskRunner, projectRoot)
+
+  private lazy val stub = StubServer(
+    currentRequestsOverride = Some(stubInternals.currentRequests),
+    recentHistory = stubInternals.recentHistory,
+    totalRequestsServed0 = stubInternals.totalRequestsServed,
+    totalErrors0 = stubInternals.totalErrors,
+    serverUptime0 = stubInternals.serverUptime,
+    loadedPlugins = stubInternals.loadedPlugins,
+    allRequestStatuses = stubInternals.allRequestStatuses,
+    cancelFn = stubInternals.cancelFn,
+    allTasks = tasks,
+    runFn = (task, modules) => Right(s"req-$task-${modules.mkString(",")}"),
+    requestFn = id => {
+      val Array(_, task, modules) = id.split("-", 3).padTo(3, "")
+      StubServer.finishedRequest(id, task, success = true, modules.split(",").filter(_.nonEmpty).toSeq)
+    },
+    outputFn = (id, from) =>
+      OutputPage(
+        next = 1,
+        finished = true,
+        truncated = false,
+        entries = Seq(StubServer.outputEntry(0, s"Running ${id.split("-", 3)(1)}...")).drop(from.toInt)
+      )
+  )
+
+  val dashboardService = new DashboardService(stub)
+  val executionLog = TaskExecutionLog(config.tasksMaxHistory)
+  val taskRunner = TaskRunner(stub, executionLog, config.tasksMaxConcurrent, pollMs = 10)
+  private val projectRoot = System.getProperty("user.dir")
+  val apiRoutes = new ApiRoutes(dashboardService, stub, executionLog, taskRunner, projectRoot)
+  val htmlRoutes = new HtmlRoutes(config, dashboardService, stub, executionLog, taskRunner, projectRoot)
   val server = DashboardServer(config, apiRoutes, htmlRoutes)
   private val baseUrl = s"http://$testHost:$testPort"
 

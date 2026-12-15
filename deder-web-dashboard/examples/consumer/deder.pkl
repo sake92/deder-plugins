@@ -1,22 +1,11 @@
 amends "https://sake92.github.io/deder/config/early-access/DederProject.pkl"
 
-import "../../resources/WebDashboardPlugin.pkl" as WD
-
-
+// Run the dashboard from this directory with `deder tool web`.
+// To try a local build, point the tool at it:
 tools {
-  ["tui"] {
+  ["web"] {
     deps {
-      "ba.sake::deder-tui-dashboard:0.5.1-SNAPSHOT"
-    }
-  }
-}
-
-
-plugins {
-  new WD.WebDashboardPlugin {
-    version = "0.5.1-SNAPSHOT"
-    config = new {
-//       enabled = false
+      "ba.sake::deder-web-dashboard:0.7.1-SNAPSHOT"
     }
   }
 }

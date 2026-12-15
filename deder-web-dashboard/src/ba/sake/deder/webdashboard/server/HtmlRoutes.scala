@@ -3,44 +3,42 @@ package ba.sake.deder.webdashboard.server
 import scala.jdk.CollectionConverters.*
 import ba.sake.sharaf.{*, given}
 import ba.sake.querson.QueryStringRW
-import ba.sake.deder.*
-import ba.sake.deder.config.DederProject
+import ba.sake.deder.tooling.protocol.models.LogLevel
+import ba.sake.deder.webdashboard.dtp.*
 import ba.sake.deder.webdashboard.*
-import ba.sake.deder.plugins.WebDashboard.WebDashboardPluginConfig
 import ba.sake.deder.webdashboard.pages.*
 import java.time.Instant
 
 class HtmlRoutes(
-    config: WebDashboardPluginConfig,
+    config: DashboardConfig,
     dashboardService: DashboardService,
-    project: DederProject,
-    internals: DederProjectInternals,
+    internals: DederServer,
     executionLog: TaskExecutionLog,
     taskRunner: TaskRunner,
     projectRoot: String
 ) {
 
-  private val refreshMs = config.statsRefreshIntervalMs.toInt
+  private val refreshMs = config.statsRefreshIntervalMs
 
   val routes = Routes {
     case GET -> Path() =>
       Response.redirectPermanent("/server")
 
     case GET -> Path("modules") =>
-      val content = ModulesPage.modulesTable(project)
+      val content = ModulesPage.modulesTable(internals.project)
       Response.withBody(Layout.htmlPage("Modules list - Deder Dashboard", "modules", content, projectRoot))
 
     case GET -> Path("modules", "graph") =>
-      val content = ModulesGraphPage.dependencyGraph(project)
+      val content = ModulesGraphPage.dependencyGraph(internals.project)
       Response.withBody(Layout.htmlPage("Modules graph - Deder Dashboard", "graph", content, projectRoot))
 
     case GET -> Path("server") =>
-      val content = ServerPage.fullPage(internals, project, refreshMs)
+      val content = ServerPage.fullPage(internals, internals.project, refreshMs)
       Response.withBody(Layout.htmlPage("Home - Deder Dashboard", "server", content, projectRoot))
 
     // --- HTMX partials for Home tab ---
     case GET -> Path("server", "deder-card") =>
-      val h = ServerPage.dederCard(internals, project)
+      val h = ServerPage.dederCard(internals, internals.project)
       Response.withBody(h)
 
     // --- Auto-refresh toggle for Home ---
@@ -236,7 +234,7 @@ class HtmlRoutes(
     // --- Tasks tab ---
     case GET -> Path("tasks") =>
       val allTasks = dashboardService.allTasks
-      val content = TasksPage.fullPage(executionLog, internals, project, refreshMs, allTasks)
+      val content = TasksPage.fullPage(executionLog, internals, internals.project, refreshMs, allTasks)
       Response.withBody(Layout.htmlPage("Tasks - Deder Dashboard", "tasks", content, projectRoot))
 
     case GET -> Path("tasks", "run") =>
@@ -245,7 +243,7 @@ class HtmlRoutes(
       }
       val qp = Request.current.queryParams[QP]
       val taskName = qp.taskName
-      val logLevel = try ServerNotification.LogLevel.valueOf(qp.logLevel) catch case _: Exception => ServerNotification.LogLevel.INFO
+      val logLevel = try LogLevel.valueOf(qp.logLevel) catch case _: Exception => LogLevel.INFO
       if taskName.isEmpty then
         Response.withBody(html"""<tr><td colspan="7" class="failure">Task name is required</td></tr>""")
       else

@@ -3,13 +3,13 @@ package ba.sake.deder.webdashboard.server
 import java.time.{Duration, Instant}
 import scala.jdk.CollectionConverters.*
 import ba.sake.tupson.*
-import ba.sake.deder.config.DederProject
-import ba.sake.deder.*
+import ba.sake.deder.tooling.protocol.models.RequestState
+import ba.sake.deder.webdashboard.dtp.*
 import ba.sake.deder.webdashboard.*
 
-class DashboardService(internals: DederProjectInternals, tasksRegistry: TasksRegistryApi) {
+class DashboardService(internals: DederServer) {
 
-  def allTasks: Seq[TaskInfo] = tasksRegistry.allTasks
+  def allTasks: Seq[TaskInfo] = internals.allTasks
 
   /** Per-task aggregate stats computed from recentHistory. */
   def taskAggregates: Seq[ApiTaskAggregate] = {
@@ -176,9 +176,5 @@ class DashboardService(internals: DederProjectInternals, tasksRegistry: TasksReg
     }
   }
 
-  private def formatCallerType(ct: CallerType): String = ct match
-    case CallerType.Cli => "CLI"
-    case CallerType.Bsp => "BSP"
-    case null           => "unknown"
-    case _              => ct.toString
+  private def formatCallerType(caller: String): String = Option(caller).map(_.toUpperCase).getOrElse("UNKNOWN")
 }

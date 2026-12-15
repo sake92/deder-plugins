@@ -2,7 +2,7 @@ package ba.sake.deder.webdashboard.pages
 
 import java.time.Duration
 import ba.sake.sharaf.*, ba.sake.sharaf.{given, *}
-import ba.sake.deder.*
+import ba.sake.deder.webdashboard.dtp.*
 import ba.sake.deder.webdashboard.{ApiTaskAggregate, ApiModuleAggregate, ApiErrorSummaryEntry}
 
 object StatsPage {

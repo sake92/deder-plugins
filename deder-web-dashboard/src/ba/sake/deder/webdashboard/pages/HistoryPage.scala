@@ -4,7 +4,7 @@ import java.time.{Duration, Instant}
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import ba.sake.sharaf.*, ba.sake.sharaf.{given, *}
-import ba.sake.deder.*
+import ba.sake.deder.webdashboard.dtp.*
 import ba.sake.deder.webdashboard.ApiHistoryEntry
 
 object HistoryPage {

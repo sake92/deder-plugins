@@ -15,10 +15,10 @@ Official plugins for the [Deder build tool](https://sake92.github.io/deder/).
 Add a plugin to your `deder.pkl` by importing its config, and adding it in the `plugins` listing:
 
 ```pkl
-import "https://sake92.github.io/deder-plugins/config/deder-web-dashboard/early-access/WebDashboardPlugin.pkl" as WD
+import "https://sake92.github.io/deder-plugins/config/deder-build-info/early-access/BuildInfoPlugin.pkl" as BI
 
 plugins {
-  new WD.WebDashboardPlugin {
+  new BI.BuildInfoPlugin {
     // version = "1.2.3" // optionally override version
     config { // most plugins have some config
 
@@ -39,10 +39,10 @@ Each plugin also has an `examples/` folder in this GitHub repository.
 | Generates a Scala `BuildInfo` object with metadata. | |
 | **[Protobuf](plugins/protobuf.html)** | [early-access](config/deder-protobuf/early-access/ProtobufPlugin.pkl) |
 | Generates protobuf and gRPC code from `.proto` files. | |
-| **[Web Dashboard](plugins/web-dashboard.html)** | [early-access](config/deder-web-dashboard/early-access/WebDashboardPlugin.pkl) |
-| Embedded HTTP dashboard with module info and live stats. | |
-| **[TUI Dashboard](plugins/tui-dashboard.html)** | — |
-| Terminal-based dashboard that polls the Web Dashboard API. | |
+| **[Web Dashboard](plugins/web-dashboard.html)** | — (tool: `deder tool web`) |
+| Web dashboard with module info, live requests and stats. | |
+| **[TUI Dashboard](plugins/tui-dashboard.html)** | — (tool: `deder tool tui`) |
+| Terminal dashboard with live requests and stats. | |
 | **[Sourcegen](plugins/sourcegen.html)** | [early-access](config/deder-sourcegen/early-access/SourcegenPlugin.pkl) |
 | Generates source code from user-written Scala scripts. | |
 | **[Squery](plugins/squery.html)** | [early-access](config/deder-squery/early-access/SqueryPlugin.pkl) |

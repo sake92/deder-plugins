@@ -2,16 +2,15 @@ package ba.sake.deder.webdashboard.pages
 
 import java.time.{Duration, Instant}
 import ba.sake.sharaf.*, ba.sake.sharaf.{given, *}
-import ba.sake.deder.*
-import ba.sake.deder.config.DederProject
+import ba.sake.deder.webdashboard.dtp.*
 import ba.sake.deder.webdashboard.server.{TaskExecutionLog, ExecEntry, ExecStatus}
 
 object TasksPage {
 
   def fullPage(
       log: TaskExecutionLog,
-      internals: DederProjectInternals,
-      project: DederProject,
+      internals: DederServer,
+      project: ProjectView,
       refreshMs: Int,
       allTasks: Seq[TaskInfo]
   ): Html =
@@ -40,7 +39,7 @@ object TasksPage {
     html"""<div id="log-table" hx-get="/tasks/log-table" hx-trigger="${trigger}" hx-swap="innerHTML"
            hx-on::after-swap="Alpine.initTree(this)" hx-swap-oob="true"></div>"""
 
-  def triggerForm(allTasks: Seq[TaskInfo], project: DederProject): Html =
+  def triggerForm(allTasks: Seq[TaskInfo], project: ProjectView): Html =
     val tasks = allTasks
       .filter(t => !t.internal)
       .sortBy(t => t.name)
@@ -49,7 +48,7 @@ object TasksPage {
     }
     val moduleIds = if project != null && project.modules != null then
       import scala.jdk.CollectionConverters.*
-      project.modules.asScala.toSeq.map(_.id).sorted
+      project.modules.map(_.id).sorted
     else Seq.empty
     val moduleOpts = moduleIds.map(m => html"""<option value="$m" />""")
 

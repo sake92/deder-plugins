@@ -7,44 +7,36 @@ import munit.FunSuite
 class DashboardStateSuite extends FunSuite {
 
   test("update parses modules JSON and clears error") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(lastError = Some("old error"))
     val json = """[{"id":"foo","type":"SCALA","deps":3}]"""
-    val (newState, _) = app.update(ModulesResp(Right(json)), state)
+    val (newState, _) = app.update(ModulesResp(Right(json.parseJson[Seq[ApiModule]])), state)
     assertEquals(newState.modules.length, 1)
     assertEquals(newState.modules(0).id, "foo")
     assertEquals(newState.lastError, None)
   }
 
-  test("update sets error on bad modules JSON") {
-    val app = DashboardApp("http://localhost:9292", 1000)
-    val state = DashboardState()
-    val (newState, _) = app.update(ModulesResp(Right("not json")), state)
-    assert(newState.lastError.isDefined)
-    assertEquals(newState.modules.length, 0)
-  }
-
   test("update sets error on HTTP error") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState()
     val (newState, _) = app.update(OverviewResp(Left("connection refused")), state)
     assertEquals(newState.lastError, Some("overview: connection refused"))
   }
 
   test("update parses overview JSON") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState()
     val json = """{"totalRequestsServed":150,"totalErrors":2,"uptimeSecs":3600}"""
-    val (newState, _) = app.update(OverviewResp(Right(json)), state)
+    val (newState, _) = app.update(OverviewResp(Right(json.parseJson[StatsOverview])), state)
     assert(newState.overview.isDefined)
     assertEquals(newState.overview.get.totalRequestsServed, 150L)
   }
 
   test("update parses history JSON") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState()
     val json = """[{"requestId":"r1","caller":"CLI","taskName":"compile","moduleIds":["a"],"startTimeMs":1,"durationMs":100,"success":true},{"requestId":"r2","caller":"BSP","taskName":"test","moduleIds":[],"startTimeMs":2,"durationMs":50,"success":false}]"""
-    val (newState, _) = app.update(HistoryResp(Right(json)), state)
+    val (newState, _) = app.update(HistoryResp(Right(json.parseJson[Seq[ApiHistoryEntry]])), state)
     assertEquals(newState.history.length, 2)
     assertEquals(newState.history(0).caller, "CLI")
     assertEquals(newState.history(0).success, true)
@@ -53,29 +45,21 @@ class DashboardStateSuite extends FunSuite {
   }
 
   test("update parses task stats JSON and sorts by total time desc") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState()
     val json = """[{"taskName":"compile","invocations":10,"errors":2,"totalTimeMs":5000,"avgTimeMs":500,"minTimeMs":100,"maxTimeMs":1200,"longestModuleId":"core"},{"taskName":"test","invocations":5,"errors":0,"totalTimeMs":1000,"avgTimeMs":200,"minTimeMs":50,"maxTimeMs":400,"longestModuleId":"core-test"}]"""
-    val (newState, _) = app.update(TaskStatsResp(Right(json)), state)
+    val (newState, _) = app.update(TaskStatsResp(Right(json.parseJson[Seq[ApiTaskAggregate]])), state)
     assertEquals(newState.taskStats.length, 2)
     assertEquals(newState.taskStats(0).taskName, "compile")
     assertEquals(newState.taskStats(1).taskName, "test")
     assertEquals(newState.lastError, None)
   }
 
-  test("update sets error on bad task stats JSON") {
-    val app = DashboardApp("http://localhost:9292", 1000)
-    val state = DashboardState()
-    val (newState, _) = app.update(TaskStatsResp(Right("not json")), state)
-    assert(newState.lastError.isDefined)
-    assertEquals(newState.taskStats.length, 0)
-  }
-
   test("update parses errors JSON") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState()
     val json = """[{"taskName":"compile","moduleIds":["core"],"errorCount":3}]"""
-    val (newState, _) = app.update(ErrorsResp(Right(json)), state)
+    val (newState, _) = app.update(ErrorsResp(Right(json.parseJson[Seq[ApiErrorSummaryEntry]])), state)
     assertEquals(newState.errors.length, 1)
     assertEquals(newState.errors(0).taskName, "compile")
     assertEquals(newState.errors(0).errorCount, 3L)
@@ -83,10 +67,10 @@ class DashboardStateSuite extends FunSuite {
   }
 
   test("update parses server info JSON") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState()
     val json = """{"dederVersion":"0.18.0","jdkVersion":"21","jdkVendor":"Eclipse","osName":"Linux","osArch":"amd64","processors":8,"maxHeapMB":4096,"usedHeapMB":512,"uptimeSecs":3600,"moduleCount":5,"pluginCount":2,"projectRoot":"/home/project","plugins":[{"id":"web-dashboard","taskCount":0,"taskNames":[]}]}"""
-    val (newState, _) = app.update(ServerInfoResp(Right(json)), state)
+    val (newState, _) = app.update(ServerInfoResp(Right(json.parseJson[ApiServerInfo])), state)
     assert(newState.serverInfo.isDefined)
     assertEquals(newState.serverInfo.get.dederVersion, "0.18.0")
     assertEquals(newState.serverInfo.get.projectRoot, "/home/project")
@@ -94,7 +78,7 @@ class DashboardStateSuite extends FunSuite {
   }
 
   test("ChangeTab switches active tab") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState()
     val (newState, _) = app.update(ChangeTab(Tab.Live), state)
     assertEquals(newState.activeTab, Tab.Live)
@@ -102,7 +86,7 @@ class DashboardStateSuite extends FunSuite {
   }
 
   test("ToggleSort cycles sort order") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState()
 
     val (s1, _) = app.update(ToggleSort, state)
@@ -119,10 +103,10 @@ class DashboardStateSuite extends FunSuite {
   }
 
   test("update parses request-statuses JSON with state, lock and task progress") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState()
     val json = """[{"requestId":"req-q1","caller":"CLI","taskName":"compile","moduleIds":["core"],"startTimeMs":1,"state":"Queued","lockProgress":null,"taskProgress":null},{"requestId":"req-l1","caller":"BSP","taskName":"test","moduleIds":["core-test"],"startTimeMs":2,"state":"AcquiringLocks","lockProgress":{"acquired":1,"total":3,"blockingOn":"core.compile","heldBy":"req-042"},"taskProgress":null}]"""
-    val (newState, _) = app.update(CurrentResp(Right(json)), state)
+    val (newState, _) = app.update(CurrentResp(Right(json.parseJson[Seq[ApiRequestStatus]])), state)
     assertEquals(newState.currentRequests.length, 2)
     val r1 = newState.currentRequests(0)
     assertEquals(r1.requestId, "req-q1")
@@ -151,21 +135,8 @@ class DashboardStateSuite extends FunSuite {
     assertEquals(parsed(0).requestId, Some("r1"))
   }
 
-  test("parse TaskRunResult JSON") {
-    val json = """{"execId":"e1","status":"PENDING","taskName":"compile","error":null}"""
-    val parsed = json.parseJson[TaskRunResult]
-    assertEquals(parsed.execId, Some("e1"))
-    assertEquals(parsed.status, Some("PENDING"))
-  }
-
-  test("parse CancelResult JSON") {
-    val json = """{"cancelled":true}"""
-    val parsed = json.parseJson[CancelResult]
-    assertEquals(parsed.cancelled, true)
-  }
-
   test("TaskNameInput inserts character at cursor position") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(taskInput = "com", cursorPos = 2)
     val (newState, _) = app.update(TaskNameInput('p'), state)
     assertEquals(newState.taskInput, "copm")
@@ -173,7 +144,7 @@ class DashboardStateSuite extends FunSuite {
   }
 
   test("TaskNameBackspace deletes character before cursor") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(taskInput = "compile", cursorPos = 4)
     val (newState, _) = app.update(TaskNameBackspace, state)
     assertEquals(newState.taskInput, "comile")
@@ -181,14 +152,14 @@ class DashboardStateSuite extends FunSuite {
   }
 
   test("TaskNameBackspace does nothing when cursor at 0") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(taskInput = "compile", cursorPos = 0)
     val (newState, _) = app.update(TaskNameBackspace, state)
     assertEquals(newState.taskInput, "compile")
   }
 
   test("TaskNameClear resets input and selected task") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(taskInput = "compile", cursorPos = 7, selectedTaskName = Some("compile"))
     val (newState, _) = app.update(TaskNameClear, state)
     assertEquals(newState.taskInput, "")
@@ -196,18 +167,12 @@ class DashboardStateSuite extends FunSuite {
     assertEquals(newState.selectedTaskName, None)
   }
 
-  test("TaskNameConfirm selects first matching task from server info") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+  test("TaskNameConfirm selects first matching task") {
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(
       taskInput = "com",
       cursorPos = 3,
-      serverInfo = Some(ApiServerInfo(
-        dederVersion = "0.1", jdkVersion = "21", jdkVendor = "Eclipse",
-        osName = "Linux", osArch = "amd64", processors = 8,
-        maxHeapMB = 4096L, usedHeapMB = 512L, uptimeSecs = 3600L,
-        moduleCount = 5, pluginCount = 1, projectRoot = "/tmp",
-        plugins = Seq(ApiPluginInfo("core", 3, Seq("compile", "test", "run")))
-      ))
+      taskNames = Seq("compile", "test", "run")
     )
     val (newState, _) = app.update(TaskNameConfirm, state)
     assertEquals(newState.selectedTaskName, Some("compile"))
@@ -215,24 +180,18 @@ class DashboardStateSuite extends FunSuite {
   }
 
   test("TaskNameConfirm does nothing when no tasks match") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(
       taskInput = "xyz",
       selectedTaskName = None,
-      serverInfo = Some(ApiServerInfo(
-        dederVersion = "0.1", jdkVersion = "21", jdkVendor = "Eclipse",
-        osName = "Linux", osArch = "amd64", processors = 8,
-        maxHeapMB = 4096L, usedHeapMB = 512L, uptimeSecs = 3600L,
-        moduleCount = 5, pluginCount = 1, projectRoot = "/tmp",
-        plugins = Seq(ApiPluginInfo("core", 3, Seq("compile", "test", "run")))
-      ))
+      taskNames = Seq("compile", "test", "run")
     )
     val (newState, _) = app.update(TaskNameConfirm, state)
     assertEquals(newState.selectedTaskName, None)
   }
 
   test("FocusNext cycles between TaskInput, ModuleList, and ExecLog") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(focus = FocusField.TaskInput)
     val (s1, _) = app.update(FocusNext, state)
     assertEquals(s1.focus, FocusField.ModuleList)
@@ -243,7 +202,7 @@ class DashboardStateSuite extends FunSuite {
   }
 
   test("ToggleModule adds and removes module IDs") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(toggledModuleIds = Set("a"))
     val (s1, _) = app.update(ToggleModule("a"), state)
     assertEquals(s1.toggledModuleIds, Set.empty)
@@ -252,7 +211,7 @@ class DashboardStateSuite extends FunSuite {
   }
 
   test("SelectAllModules selects all module IDs") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(modules = Seq(
       ApiModule("core", "SCALA", 2),
       ApiModule("api", "JAVA", 1)
@@ -262,14 +221,14 @@ class DashboardStateSuite extends FunSuite {
   }
 
   test("DeselectAllModules clears selection") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(toggledModuleIds = Set("core", "api"))
     val (newState, _) = app.update(DeselectAllModules, state)
     assertEquals(newState.toggledModuleIds, Set.empty)
   }
 
   test("ExpandExec toggles expansion") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(expandedExecId = None)
     val (s1, _) = app.update(ExpandExec("e1"), state)
     assertEquals(s1.expandedExecId, Some("e1"))
@@ -278,7 +237,7 @@ class DashboardStateSuite extends FunSuite {
   }
 
   test("ModuleUp decreases index, clamped at 0") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(selectedModuleIdx = 2,
       modules = Seq(ApiModule("a", "SCALA", 0), ApiModule("b", "SCALA", 0), ApiModule("c", "SCALA", 0)))
     val (s1, _) = app.update(ModuleUp, state)
@@ -288,7 +247,7 @@ class DashboardStateSuite extends FunSuite {
   }
 
   test("ModuleDown increases index, clamped at module count - 1") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(selectedModuleIdx = 0,
       modules = Seq(ApiModule("a", "SCALA", 0), ApiModule("b", "SCALA", 0), ApiModule("c", "SCALA", 0)))
     val (s1, _) = app.update(ModuleDown, state)
@@ -300,7 +259,7 @@ class DashboardStateSuite extends FunSuite {
   }
 
   test("ExecUp decreases exec index, clamped at 0") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(selectedExecIdx = 2,
       taskExecutions = Seq(
         ApiExecEntry("e1", "compile", Seq.empty, 1L, None, "SUCCESS", "", None, None),
@@ -312,7 +271,7 @@ class DashboardStateSuite extends FunSuite {
   }
 
   test("ExecDown increases exec index, clamped at exec count - 1") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(taskExecutions = Seq(
       ApiExecEntry("e1", "compile", Seq.empty, 1L, None, "SUCCESS", "", None, None),
       ApiExecEntry("e2", "test", Seq.empty, 2L, None, "SUCCESS", "", None, None)
@@ -324,7 +283,7 @@ class DashboardStateSuite extends FunSuite {
   }
 
   test("ToggleCurrentModule toggles module at selected index") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(selectedModuleIdx = 1, toggledModuleIds = Set("a"),
       modules = Seq(ApiModule("a", "SCALA", 0), ApiModule("b", "SCALA", 0)))
     val (s1, _) = app.update(ToggleCurrentModule, state)
@@ -334,10 +293,10 @@ class DashboardStateSuite extends FunSuite {
   }
 
   test("TaskExecsResp parses execution entries") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState()
     val json = """[{"execId":"e1","taskName":"compile","moduleIds":[],"startTimeMs":100,"endTimeMs":200,"status":"SUCCESS","output":"ok","error":null}]"""
-    val (newState, _) = app.update(TaskExecsResp(Right(json)), state)
+    val (newState, _) = app.update(TaskExecsResp(Right(json.parseJson[Seq[ApiExecEntry]])), state)
     assertEquals(newState.taskExecutions.length, 1)
     assertEquals(newState.taskExecutions(0).execId, "e1")
     assertEquals(newState.taskExecutions(0).status, "SUCCESS")
@@ -345,7 +304,7 @@ class DashboardStateSuite extends FunSuite {
   }
 
   test("CursorLeft moves cursor left, clamped at 0") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(taskInput = "abc", cursorPos = 2)
     val (s1, _) = app.update(CursorLeft, state)
     assertEquals(s1.cursorPos, 1)
@@ -356,7 +315,7 @@ class DashboardStateSuite extends FunSuite {
   }
 
   test("CursorRight moves cursor right, clamped at length") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(taskInput = "ab", cursorPos = 0)
     val (s1, _) = app.update(CursorRight, state)
     assertEquals(s1.cursorPos, 1)
@@ -367,14 +326,14 @@ class DashboardStateSuite extends FunSuite {
   }
 
   test("CursorHome moves cursor to 0") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(taskInput = "abc", cursorPos = 2)
     val (newState, _) = app.update(CursorHome, state)
     assertEquals(newState.cursorPos, 0)
   }
 
   test("CursorEnd moves cursor to end of input") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(taskInput = "abc", cursorPos = 1)
     val (newState, _) = app.update(CursorEnd, state)
     assertEquals(newState.cursorPos, 3)
@@ -403,13 +362,13 @@ class DashboardStateSuite extends FunSuite {
   }
 
   test("ToggleChartView toggles chart view") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState()
     assertEquals(state.chartViewActive, false)
   }
 
   test("PageUp and PageDown change scroll offsets") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(modules = (1 to 50).map(i =>
       ApiModule(s"m$i", "SCALA", 0)
     ), modulesScrollOffset = 20, activeTab = Tab.Modules)
@@ -420,7 +379,7 @@ class DashboardStateSuite extends FunSuite {
   }
 
   test("Home and End snap scroll offsets to extremes") {
-    val app = DashboardApp("http://localhost:9292", 1000)
+    val app = DashboardApp(DederApi(java.nio.file.Path.of("unused.sock")), "unused.sock", 1000)
     val state = DashboardState(modules = (1 to 50).map(i =>
       ApiModule(s"m$i", "SCALA", 0)
     ), modulesScrollOffset = 20, activeTab = Tab.Modules)

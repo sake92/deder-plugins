@@ -2,7 +2,7 @@ package ba.sake.deder.webdashboard.pages
 
 import java.time.{Duration, Instant}
 import ba.sake.sharaf.*, ba.sake.sharaf.{given, *}
-import ba.sake.deder.*
+import ba.sake.deder.webdashboard.dtp.*
 import ba.sake.deder.webdashboard.{ApiRequestStatus, ApiLockProgress, ApiTaskStageProgress, ApiRequestState}
 
 object LivePage {
@@ -172,7 +172,7 @@ object LivePage {
   def cancelledBadge: Html =
     html"""<mark class="pico-color-red-400">Cancelled</mark>"""
 
-  def overviewCards(internals: DederProjectInternals): Html = {
+  def overviewCards(internals: DederServer): Html = {
     val uptime = internals.serverUptime
     val days = uptime.toDays
     val hours = uptime.toHours % 24
@@ -203,7 +203,7 @@ object LivePage {
     """
   }
 
-  def cachesTable(internals: DederProjectInternals): Html = {
+  def cachesTable(internals: DederServer): Html = {
     val caches = internals.inMemoryCachesStats
     if caches.isEmpty then html"""<p><em>No in-memory caches active.</em></p>"""
     else
@@ -218,7 +218,7 @@ object LivePage {
       """
   }
 
-  def cachesClearedResponse(result: PurgeCachesResult, internals: DederProjectInternals): Html = {
+  def cachesClearedResponse(result: PurgeCachesResult, internals: DederServer): Html = {
     val summary = if result.cachesCleared == 0 && result.bspEntriesRemoved == 0 && result.historyEntriesRemoved == 0 then
       html"""<p><em>No caches were active — nothing to clear.</em></p>"""
     else
