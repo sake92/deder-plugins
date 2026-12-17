@@ -35,7 +35,7 @@ Set these fields in `config.defaults`; use `config.modules["module-id"]` to over
 | `client` | `"none"` | `sttp` or `none` |
 | `validation` | `"none"` | `none`, `iron`, or `validson` |
 | `tags` | empty listing | Client tags; empty includes all tags |
-| `input` | first resource directory + `/openapi.json` | OpenAPI document, JSON Schema file, or JSON Schema directory |
+| `input` | first resource directory + `/openapi.json` | OpenAPI document, JSON Schema file, or JSON Schema directory; or an `http(s)://` URL of an OpenAPI document or JSON Schema |
 | `targetDir` | first source directory | Output base directory |
 | `version` | `"0.10.0"` | OpenAPI4s CLI version |
 

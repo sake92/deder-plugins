@@ -14,15 +14,16 @@ private[openapi4s] object Openapi4sGenerationTask:
       .build { ctx =>
         val settings = settingsFor(ctx.module, config)
         val root = moduleRoot(ctx.projectRoot, ctx.module)
-        val input = resolve(root, settings.input.getOrElse(defaultInput(ctx.module)))
-        skipReason(ctx.module.id, settings.enabled, settings.input.isDefined, os.exists(input)) match
+        val input = settings.input.getOrElse(defaultInput(ctx.module))
+        val inputPath = Option.when(!isRemote(input))(resolve(root, input))
+        skipReason(ctx.module.id, settings.enabled, settings.input.isDefined, inputPath.forall(os.exists)) match
           case Some(reason) =>
             ctx.log.info(reason)
             reason
           case None =>
             val target = resolve(root, settings.targetDir.getOrElse(defaultTarget(ctx.module)))
             require(settings.basePackage.nonEmpty, s"OpenAPI4s basePackage must be set for module ${ctx.module.id}")
-            require(os.exists(input), s"OpenAPI4s input does not exist: $input")
+            inputPath.foreach(p => require(os.exists(p), s"OpenAPI4s input does not exist: $p"))
             os.makeDir.all(target)
 
             val scalaVersion = ctx.module.asInstanceOf[ScalaModule].scalaVersion
@@ -31,7 +32,7 @@ private[openapi4s] object Openapi4sGenerationTask:
               Seq(Dependency(s"ba.sake:openapi4s-cli_2.13:${settings.version}", scalaVersion)))
             val args = Seq(
               "--models", settings.models,
-              "--url", input.toNIO.toUri.toString,
+              "--url", inputPath.fold(input)(_.toNIO.toUri.toString),
               "--baseFolder", target.toString,
               "--basePackage", settings.basePackage,
               "--validation", settings.validation
@@ -59,6 +60,11 @@ private[openapi4s] object Openapi4sGenerationTask:
     if !enabled then Some(s"OpenAPI4s generation is disabled for module $moduleId")
     else if !explicitInput && !inputExists then Some(s"OpenAPI4s skipped for module $moduleId: no OpenAPI spec found")
     else None
+
+  /** An `input` starting with `http://` or `https://` is passed to the CLI as is, every other value is a local path. */
+  def isRemote(input: String): Boolean =
+    val lower = input.toLowerCase
+    lower.startsWith("http://") || lower.startsWith("https://")
 
   private case class Settings(
       enabled: Boolean,

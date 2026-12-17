@@ -24,7 +24,7 @@ Run `deder exec -t openapi4sGenerate -m <module-id>`. Modules without an `input`
 
 ## Configuration
 
-Set fields in `defaults` or override them in `modules["module-id"]`. Paths are relative to the module root unless absolute.
+Set fields in `defaults` or override them in `modules["module-id"]`. Paths are relative to the module root unless absolute. An `input` starting with `http://` or `https://` is fetched by OpenAPI4s on every run.
 
 | Field | Default | Purpose |
 |---|---|---|
@@ -35,7 +35,7 @@ Set fields in `defaults` or override them in `modules["module-id"]`. Paths are r
 | `client` | `"none"` | Client backend: `sttp` or `none`. |
 | `validation` | `"none"` | Validation backend: `none`, `iron`, or `validson`. |
 | `tags` | empty | Client tags; empty includes all tags. |
-| `input` | first resource directory + `/openapi.json` | OpenAPI document, JSON Schema file, or JSON Schema directory. |
+| `input` | first resource directory + `/openapi.json` | OpenAPI document, JSON Schema file, or JSON Schema directory; or an `http(s)://` URL of an OpenAPI document or JSON Schema. |
 | `targetDir` | first source directory | Output base directory. |
 | `version` | `"0.10.0"` | OpenAPI4s CLI version. |
 
