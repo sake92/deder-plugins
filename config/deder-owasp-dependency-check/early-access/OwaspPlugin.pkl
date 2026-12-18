@@ -10,7 +10,9 @@ class OwaspPlugin extends P.DederPlugin {
 }
 class OwaspPluginConfig {
   defaults: ModuleDefaults = new {}
-  modules: Mapping<String, ModuleOverride> = new Mapping {}
+  modules: Mapping<String, ModuleOverride> = new Mapping {
+    default = (key) -> new ModuleOverride {}
+  }
 }
 class ModuleDefaults {
   enabled: Boolean = true
