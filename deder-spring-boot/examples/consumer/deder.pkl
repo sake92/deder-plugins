@@ -4,7 +4,7 @@ import "../../resources/SpringBootPlugin.pkl" as SB
 
 plugins {
   new SB.SpringBootPlugin {
-    version = "0.6.1-SNAPSHOT"
+    version = "0.7.1-SNAPSHOT"
   }
 }
 
