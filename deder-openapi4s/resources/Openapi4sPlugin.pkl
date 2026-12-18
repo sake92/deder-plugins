@@ -13,7 +13,9 @@ class Openapi4sPlugin extends P.DederPlugin {
 
 class Openapi4sPluginConfig {
   defaults: ModuleDefaults = new {}
-  modules: Mapping<String, ModuleOverride> = new Mapping {}
+  modules: Mapping<String, ModuleOverride> = new Mapping {
+    default = (key) -> new ModuleOverride {}
+  }
 }
 
 class ModuleDefaults {

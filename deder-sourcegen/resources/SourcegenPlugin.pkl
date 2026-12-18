@@ -13,7 +13,9 @@ class SourcegenPlugin extends P.DederPlugin {
 
 class SourcegenPluginConfig {
   defaults: ModuleDefaults = new {}
-  modules: Mapping<String, ModuleOverride> = new Mapping {}
+  modules: Mapping<String, ModuleOverride> = new Mapping {
+    default = (key) -> new ModuleOverride {}
+  }
 }
 
 class ModuleDefaults {
