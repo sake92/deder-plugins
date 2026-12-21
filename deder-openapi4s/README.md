@@ -38,6 +38,7 @@ Set these fields in `config.defaults`; use `config.modules["module-id"]` to over
 | `input` | first resource directory + `/openapi.json` | OpenAPI document, JSON Schema file, or JSON Schema directory; or an `http(s)://` URL of an OpenAPI document or JSON Schema |
 | `targetDir` | first source directory | Output base directory |
 | `version` | `"0.10.0"` | OpenAPI4s CLI version |
+| `extraArgs` | empty listing | Arguments appended as is to the CLI command, e.g. `new { "--enumFallback" }`; a module override replaces the defaults |
 
 Set `framework = "none"` or `client = "none"` to omit those CLI options. Generated files can contain hand-written changes, so review regeneration before committing.
 

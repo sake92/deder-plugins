@@ -12,7 +12,7 @@ private[openapi4s] object Openapi4sGenerationTask:
   def make(config: Openapi4s.Openapi4sPluginConfig): PluginTask[String] =
     TaskBuilder[String]("openapi4sGenerate").withSupportedModuleTypes(moduleTypes).withCategory("OpenAPI4s")
       .build { ctx =>
-        val settings = settingsFor(ctx.module, config)
+        val settings = settingsFor(ctx.module.id, config)
         val root = moduleRoot(ctx.projectRoot, ctx.module)
         val input = settings.input.getOrElse(defaultInput(ctx.module))
         val inputPath = Option.when(!isRemote(input))(resolve(root, input))
@@ -38,7 +38,8 @@ private[openapi4s] object Openapi4sGenerationTask:
               "--validation", settings.validation
             ) ++ optional("--framework", settings.framework) ++
               optional("--client", settings.client) ++
-              (if settings.tags.isEmpty then Seq.empty else Seq("--tags", settings.tags.mkString(",")))
+              (if settings.tags.isEmpty then Seq.empty else Seq("--tags", settings.tags.mkString(","))) ++
+              settings.extraArgs
             val command = Seq(
               sys.props.getOrElse("java.home", "") + "/bin/java",
               "-cp", cliJars.map(_.toString).mkString(java.io.File.pathSeparator), mainClass
@@ -66,7 +67,7 @@ private[openapi4s] object Openapi4sGenerationTask:
     val lower = input.toLowerCase
     lower.startsWith("http://") || lower.startsWith("https://")
 
-  private case class Settings(
+  private[openapi4s] case class Settings(
       enabled: Boolean,
       basePackage: String,
       models: String,
@@ -76,12 +77,13 @@ private[openapi4s] object Openapi4sGenerationTask:
       tags: Seq[String],
       input: Option[String],
       targetDir: Option[String],
-      version: String
+      version: String,
+      extraArgs: Seq[String]
   )
 
-  private def settingsFor(module: DederModule, config: Openapi4s.Openapi4sPluginConfig): Settings =
+  private[openapi4s] def settingsFor(moduleId: String, config: Openapi4s.Openapi4sPluginConfig): Settings =
     val defaults = config.defaults
-    val overrideConfig = Option(config.modules.get(module.id))
+    val overrideConfig = Option(config.modules.get(moduleId))
     def value(f: Openapi4s.ModuleOverride => String, default: String): String =
       overrideConfig.flatMap(v => Option(f(v))).orElse(Option(default)).getOrElse("").trim
     Settings(
@@ -94,7 +96,8 @@ private[openapi4s] object Openapi4sGenerationTask:
       tags = overrideConfig.flatMap(v => Option(v.tags)).getOrElse(defaults.tags).asScala.toSeq,
       input = Option(value(_.input, defaults.input)).filter(_.nonEmpty),
       targetDir = Option(value(_.targetDir, defaults.targetDir)).filter(_.nonEmpty),
-      version = value(_.version, defaults.version)
+      version = value(_.version, defaults.version),
+      extraArgs = overrideConfig.flatMap(v => Option(v.extraArgs)).getOrElse(defaults.extraArgs).asScala.toSeq
     )
 
   private def optional(flag: String, value: String): Seq[String] =
