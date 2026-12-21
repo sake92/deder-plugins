@@ -1,0 +1,78 @@
+---
+title: Packager
+description: Package applications as zip and tar.gz archives with launcher scripts
+pagination:
+  enabled: false
+layout: page.html
+---
+
+# Packager
+
+Packages a Java or Scala application as a directory, zip or tar.gz with launcher scripts, like the universal format of [sbt-native-packager](https://www.scala-sbt.org/sbt-native-packager/formats/universal.html):
+
+```
+greeter-1.0.0/
+  bin/greeter        # POSIX shell launcher
+  bin/greeter.bat    # Windows launcher
+  lib/app.jar        # the module, then the modules it depends on
+  lib/core.jar
+  lib/os-lib_3-0.11.4.jar
+  conf/app.conf      # extra files from `mappings`
+```
+
+Needs a Deder server newer than 0.25.0: use the early-access server, e.g. `amends "https://sake92.github.io/deder/config/early-access/DederProject.pkl"`.
+
+```pkl
+import "https://sake92.github.io/deder-plugins/config/deder-packager/early-access/PackagerPlugin.pkl" as Packager
+
+plugins {
+  new Packager.PackagerPlugin {
+    config {
+      modules {
+        ["app"] {
+          name = "greeter"
+          jvmOptions = new Listing { "-Xmx512m" }
+          mappings = new Mapping { ["conf/app.conf"] = "conf/app.conf" }
+        }
+      }
+    }
+  }
+}
+```
+
+```sh
+deder exec -t universalZip -m app   # .deder/out/app/universalZip/greeter-1.0.0.zip
+deder exec -t universalTgz -m app   # .deder/out/app/universalTgz/greeter-1.0.0.tgz
+deder exec -t universalStage -m app # just the directory, .deder/out/app/universalStage/greeter-1.0.0
+```
+
+The archives contain one top-level directory, `<name>-<version>`, and keep the launchers executable. Unpack one and run `bin/greeter`; arguments are passed to the application.
+
+## Launchers
+
+- `bin/<name>` is a POSIX `sh` script. It finds the package directory (following symlinks, so you can link it from a directory on `PATH`), uses `$JAVA_HOME/bin/java` if `JAVA_HOME` is set and `java` otherwise, and runs the main class with the JARs of `lib/` in classpath order.
+- `bin/<name>.bat` does the same on Windows, with a `lib\*` classpath wildcard to stay under cmd.exe's command length limit.
+- Both pass the configured `jvmOptions`, then the options in the `JAVA_OPTS` environment variable.
+
+## Configuration
+
+Set fields in `defaults` or override them in `modules["module-id"]`. In an override, write lists and maps with their type, e.g. `jvmOptions = new Listing { ... }` and `mappings = new Mapping { ... }`.
+
+| Field | Default | Purpose |
+|-------|---------|---------|
+| `name` | module id | Name of the launchers and of the package. |
+| `version` | version of the module's `pomSettings`, if any | Version in the package name. Without one the package is just `<name>`. |
+| `mainClass` | the module's main class | Main class the launchers run. |
+| `jvmOptions` | `{}` | JVM options the launchers pass to `java`, before `JAVA_OPTS`. |
+| `mappings` | `{}` | Extra files and directories: path relative to the module root, to path in the package. |
+
+## Tasks
+
+| Task | What it does |
+|------|--------------|
+| `universalModuleJars` | JARs of the module and of the modules it depends on. |
+| `universalStage` | Lays out the package directory. |
+| `universalZip` | Packages the staged directory as a zip. |
+| `universalTgz` | Packages the staged directory as a tar.gz. |
+
+All of them exist for Java and Scala (JVM) modules.

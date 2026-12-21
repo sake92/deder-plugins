@@ -1,0 +1,40 @@
+module ba.sake.deder.plugins.packager
+
+import "https://sake92.github.io/deder/config-api/DederPlugins.pkl" as P
+
+class PackagerPlugin extends P.DederPlugin {
+  id = "packager"
+  version: String = "0.7.1-SNAPSHOT"
+  deps { "ba.sake::deder-packager:\(version)" }
+  config: PackagerPluginConfig = new {}
+}
+
+class PackagerPluginConfig {
+  defaults: ModuleDefaults = new {}
+  modules: Mapping<String, ModuleOverride>
+}
+
+class ModuleDefaults {
+  /// Name of the launcher scripts in `bin/` and of the package. Unset means the module id.
+  name: String(!isEmpty)? = null
+  /// Version in the package's name, e.g. `myapp-1.0.0.zip`. Unset means the version of the module's
+  /// `pomSettings`, or no version if it has none.
+  version: String(!isEmpty)? = null
+  /// Main class the launchers run. Unset means the module's main class (configured, or the only one found).
+  mainClass: String(!isEmpty)? = null
+  /// JVM options the launchers pass to `java`, before those in the `JAVA_OPTS` environment variable.
+  jvmOptions: Listing<String> = new {}
+  /// Extra files and directories to add: source path, relative to the module root, to the path in the package,
+  /// e.g. `["conf/app.conf"] = "conf/app.conf"`.
+  mappings: Mapping<String, String> = new {}
+}
+
+class ModuleOverride {
+  name: String(!isEmpty)? = null
+  version: String(!isEmpty)? = null
+  mainClass: String(!isEmpty)? = null
+  jvmOptions: Listing<String>? = null
+  mappings: Mapping<String, String>? = null
+}
+
+config: PackagerPluginConfig = new {}

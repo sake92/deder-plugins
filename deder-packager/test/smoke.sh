@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# End-to-end check: publishes the plugin locally, packages the consumer example and runs the unpacked launcher.
+set -euo pipefail
+
+plugin_dir="$(cd "$(dirname "$0")/.." && pwd)"
+repo_dir="$(cd "$plugin_dir/.." && pwd)"
+fixture="$(mktemp -d "$plugin_dir/examples/.packager-smoke.XXXXXX")"
+cleanup() {
+  (cd "$fixture" && deder shutdown >/dev/null 2>&1) || true
+  rm -rf "$fixture"
+}
+trap cleanup EXIT
+cp -R "$plugin_dir/examples/consumer/." "$fixture/"
+sed -i.bak 's#"../../resources/PackagerPlugin.pkl"#"'"$plugin_dir"'/resources/PackagerPlugin.pkl"#' "$fixture/deder.pkl"
+(cd "$repo_dir" && deder exec -t publishLocal -m deder-packager)
+cd "$fixture"
+
+deder exec --no-color -t universalZip -m app
+deder exec --no-color -t universalTgz -m app
+zip=.deder/out/app/universalZip/greeter-1.0.0.zip
+tgz=.deder/out/app/universalTgz/greeter-1.0.0.tgz
+[[ -f $zip && -f $tgz ]]
+
+for archive in zip tgz; do
+  dir="$(mktemp -d)"
+  if [[ $archive == zip ]]; then unzip -q "$zip" -d "$dir"; else tar -xzf "$tgz" -C "$dir"; fi
+  app="$dir/greeter-1.0.0"
+  [[ -x $app/bin/greeter && -f $app/bin/greeter.bat ]]
+  [[ -f $app/lib/app.jar && -f $app/lib/core.jar ]]
+  ls "$app/lib" | grep -q '^os-lib_3-.*\.jar$'
+  # a symlink to the launcher works too, e.g. one in a directory on PATH
+  ln -s "$app/bin/greeter" "$dir/greeter-link"
+  out="$(cd "$app" && APP_CONF=conf/app.conf "$dir/greeter-link" Deder)"
+  echo "$archive: $out"
+  [[ "$out" == "Hello, Deder! (from app.conf)" ]]
+  out="$(cd "$app" && APP_CONF=conf/app.conf JAVA_OPTS="-Dgreeting=Howdy" bin/greeter)"
+  [[ "$out" == "Howdy, world! (from app.conf)" ]]
+  rm -rf "$dir"
+done
+echo "Packager smoke checks passed"

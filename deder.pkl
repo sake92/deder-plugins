@@ -5,10 +5,11 @@ import "deder-pkl/resources/PklPlugin.pkl" as PklP
 local const versions = new {
   scala = "3.9.0"
   dederPluginApi = "0.25.0"
-  // deder-scoverage and deder-jacoco need plugin API added after 0.25.0 (transitive tasks, runTests)
+  // deder-scoverage, deder-jacoco and deder-packager need plugin API added after 0.25.0 (transitive tasks, runTests)
   dederPluginApiSnapshot = "0.25.1-SNAPSHOT"
   scoverage = "2.5.2"
   jacoco = "0.8.16"
+  commonsCompress = "1.28.0"
   munit = "1.3.7"
   springBootLoaderTools = "3.5.16"
   flyway = "11.20.3"
@@ -385,6 +386,26 @@ local const jacocoModules =
     }
   }.get
 
+local const packagerModules =
+  new CreateScalaModules {
+    root = "deder-packager"
+    id = "deder-packager"
+    layout = "default"
+    template = (pluginModuleBase) {
+      deps {
+        "ba.sake::deder-plugin-api:\(versions.dederPluginApiSnapshot)"
+        // zip and tar.gz entries with Unix permissions, so the launchers stay executable
+        "org.apache.commons:commons-compress:\(versions.commonsCompress)"
+      }
+      pomSettings = pom("deder-packager", "Deder Packager Plugin", "Deder plugin for packaging applications with launcher scripts")
+      publish = true
+      publishTo = publishRepo
+    }
+    testTemplate = (template.asTest()) {
+      deps { "org.scalameta::munit:\(versions.munit)" }
+    }
+  }.get
+
 modules {
   ...owaspModules.all
   ...pluginModules.all
@@ -400,4 +421,5 @@ modules {
   ...pklModules.all
   ...scoverageModules.all
   ...jacocoModules.all
+  ...packagerModules.all
 }
