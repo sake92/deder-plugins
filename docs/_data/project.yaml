@@ -3,19 +3,19 @@ plugins:
     dir: deder-build-info
     schema: BuildInfoPlugin.pkl
     description: Generates a Scala BuildInfo object with metadata (version, git hash, timestamp).
-  - name: Protobuf
-    dir: deder-protobuf
-    schema: ProtobufPlugin.pkl
-    description: Generates protobuf and gRPC Java/Scala code from .proto files.
-  - name: Sourcegen
-    dir: deder-sourcegen
-    schema: SourcegenPlugin.pkl
-    description: Generates source code from user-written Scala scripts before module compilation.
   - name: Spring Boot
     dir: deder-spring-boot
     schema: SpringBootPlugin.pkl
     description: Bundles Spring Boot apps into executable jars (JarLauncher layout) and runs them.
+  - name: Protobuf
+    dir: deder-protobuf
+    schema: ProtobufPlugin.pkl
+    description: Generates protobuf and gRPC Java/Scala code from .proto files.
   - name: Flyway
     dir: deder-flyway
     schema: FlywayPlugin.pkl
     description: Runs Flyway Community database migrations (migrate, info, validate, baseline, repair, clean).
+  - name: Sourcegen
+    dir: deder-sourcegen
+    schema: SourcegenPlugin.pkl
+    description: Generates source code from user-written Scala scripts before module compilation.

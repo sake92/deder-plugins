@@ -37,25 +37,25 @@ Each plugin also has an `examples/` folder in this GitHub repository.
 |--------|--------|
 | **[Build Info](plugins/build-info.html)** | [early-access](config/deder-build-info/early-access/BuildInfoPlugin.pkl) |
 | Generates a Scala `BuildInfo` object with metadata. | |
-| **[Protobuf](plugins/protobuf.html)** | [early-access](config/deder-protobuf/early-access/ProtobufPlugin.pkl) |
-| Generates protobuf and gRPC code from `.proto` files. | |
-| **[Sourcegen](plugins/sourcegen.html)** | [early-access](config/deder-sourcegen/early-access/SourcegenPlugin.pkl) |
-| Generates source code from user-written Scala scripts. | |
-| **[Squery](plugins/squery.html)** | [early-access](config/deder-squery/early-access/SqueryPlugin.pkl) |
-| Generates Scala row models and DAOs from a JDBC database. | |
 | **[Spring Boot](plugins/spring-boot.html)** | [early-access](config/deder-spring-boot/early-access/SpringBootPlugin.pkl) |
 | Bundles and runs Spring Boot applications. | |
+| **[Protobuf](plugins/protobuf.html)** | [early-access](config/deder-protobuf/early-access/ProtobufPlugin.pkl) |
+| Generates protobuf and gRPC code from `.proto` files. | |
 | **[Flyway](plugins/flyway.html)** | [early-access](config/deder-flyway/early-access/FlywayPlugin.pkl) |
 | Runs SQL database migrations. | |
-| **[OpenAPI4s](plugins/openapi4s.html)** | [early-access](config/deder-openapi4s/early-access/Openapi4sPlugin.pkl) |
-| Generates editable Scala sources from OpenAPI or JSON Schema. | |
 | **[JMH](plugins/jmh.html)** | [early-access](config/deder-jmh/early-access/JmhPlugin.pkl) |
 | Runs Java and Scala microbenchmarks. | |
-| **[Microbench](plugins/microbench.html)** | [early-access](config/deder-microbench/early-access/MicrobenchPlugin.pkl) |
-| Runs benchmarks on the JVM, Scala Native and Scala.js. | |
 | **[OWASP Dependency-Check](plugins/owasp-dependency-check.html)** | [early-access](config/deder-owasp-dependency-check/early-access/OwaspPlugin.pkl) |
 | Scans runtime dependencies for known vulnerabilities. | |
 | **[MiMa](plugins/mima.html)** | [early-access](config/deder-mima/early-access/MimaPlugin.pkl) |
 | Checks binary compatibility against previous releases. | |
+| **[Sourcegen](plugins/sourcegen.html)** | [early-access](config/deder-sourcegen/early-access/SourcegenPlugin.pkl) |
+| Generates source code from user-written Scala scripts. | |
+| **[OpenAPI4s](plugins/openapi4s.html)** | [early-access](config/deder-openapi4s/early-access/Openapi4sPlugin.pkl) |
+| Generates editable Scala sources from OpenAPI or JSON Schema. | |
 | **[Pkl](plugins/pkl.html)** | [early-access](config/deder-pkl/early-access/PklPlugin.pkl) |
 | Generates Java classes from Pkl modules. | |
+| **[Squery](plugins/squery.html)** | [early-access](config/deder-squery/early-access/SqueryPlugin.pkl) |
+| Generates Scala row models and DAOs from a JDBC database. | |
+| **[Microbench](plugins/microbench.html)** | [early-access](config/deder-microbench/early-access/MicrobenchPlugin.pkl) |
+| Runs benchmarks on the JVM, Scala Native and Scala.js. | |

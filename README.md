@@ -1,8 +1,26 @@
 # deder-plugins
 
-Official Deder plugins
+Official plugins for the [Deder build tool](https://sake92.github.io/deder/).
 
-See the [docs website](https://sake92.github.io/deder-plugins/).
+See the [docs website](https://sake92.github.io/deder-plugins/) for setup and usage.
 
+## Plugins
 
+| Plugin | Description | Source |
+|--------|-------------|--------|
+| [Build Info](https://sake92.github.io/deder-plugins/plugins/build-info.html) | Generates a Scala `BuildInfo` object with metadata. | [deder-build-info](deder-build-info) |
+| [Spring Boot](https://sake92.github.io/deder-plugins/plugins/spring-boot.html) | Bundles and runs Spring Boot applications. | [deder-spring-boot](deder-spring-boot) |
+| [Protobuf](https://sake92.github.io/deder-plugins/plugins/protobuf.html) | Generates protobuf and gRPC code from `.proto` files. | [deder-protobuf](deder-protobuf) |
+| [Flyway](https://sake92.github.io/deder-plugins/plugins/flyway.html) | Runs SQL database migrations. | [deder-flyway](deder-flyway) |
+| [JMH](https://sake92.github.io/deder-plugins/plugins/jmh.html) | Runs Java and Scala microbenchmarks. | [deder-jmh](deder-jmh) |
+| [OWASP Dependency-Check](https://sake92.github.io/deder-plugins/plugins/owasp-dependency-check.html) | Scans runtime dependencies for known vulnerabilities. | [deder-owasp-dependency-check](deder-owasp-dependency-check) |
+| [MiMa](https://sake92.github.io/deder-plugins/plugins/mima.html) | Checks binary compatibility against previous releases. | [deder-mima](deder-mima) |
+| [Sourcegen](https://sake92.github.io/deder-plugins/plugins/sourcegen.html) | Generates source code from user-written Scala scripts. | [deder-sourcegen](deder-sourcegen) |
+| [OpenAPI4s](https://sake92.github.io/deder-plugins/plugins/openapi4s.html) | Generates editable Scala sources from OpenAPI or JSON Schema. | [deder-openapi4s](deder-openapi4s) |
+| [Pkl](https://sake92.github.io/deder-plugins/plugins/pkl.html) | Generates Java classes from Pkl modules. | [deder-pkl](deder-pkl) |
+| [Squery](https://sake92.github.io/deder-plugins/plugins/squery.html) | Generates Scala row models and DAOs from a JDBC database. | [deder-squery](deder-squery) |
+| [Microbench](https://sake92.github.io/deder-plugins/plugins/microbench.html) | Runs benchmarks on the JVM, Scala Native and Scala.js. | [deder-microbench](deder-microbench) |
 
+## License
+
+[Apache License 2.0](LICENSE)
