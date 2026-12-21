@@ -57,3 +57,5 @@ Each plugin also has an `examples/` folder in this GitHub repository.
 | Scans runtime dependencies for known vulnerabilities. | |
 | **[MiMa](plugins/mima.html)** | [early-access](config/deder-mima/early-access/MimaPlugin.pkl) |
 | Checks binary compatibility against previous releases. | |
+| **[Pkl](plugins/pkl.html)** | [early-access](config/deder-pkl/early-access/PklPlugin.pkl) |
+| Generates Java classes from Pkl modules. | |

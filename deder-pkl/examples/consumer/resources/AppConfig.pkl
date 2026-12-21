@@ -1,0 +1,7 @@
+module consumer.AppConfig
+
+import "Server.pkl"
+
+appName: String = "pkl-consumer"
+server: Server = new {}
+features: Listing<String> = new { "codegen" }
