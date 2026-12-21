@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Pkl plugin tasks and schema">
+  <title>Pkl | Deder Plugins</title>
+  <link rel="canonical" href="https://sake92.github.io/deder-plugins/plugins/pkl.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pkl">
+  <meta property="og:description" content="Pkl plugin tasks and schema">
+  <meta property="og:url" content="https://sake92.github.io/deder-plugins/plugins/pkl.html">
+  <meta property="og:site_name" content="Deder Plugins">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Pkl">
+  <meta name="twitter:description" content="Pkl plugin tasks and schema">
+  <link rel="shortcut icon" href="https://sake92.github.io/deder-plugins/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/deder-plugins/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/deder-plugins/">Deder Plugins</a>
+    <div></div>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="pkl">Pkl<a href="#pkl" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>Generates Java classes from <a href="https://pkl-lang.org">Pkl</a> modules with <a href="https://pkl-lang.org/main/current/java-binding/codegen.html"><code>pkl-codegen-java</code></a>, at build time. The generated classes and their Pkl class mappings are added to the module's sources and resources, so there is nothing to regenerate by hand or commit.</p>
+     <p>The plugin is off by default. Enable it and list the Pkl modules to generate classes for:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-pkl/early-access/PklPlugin.pkl"</span> <span class="hljs-keyword">as</span> PklP</span>
+
+<span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> PklP.<span class="hljs-property">PklPlugin</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">defaults</span> {
+        <span class="hljs-property">enabled</span> = <span class="hljs-literal">true</span>
+        <span class="hljs-property">javaCodegen</span> {
+          <span class="hljs-property">sourceModules</span> { <span class="hljs-string">"resources/*.pkl"</span> }
+        }
+      }
+    }
+  }
+}
+</code></pre>
+     <p><code>sourceModules</code> are glob patterns relative to the module root. Like <code>pkl-codegen-java</code> itself, the plugin generates classes only for these modules, not for the modules they import, so include imported local modules too.</p>
+     <p>Evaluate a config into the generated classes with the Pkl Java mapper. The generated code needs <code>org.pkl-lang:pkl-config-java</code> and, with the default <code>nonNullAnnotation</code>, <code>org.jspecify:jspecify</code> on the module's classpath:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> evaluator = <span class="hljs-type">ConfigEvaluator</span>.preconfigured()
+<span class="hljs-keyword">val</span> config = evaluator.evaluate(<span class="hljs-type">ModuleSource</span>.modulePath(<span class="hljs-string">"/AppConfig.pkl"</span>)).as(classOf[<span class="hljs-type">AppConfig</span>])
+</code></pre>
+     <p>Per-module options shadow the defaults one by one:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">modules</span> {
+  [<span class="hljs-string">"my-module"</span>] {
+    <span class="hljs-property">javaCodegen</span> {
+      <span class="hljs-property">generateGetters</span> = <span class="hljs-literal">true</span>
+      <span class="hljs-property">sourceModules</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Listing</span> { <span class="hljs-string">"conf/*.pkl"</span> }
+    }
+  }
+}
+</code></pre>
+     <p>Here are the defaults if you need to tweak them:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> PklP.<span class="hljs-property">PklPlugin</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">defaults</span> {
+        <span class="hljs-property">enabled</span> = <span class="hljs-literal">false</span>
+        <span class="hljs-property">pklVersion</span> = <span class="hljs-literal">null</span> <span class="hljs-comment">// the Deder server's Pkl version</span>
+        <span class="hljs-property">javaCodegen</span> {
+          <span class="hljs-property">sourceModules</span> {}
+          <span class="hljs-property">nonNullAnnotation</span> = <span class="hljs-string">"org.jspecify.annotations.NonNull"</span>
+          <span class="hljs-property">paramsAnnotation</span> = <span class="hljs-literal">null</span> <span class="hljs-comment">// Pkl's default, org.pkl.config.java.mapper.Named</span>
+          <span class="hljs-property">generateGetters</span> = <span class="hljs-literal">false</span>
+          <span class="hljs-property">generateJavadoc</span> = <span class="hljs-literal">false</span>
+          <span class="hljs-property">implementSerializable</span> = <span class="hljs-literal">false</span>
+          <span class="hljs-property">addGeneratedAnnotation</span> = <span class="hljs-literal">false</span>
+          <span class="hljs-property">renames</span> {} <span class="hljs-comment">// e.g. ["org.example."] = "com.example.config."</span>
+          <span class="hljs-property">jvmArgs</span> {}
+        }
+      }
+    }
+  }
+}
+</code></pre>
+     <h2 id="how-it-works">How it works<a href="#how-it-works" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li><code>pkl-codegen-java</code> runs in its own JVM, at <code>pklVersion</code>, fetched from the project's repositories. It defaults to the Pkl version of the Deder server, which is the <code>pkl-config-java</code> version plugins compile against.</li>
+      <li>Output is deterministic: the timestamp comment in the generated <code>.properties</code> files is removed, and files are rewritten only when their content changes, so unchanged classes are not recompiled.</li>
+      <li>The task runs again when a source module or a <code>.pkl</code> file next to one changes. Changes to remote imports (<code>https://...</code>) are not tracked.</li>
+     </ul>
+     <h2 id="schema">Schema<a href="#schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li><a href="../config/deder-pkl/early-access/PklPlugin.pkl">early-access</a></li>
+     </ul>
+     <h2 id="tasks">Tasks<a href="#tasks" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li><code>pklSourceFiles</code> (source files): the Pkl modules the generator reads</li>
+      <li><code>pklJavaCodegen</code> (source generator): the generated Java classes</li>
+      <li><code>pklJavaCodegenResources</code> (resource generator): the Pkl class mappings for those classes</li>
+     </ul>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#pkl">Pkl</a>
+         <ul>
+          <li><a href="#how-it-works">How it works</a></li>
+          <li><a href="#schema">Schema</a></li>
+          <li><a href="#tasks">Tasks</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <footer class="pico container">Deder Plugins | Official Deder Build Tool Plugins</footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/deder-plugins/scripts/code-copy.js"></script>
+ </body>
+</html>
