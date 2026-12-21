@@ -64,13 +64,19 @@ local const function pom(artId: String, artName: String, artDesc: String): PomSe
   }
 }
 
+// Shared by every plugin's main module
+local const pluginModuleBase = new ScalaModule {
+  scalaVersion = versions.scala
+  // No annotation processors are used: say so, instead of javac finding them on the classpath and warning
+  javacOptions { "-proc:none" }
+}
+
 local const pluginModules =
   new CreateScalaModules {
     root = "deder-protobuf"
     id = "deder-protobuf"
     layout = "default"
-    template = new ScalaModule {
-      scalaVersion = versions.scala
+    template = (pluginModuleBase) {
       deps {
         "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
       }
@@ -95,8 +101,7 @@ local const buildInfoModules =
     root = "deder-build-info"
     id = "deder-build-info"
     layout = "default"
-    template = new ScalaModule {
-      scalaVersion = versions.scala
+    template = (pluginModuleBase) {
       deps {
         "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
       }
@@ -124,8 +129,7 @@ local const sourcegenModules =
     root = "deder-sourcegen"
     id = "deder-sourcegen"
     layout = "default"
-    template = new ScalaModule {
-      scalaVersion = versions.scala
+    template = (pluginModuleBase) {
       deps {
         "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
         "org.scala-lang::scala3-compiler:\(versions.scala)"
@@ -151,8 +155,7 @@ local const squeryModules =
     root = "deder-squery"
     id = "deder-squery"
     layout = "default"
-    template = new ScalaModule {
-      scalaVersion = versions.scala
+    template = (pluginModuleBase) {
       deps {
         "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
       }
@@ -177,8 +180,7 @@ local const openapi4sModules =
     root = "deder-openapi4s"
     id = "deder-openapi4s"
     layout = "default"
-    template = new ScalaModule {
-      scalaVersion = versions.scala
+    template = (pluginModuleBase) {
       deps {
         "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
       }
@@ -203,8 +205,7 @@ local const springBootModules =
     root = "deder-spring-boot"
     id = "deder-spring-boot"
     layout = "default"
-    template = new ScalaModule {
-      scalaVersion = versions.scala
+    template = (pluginModuleBase) {
       deps {
         "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
         "org.springframework.boot:spring-boot-loader-tools:\(versions.springBootLoaderTools)"
@@ -230,8 +231,7 @@ local const flywayModules =
     root = "deder-flyway"
     id = "deder-flyway"
     layout = "default"
-    template = new ScalaModule {
-      scalaVersion = versions.scala
+    template = (pluginModuleBase) {
       deps {
         "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
         "org.flywaydb:flyway-core:\(versions.flyway)"
@@ -257,8 +257,7 @@ local const jmhModules =
     root = "deder-jmh"
     id = "deder-jmh"
     layout = "default"
-    template = new ScalaModule {
-      scalaVersion = versions.scala
+    template = (pluginModuleBase) {
       deps { "ba.sake::deder-plugin-api:\(versions.dederPluginApi)" }
       pomSettings = pom("deder-jmh", "Deder JMH Plugin", "Deder plugin for running JMH benchmarks")
       publish = true
@@ -274,8 +273,7 @@ local const owaspModules =
     root = "deder-owasp-dependency-check"
     id = "deder-owasp-dependency-check"
     layout = "default"
-    template = new ScalaModule {
-      scalaVersion = versions.scala
+    template = (pluginModuleBase) {
       deps { "ba.sake::deder-plugin-api:\(versions.dederPluginApi)" }
       pomSettings = pom("deder-owasp-dependency-check", "Deder OWASP Dependency Check Plugin", "Deder plugin for scanning dependencies for known vulnerabilities")
       publish = true
@@ -291,8 +289,7 @@ local const microbenchModules =
     root = "deder-microbench"
     id = "deder-microbench"
     layout = "default"
-    template = new ScalaModule {
-      scalaVersion = versions.scala
+    template = (pluginModuleBase) {
       deps { "ba.sake::deder-plugin-api:\(versions.dederPluginApi)" }
       pomSettings = pom("deder-microbench", "Deder Microbench Plugin", "Deder plugin for Scala Microbenchmark Harness benchmarks on the JVM, Scala Native and Scala.js")
       publish = true
@@ -308,8 +305,7 @@ local const mimaModules =
     root = "deder-mima"
     id = "deder-mima"
     layout = "default"
-    template = new ScalaModule {
-      scalaVersion = versions.scala
+    template = (pluginModuleBase) {
       deps {
         "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
         // mima-core is only published for Scala 2.13, which Scala 3 can consume directly
@@ -329,8 +325,7 @@ local const pklModules =
     root = "deder-pkl"
     id = "deder-pkl"
     layout = "default"
-    template = new ScalaModule {
-      scalaVersion = versions.scala
+    template = (pluginModuleBase) {
       deps { "ba.sake::deder-plugin-api:\(versions.dederPluginApi)" }
       pomSettings = pom("deder-pkl", "Deder Pkl Plugin", "Deder plugin for generating Java bindings from Pkl modules")
       publish = true
