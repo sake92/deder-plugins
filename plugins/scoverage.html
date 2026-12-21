@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Measure statement and branch coverage of Scala code">
+  <title>Scoverage | Deder Plugins</title>
+  <link rel="canonical" href="https://sake92.github.io/deder-plugins/plugins/scoverage.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Scoverage">
+  <meta property="og:description" content="Measure statement and branch coverage of Scala code">
+  <meta property="og:url" content="https://sake92.github.io/deder-plugins/plugins/scoverage.html">
+  <meta property="og:site_name" content="Deder Plugins">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Scoverage">
+  <meta name="twitter:description" content="Measure statement and branch coverage of Scala code">
+  <link rel="shortcut icon" href="https://sake92.github.io/deder-plugins/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/deder-plugins/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/deder-plugins/">Deder Plugins</a>
+    <div></div>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="scoverage">Scoverage<a href="#scoverage" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>Measures statement and branch coverage of Scala modules with <a href="https://github.com/scoverage">scoverage</a>, and writes HTML, scoverage XML and Cobertura XML reports.</p>
+     <p>Your normal build is never instrumented. The plugin compiles the Scala sources a second time, with instrumentation, into its own directory. Then it runs your tests with those classes placed before the normal ones on the classpath. <code>compile</code>, <code>test</code>, <code>jar</code> and <code>publish</code> don't change, and you don't need to switch coverage on or off.</p>
+     <p>Needs a Deder server newer than 0.25.0: use the early-access server, e.g. <code>amends "https://sake92.github.io/deder/config/early-access/DederProject.pkl"</code>.</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-scoverage/early-access/ScoveragePlugin.pkl"</span> <span class="hljs-keyword">as</span> Scoverage</span>
+
+<span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> Scoverage.<span class="hljs-property">ScoveragePlugin</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">defaults</span> {
+        <span class="hljs-property">excludedPackages</span> { <span class="hljs-string">"com<span class="hljs-subst">\\</span>.example<span class="hljs-subst">\\</span>.generated<span class="hljs-subst">\\</span>..*"</span> }
+        <span class="hljs-property">minimumStatementCoverage</span> = <span class="hljs-number">80</span>
+      }
+    }
+  }
+}
+</code></pre>
+     <p>Run it on a test module:</p>
+     <pre><code class="language-sh hljs language-bash" data-highlighted="yes">deder <span class="hljs-built_in">exec</span> -t scoverageReport -m core-test
+</code></pre>
+     <p>This compiles the modules <code>core-test</code> depends on with instrumentation, runs its tests against them and writes the reports into <code>.deder/out/core-test/scoverageReport/</code> (<code>html/index.html</code>, <code>xml/scoverage.xml</code>, <code>cobertura/cobertura.xml</code>). It prints the statement and branch coverage. The report covers every Scala module the test module depends on, transitively. Arguments after <code>--</code> select tests like they do for <code>test</code>, e.g. <code>deder exec -t scoverageReport -m core-test -- example.%</code>.</p>
+     <h2 id="tasks">Tasks<a href="#tasks" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <table>
+      <thead>
+       <tr>
+        <th>Task</th>
+        <th>Modules</th>
+        <th>What it does</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>scoverageCompile</code></td>
+        <td>Scala, Scala test</td>
+        <td>Compiles a Scala module's sources with instrumentation into <code>.deder/out/&lt;module&gt;/scoverageCompile/</code>. On a test module it compiles nothing and collects the instrumented modules it depends on. Cached.</td>
+       </tr>
+       <tr>
+        <td><code>scoverageTest</code></td>
+        <td>Scala test</td>
+        <td>Runs the tests with the instrumented classes before the normal ones, like <code>test</code> (forked JVMs, <code>forkEnv</code>, <code>testParallelism</code>, JUnit XML). Fails when a test fails.</td>
+       </tr>
+       <tr>
+        <td><code>scoverageReport</code></td>
+        <td>Scala test</td>
+        <td>Runs <code>scoverageTest</code>, then writes the reports. Fails when coverage is below a configured minimum.</td>
+       </tr>
+      </tbody>
+     </table>
+     <h2 id="how-it-works">How it works<a href="#how-it-works" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li><strong>Scala 3</strong> has coverage built into the compiler (<code>-coverage-out</code>) and its standard library, so nothing extra is downloaded.</li>
+      <li><strong>Scala 2</strong> uses the scoverage compiler plugin and runtime, version <code>scoverageVersion</code>.</li>
+      <li>The instrumented compile uses the module's <code>scalacOptions</code>, compiler plugins and compile classpath, plus its normal classes directory. Generated sources and Java sources are not instrumented: their classes come from the normal compile.</li>
+      <li>It is not incremental: a source change recompiles the whole module with instrumentation.</li>
+     </ul>
+     <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. <code>enabled</code>, <code>scoverageVersion</code> and the excludes apply to the instrumented (main) modules, the minimums to the test module whose report is checked.</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Field</th>
+        <th>Default</th>
+        <th>Purpose</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>enabled</code></td>
+        <td><code>true</code></td>
+        <td>Instrument this module. A disabled module is still compiled normally and its tests still run.</td>
+       </tr>
+       <tr>
+        <td><code>scoverageVersion</code></td>
+        <td><code>"2.5.2"</code></td>
+        <td>Scoverage compiler plugin and runtime version, for Scala 2 only.</td>
+       </tr>
+       <tr>
+        <td><code>excludedPackages</code></td>
+        <td><code>{}</code></td>
+        <td>Regexes of fully qualified class, object and package names not to instrument.</td>
+       </tr>
+       <tr>
+        <td><code>excludedFiles</code></td>
+        <td><code>{}</code></td>
+        <td>Regexes of source file paths not to instrument.</td>
+       </tr>
+       <tr>
+        <td><code>minimumStatementCoverage</code></td>
+        <td><code>0</code></td>
+        <td>Fail <code>scoverageReport</code> below this statement coverage, in percent.</td>
+       </tr>
+       <tr>
+        <td><code>minimumBranchCoverage</code></td>
+        <td><code>0</code></td>
+        <td>Fail <code>scoverageReport</code> below this branch coverage, in percent.</td>
+       </tr>
+      </tbody>
+     </table>
+     <h2 id="limitations">Limitations<a href="#limitations" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li>JVM only: Scala.js and Scala Native modules are not supported.</li>
+      <li>Two test modules that cover the same module share its measurement data, so run their reports one at a time.</li>
+      <li>Coverage is collected through modules that have the task (Scala modules). A Java module between a test module and a Scala module stops the chain.</li>
+     </ul>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#scoverage">Scoverage</a>
+         <ul>
+          <li><a href="#tasks">Tasks</a></li>
+          <li><a href="#how-it-works">How it works</a></li>
+          <li><a href="#configuration">Configuration</a></li>
+          <li><a href="#limitations">Limitations</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <footer class="pico container">Deder Plugins | Official Deder Build Tool Plugins</footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/deder-plugins/scripts/code-copy.js"></script>
+ </body>
+</html>
