@@ -37,9 +37,11 @@ echo "$report"
 
 # A minimum above the measured coverage fails the report
 sed -i.bak 's/minimumStatementCoverage = 50/minimumStatementCoverage = 99/' deder.pkl
-# Restart instead of letting the server reload deder.pkl: Deder's plugin classloader keeps the JDK jar cache on, so
-# after a reload the reporter can no longer read its HTML resources.
-deder shutdown >/dev/null 2>&1 && sleep 1
+# Right after the edit the server reloads deder.pkl and replaces the plugin; a report running meanwhile must still
+# read its resources from the plugin's JAR
+racing="$(deder exec --no-color -t scoverageReport -m core-test 2>&1 || true)"
+[[ "$racing" == *"coverage"* && "$racing" != *"is null"* ]]
+sleep 3
 if failed="$(deder exec --no-color -t scoverageReport -m core-test 2>&1)"; then
   echo "Coverage below the minimum unexpectedly passed" >&2
   exit 1

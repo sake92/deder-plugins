@@ -22,27 +22,9 @@ final case class InstrumentedModule(
     instrumentedDir: os.Path,
     dataDir: os.Path,
     sourceDirs: Seq[os.Path]
-)
+) derives JsonRW
 
 object InstrumentedModule {
-  // Not `derives JsonRW`: Deder 0.25 does not share jsoniter-scala (used by derived codecs) with plugins, so a derived
-  // codec fails to load. A bimap of a standard codec only uses tupson's own classes.
-  given JsonRW[InstrumentedModule] = JsonRW[Map[String, Seq[String]]].bimap { fields =>
-    def one(key: String) = fields(key).head
-    InstrumentedModule(one("moduleId"), one("scalaVersion"), one("scoverageVersion"), os.Path(one("classesDir")),
-      os.Path(one("instrumentedDir")), os.Path(one("dataDir")), fields("sourceDirs").map(os.Path(_)))
-  } { m =>
-    Map(
-      "moduleId" -> Seq(m.moduleId),
-      "scalaVersion" -> Seq(m.scalaVersion),
-      "scoverageVersion" -> Seq(m.scoverageVersion),
-      "classesDir" -> Seq(m.classesDir.toString),
-      "instrumentedDir" -> Seq(m.instrumentedDir.toString),
-      "dataDir" -> Seq(m.dataDir.toString),
-      "sourceDirs" -> m.sourceDirs.map(_.toString)
-    )
-  }
-
   // The coverage file lists every instrumented statement, so it changes whenever the instrumentation does.
   given Hashable[InstrumentedModule] = Hashable.by(m => (m.moduleId, m.dataDir / CoverageReport.CoverageFileName))
 }
