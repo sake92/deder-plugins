@@ -29,6 +29,9 @@ class ModuleDefaults {
   input: String? = null
   targetDir: String? = null
   version: String = "0.10.0"
+  /// Arguments appended as is to the OpenAPI4s CLI command, e.g. `new { "--enumFallback" }`,
+  /// for CLI options this plugin has no dedicated field for.
+  extraArgs: Listing<String> = new {}
 }
 
 class ModuleOverride {
@@ -42,6 +45,8 @@ class ModuleOverride {
   input: String? = null
   targetDir: String? = null
   version: String? = null
+  /// Replaces (does not extend) `defaults.extraArgs` when set.
+  extraArgs: Listing<String>? = null
 }
 
 config: Openapi4sPluginConfig = new {}
