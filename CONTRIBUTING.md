@@ -9,17 +9,11 @@ Prerequisites:
 
 - `deder` of course
 - JDK 21+
-- `pkl-codegen-java`
 
 
 
-Pkl bindings should be regenerated after editing a plugin's Pkl config (e.g. `deder-protobuf/resources/ProtobufPlugin.pkl`):
-
-```bash
-Run `./scripts/gen-plugin-bindings.sh deder-build-info` to generate java bindings
-```
-
-Bindings are committed in this repository.
+Java bindings for a plugin's Pkl config (e.g. `deder-protobuf/resources/ProtobufPlugin.pkl`) are generated at build time
+by the deder-pkl plugin, configured in the root `deder.pkl`. They are not committed: edit the `.pkl` file and build.
 
 Run tests from the repo root:
 

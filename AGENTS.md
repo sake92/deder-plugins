@@ -2,7 +2,7 @@
 
 ## Build System
 
-This project uses [Deder](https://sake92.github.io/deder/) as its build tool, configured via Pkl files (`deder.pkl`). JDK 21+ and `pkl-codegen-java` are required.
+This project uses [Deder](https://sake92.github.io/deder/) as its build tool, configured via Pkl files (`deder.pkl`). JDK 21+ is required.
 
 ### Common commands (run from repo root)
 
@@ -30,15 +30,10 @@ munit supports filtering by name. Pass extra args to the test task:
 deder exec -t test -m deder-protobuf-test -- -F "test name substring"
 ```
 
-### Regenerating Pkl bindings
+### Pkl bindings
 
-After editing any `resources/*Plugin.pkl` file, regenerate and commit the Java bindings:
-
-```bash
-./scripts/gen-plugin-bindings.sh
-```
-
-This runs `pkl-codegen-java` for each plugin and copies output into each module's `src/` and `resources/` directories. **Do not manually edit the generated `.java` files** (they contain the marker `DO NOT EDIT: your changes will be overwritten.`).
+Each plugin's Java bindings (the classes for its `resources/*Plugin.pkl` schema, plus their Pkl class mappings) are generated at build time by the deder-pkl plugin, configured in the root `deder.pkl`. Nothing to regenerate or commit: edit the `.pkl` file and build.
+The root build runs a *published* deder-pkl, pinned by `version` in the root `deder.pkl`; bump it only to a version that is already published.
 
 ## Architecture
 
@@ -54,10 +49,8 @@ The repo contains three Deder plugins, each in its own subdirectory:
 Each plugin follows the same structure:
 - `resources/*Plugin.pkl` — the Pkl schema users reference in their `deder.pkl`
 - `src/ba/sake/deder/<plugin>/` — Scala 3 implementation; the entry point is `*PluginImpl extends ba.sake.deder.plugin.DederPlugin`, registered in `resources/META-INF/services/ba.sake.deder.plugin.DederPlugin`
-- `src/ba/sake/deder/*.java` — **generated** Java bindings from `pkl-codegen-java`; do not edit
 - `test/` — munit `FunSuite` tests
 - `examples/consumer/` — minimal project consuming the published plugin
-- `scripts/gen-plugin-bindings.sh` — per-plugin binding generation script (called by root `scripts/gen-plugin-bindings.sh`)
 
 The web and TUI dashboards and the Tooling Protocol client now live in the [Deder repo](https://github.com/sake92/deder).
 
