@@ -1,0 +1,30 @@
+amends "https://sake92.github.io/deder/config/v0.25.0/DederProject.pkl"
+
+import "../../resources/PklPlugin.pkl" as PklP
+
+plugins {
+  new PklP.PklPlugin {
+    config {
+      defaults {
+        enabled = true
+        javaCodegen {
+          sourceModules { "resources/*.pkl" }
+        }
+      }
+    }
+  }
+}
+
+modules {
+  new ScalaModule {
+    id = "example"
+    root = "."
+    scalaVersion = "3.9.0"
+    mainClass = "consumer.main"
+    deps {
+      // the generated classes use the Pkl Java mapper and jspecify annotations
+      "org.pkl-lang:pkl-config-java:0.32.2"
+      "org.jspecify:jspecify:1.0.0"
+    }
+  }
+}

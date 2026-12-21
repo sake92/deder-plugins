@@ -1,0 +1,5 @@
+/// Imported by AppConfig.pkl. Imported modules get Java classes only if they are source modules too.
+module consumer.Server
+
+host: String = "localhost"
+port: UInt16 = 8080

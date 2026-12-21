@@ -7,6 +7,8 @@ local const versions = new {
   springBootLoaderTools = "3.5.16"
   flyway = "11.20.3"
   mima = "1.2.1"
+  // Must match the Pkl version of dederPluginApi: deder-pkl tests run this code generator
+  pkl = "0.32.2"
 }
 // Snapshot dependencies (e.g. of deder-plugin-api) are published to Sonatype Central Snapshots
 repositories {
@@ -303,6 +305,27 @@ local const mimaModules =
     }
   }.get
 
+local const pklModules =
+  new CreateScalaModules {
+    root = "deder-pkl"
+    id = "deder-pkl"
+    layout = "default"
+    template = new ScalaModule {
+      scalaVersion = versions.scala
+      deps { "ba.sake::deder-plugin-api:\(versions.dederPluginApi)" }
+      pomSettings = pom("deder-pkl", "Deder Pkl Plugin", "Deder plugin for generating Java bindings from Pkl modules")
+      publish = true
+      publishTo = publishRepo
+    }
+    testTemplate = (template.asTest()) {
+      deps {
+        "org.scalameta::munit:\(versions.munit)"
+        // runs the real code generator in CodegenRunnerSuite
+        "org.pkl-lang:pkl-codegen-java:\(versions.pkl)"
+      }
+    }
+  }.get
+
 modules {
   ...owaspModules.all
   ...pluginModules.all
@@ -315,4 +338,5 @@ modules {
   ...jmhModules.all
   ...microbenchModules.all
   ...mimaModules.all
+  ...pklModules.all
 }
