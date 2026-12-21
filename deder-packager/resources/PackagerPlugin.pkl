@@ -27,6 +27,23 @@ class ModuleDefaults {
   /// Extra files and directories to add: source path, relative to the module root, to the path in the package,
   /// e.g. `["conf/app.conf"] = "conf/app.conf"`.
   mappings: Mapping<String, String> = new {}
+
+  /// Image the application image is built on. It needs a JRE and `/bin/sh` (the entrypoint is the launcher).
+  dockerBaseImage: String(!isEmpty) = "eclipse-temurin:21-jre"
+  /// Image repository, e.g. "ghcr.io/me/myapp". Unset means the package name.
+  dockerRepository: String(!isEmpty)? = null
+  /// Image tags. Empty means the version (if there is one) and "latest".
+  dockerTags: Listing<String(!isEmpty)> = new {}
+  /// Platform of the image, `<os>/<architecture>`, e.g. "linux/arm64".
+  dockerPlatform: String(matches(Regex("[a-z0-9]+/[a-z0-9]+"))) = "linux/amd64"
+  /// TCP ports the image exposes.
+  dockerPorts: Listing<UInt16> = new {}
+  /// Environment variables of the image.
+  dockerEnv: Mapping<String, String> = new {}
+  /// Labels of the image.
+  dockerLabels: Mapping<String, String> = new {}
+  /// User the application runs as, e.g. "1000:1000". Unset means the base image's user.
+  dockerUser: String(!isEmpty)? = null
 }
 
 class ModuleOverride {
@@ -35,6 +52,14 @@ class ModuleOverride {
   mainClass: String(!isEmpty)? = null
   jvmOptions: Listing<String>? = null
   mappings: Mapping<String, String>? = null
+  dockerBaseImage: String(!isEmpty)? = null
+  dockerRepository: String(!isEmpty)? = null
+  dockerTags: Listing<String(!isEmpty)>? = null
+  dockerPlatform: String(matches(Regex("[a-z0-9]+/[a-z0-9]+")))? = null
+  dockerPorts: Listing<UInt16>? = null
+  dockerEnv: Mapping<String, String>? = null
+  dockerLabels: Mapping<String, String>? = null
+  dockerUser: String(!isEmpty)? = null
 }
 
 config: PackagerPluginConfig = new {}

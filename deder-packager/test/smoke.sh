@@ -47,4 +47,24 @@ for archive in zip tgz; do
   [[ "$out" == "Ahoy, world! (from app.conf)" ]]
   rm -rf "$dir"
 done
+
+# Container images, built without the Docker daemon; run them if Docker is available
+deder exec --no-color -t dockerImageTar -m app
+[[ -f .deder/out/app/dockerImageTar/image.tar ]]
+if docker info >/dev/null 2>&1; then
+  docker load -i .deder/out/app/dockerImageTar/image.tar
+  out="$(docker run --rm greeter:1.0.0 Deder)"
+  echo "docker (tar): $out"
+  [[ "$out" == "Hello, Deder! (from app.conf)" ]]
+  # the launcher's arguments work in the container too
+  out="$(docker run --rm greeter:latest -Dgreeting=Hey)"
+  [[ "$out" == "Hey, world! (from app.conf)" ]]
+  docker rmi greeter:1.0.0 greeter:latest >/dev/null
+
+  deder exec --no-color -t dockerImageBuild -m app
+  out="$(docker run --rm greeter:1.0.0 Deder)"
+  echo "docker (daemon): $out"
+  [[ "$out" == "Hello, Deder! (from app.conf)" ]]
+  docker rmi greeter:1.0.0 greeter:latest >/dev/null
+fi
 echo "Packager smoke checks passed"

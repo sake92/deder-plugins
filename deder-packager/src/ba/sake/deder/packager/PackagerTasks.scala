@@ -12,8 +12,52 @@ object PackagerTasks {
   def all(config: Packager.PackagerPluginConfig, core: CoreTasks): Seq[PluginTask[?]] = {
     val moduleJars = moduleJarsTask(core)
     val stage = stageTask(config, moduleJars, core)
-    Seq(moduleJars, stage, zipTask(stage), tgzTask(stage))
+    def docker(name: String, description: String, target: TaskContext[?] => DockerImage.Target) =
+      dockerTask(name, description, config, stage, moduleJars, core)(target)
+    Seq(
+      moduleJars,
+      stage,
+      zipTask(stage),
+      tgzTask(stage),
+      docker("dockerImageTar", "Build a container image into a tar file, for `docker load -i`", ctx =>
+        DockerImage.Target.Tar(ctx.out / "image.tar")),
+      docker("dockerImageBuild", "Build a container image into the local Docker daemon", _ => DockerImage.Target.Daemon),
+      docker("dockerImagePush", "Build a container image and push it to its registry", _ => DockerImage.Target.Registry)
+    )
   }
+
+  /** Builds a container image of the staged package. */
+  def dockerTask(
+      name: String,
+      description: String,
+      config: Packager.PackagerPluginConfig,
+      stage: PluginTask[os.Path],
+      moduleJars: PluginTask[Seq[os.Path]],
+      core: CoreTasks
+  )(target: TaskContext[?] => DockerImage.Target): PluginTask[Seq[String]] =
+    TaskBuilder[Seq[String]](name)
+      .withDescription(description)
+      .withCategory(Category)
+      .withSupportedModuleTypes(ModuleTypes)
+      .dependsOn(stage)
+      .dependsOn(moduleJars)
+      .dependsOn(core.publishCoordinates)
+      .build { ctx =>
+        val (stagedDir, jars, coordinates) = ctx.depResults
+        val moduleConfig = PackagerConfigNormalizer.normalize(ctx.module.id, config)
+        os.makeDir.all(ctx.out)
+        val images = DockerImage.build(
+          stagedDir = stagedDir,
+          moduleJarNames = jars.map(_.last).toSet,
+          packageName = moduleConfig.name.getOrElse(ctx.module.id),
+          config = moduleConfig.docker,
+          version = moduleConfig.version.orElse(coordinates.map(_.version)),
+          target = target(ctx),
+          log = ctx.log.info
+        )
+        ctx.log.info(s"Built image ${images.mkString(", ")}")
+        images
+      }
 
   /** The JARs of the module and of the modules it depends on, the module's own first. */
   def moduleJarsTask(core: CoreTasks): PluginTask[Seq[os.Path]] =

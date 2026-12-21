@@ -8,7 +8,7 @@ layout: page.html
 
 # Packager
 
-Packages a Java or Scala application as a directory, zip or tar.gz with launcher scripts, like the universal format of [sbt-native-packager](https://www.scala-sbt.org/sbt-native-packager/formats/universal.html):
+Packages a Java or Scala application as a directory, zip, tar.gz or container image, with launcher scripts, like the universal format of [sbt-native-packager](https://www.scala-sbt.org/sbt-native-packager/formats/universal.html):
 
 ```
 greeter-1.0.0/
@@ -92,5 +92,36 @@ Set fields in `defaults` or override them in `modules["module-id"]`. In an overr
 | `universalStage` | Lays out the package directory. |
 | `universalZip` | Packages the staged directory as a zip. |
 | `universalTgz` | Packages the staged directory as a tar.gz. |
+| `dockerImageTar` | Builds a container image into `.deder/out/<module>/dockerImageTar/image.tar`, for `docker load -i`. |
+| `dockerImageBuild` | Builds a container image into the local Docker daemon. |
+| `dockerImagePush` | Builds a container image and pushes it to its registry. |
 
 All of them exist for Java and Scala (JVM) modules.
+
+## Container images
+
+The `docker*` tasks build an image with [Jib](https://github.com/GoogleContainerTools/jib): no Dockerfile, and no Docker daemon, except for `dockerImageBuild`, which loads the image into one.
+
+```sh
+deder exec -t dockerImageTar -m app && docker load -i .deder/out/app/dockerImageTar/image.tar
+deder exec -t dockerImageBuild -m app
+deder exec -t dockerImagePush -m app
+docker run --rm greeter:1.0.0
+```
+
+The image is the base image plus the staged package in `/opt/<name>`, which is also the working directory. The entrypoint is the launcher, `/opt/<name>/bin/<name>`, so `docker run` arguments go to it: `-D`, `-J` and `-jvm-debug` work, and `conf/application.ini` is read. The base image therefore needs a JRE and `/bin/sh` (the default, `eclipse-temurin:21-jre`, has both; distroless images do not).
+
+The package is split into three layers, so a rebuild only replaces what changed: the dependency JARs, the JARs of the module and the modules it depends on, then the launchers and extra files.
+
+The image is tagged `<repository>:<tag>` for every tag. Pushing (and pulling a private base image) uses the credentials of `docker login`, from the Docker config and its credential helpers.
+
+| Field | Default | Purpose |
+|-------|---------|---------|
+| `dockerBaseImage` | `"eclipse-temurin:21-jre"` | Image to build on. Needs a JRE and `/bin/sh`. |
+| `dockerRepository` | the package name | Image repository, e.g. `"ghcr.io/me/greeter"`. |
+| `dockerTags` | the version, if any, and `"latest"` | Image tags. |
+| `dockerPlatform` | `"linux/amd64"` | `<os>/<architecture>` of the image, e.g. `"linux/arm64"`. |
+| `dockerPorts` | `{}` | TCP ports the image exposes. |
+| `dockerEnv` | `{}` | Environment variables. |
+| `dockerLabels` | `{}` | Labels. |
+| `dockerUser` | the base image's | User to run as, e.g. `"1000:1000"`. |

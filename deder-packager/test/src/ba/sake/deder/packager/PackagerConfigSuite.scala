@@ -8,10 +8,13 @@ class PackagerConfigSuite extends munit.FunSuite {
   private def config(text: String): Packager.PackagerPluginConfig =
     PluginConfigEvaluator.evaluate("PackagerPlugin.pkl", text, classOf[Packager]).config
 
+  private val defaultDocker =
+    ResolvedDockerConfig("eclipse-temurin:21-jre", None, Seq.empty, "linux/amd64", Seq.empty, Map.empty, Map.empty, None)
+
   test("unset fields fall back to the module's own values") {
     assertEquals(
       PackagerConfigNormalizer.normalize("app", config("")),
-      ResolvedPackagerConfig(None, None, None, Seq.empty, Seq.empty)
+      ResolvedPackagerConfig(None, None, None, Seq.empty, Seq.empty, defaultDocker)
     )
   }
 
@@ -24,8 +27,42 @@ class PackagerConfigSuite extends munit.FunSuite {
     )
     assertEquals(
       PackagerConfigNormalizer.normalize("app", cfg),
-      ResolvedPackagerConfig(Some("myapp"), Some("1.2.3"), Some("a.Main"), Seq("-Xss2m"), Seq("conf/a.conf" -> "conf/a.conf"))
+      ResolvedPackagerConfig(
+        Some("myapp"),
+        Some("1.2.3"),
+        Some("a.Main"),
+        Seq("-Xss2m"),
+        Seq("conf/a.conf" -> "conf/a.conf"),
+        defaultDocker
+      )
     )
     assertEquals(PackagerConfigNormalizer.normalize("other", cfg).jvmOptions, Seq("-Xmx1g"))
+  }
+
+  test("docker settings, with module overrides") {
+    val cfg = config(
+      """config {
+        |  defaults { dockerBaseImage = "eclipse-temurin:25-jre"; dockerPorts { 8080 }; dockerEnv { ["A"] = "1" } }
+        |  modules {
+        |    ["app"] {
+        |      dockerRepository = "ghcr.io/me/app"
+        |      dockerTags = new Listing { "edge" }
+        |      dockerPlatform = "linux/arm64"
+        |      dockerLabels = new Mapping { ["team"] = "x" }
+        |      dockerUser = "1000"
+        |    }
+        |  }
+        |}""".stripMargin
+    )
+    assertEquals(
+      PackagerConfigNormalizer.normalize("app", cfg).docker,
+      ResolvedDockerConfig("eclipse-temurin:25-jre", Some("ghcr.io/me/app"), Seq("edge"), "linux/arm64", Seq(8080),
+        Map("A" -> "1"), Map("team" -> "x"), Some("1000"))
+    )
+  }
+
+  test("docker platform and ports are validated") {
+    intercept[Exception](config("""config { defaults { dockerPlatform = "amd64" } }"""))
+    intercept[Exception](config("""config { defaults { dockerPorts { 70000 } } }"""))
   }
 }

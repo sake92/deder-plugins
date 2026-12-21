@@ -19,6 +19,7 @@ plugins {
             ["conf/app.conf"] = "conf/app.conf"
             ["conf/application.ini"] = "conf/application.ini"
           }
+          dockerEnv = new Mapping { ["APP_CONF"] = "conf/app.conf" }
         }
       }
     }
