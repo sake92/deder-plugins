@@ -15,7 +15,10 @@ plugins {
           name = "greeter"
           version = "1.0.0"
           jvmOptions = new Listing { "-Dgreeting=Hello" }
-          mappings = new Mapping { ["conf/app.conf"] = "conf/app.conf" }
+          mappings = new Mapping {
+            ["conf/app.conf"] = "conf/app.conf"
+            ["conf/application.ini"] = "conf/application.ini"
+          }
         }
       }
     }

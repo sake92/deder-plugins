@@ -26,6 +26,7 @@ for archive in zip tgz; do
   if [[ $archive == zip ]]; then unzip -q "$zip" -d "$dir"; else tar -xzf "$tgz" -C "$dir"; fi
   app="$dir/greeter-1.0.0"
   [[ -x $app/bin/greeter && -f $app/bin/greeter.bat ]]
+  if command -v shellcheck >/dev/null; then shellcheck -s sh "$app/bin/greeter"; fi
   [[ -f $app/lib/app.jar && -f $app/lib/core.jar ]]
   ls "$app/lib" | grep -q '^os-lib_3-.*\.jar$'
   # a symlink to the launcher works too, e.g. one in a directory on PATH
@@ -35,6 +36,15 @@ for archive in zip tgz; do
   [[ "$out" == "Hello, Deder! (from app.conf)" ]]
   out="$(cd "$app" && APP_CONF=conf/app.conf JAVA_OPTS="-Dgreeting=Howdy" bin/greeter)"
   [[ "$out" == "Howdy, world! (from app.conf)" ]]
+  # launcher arguments: -D, -J, -jvm-debug, and -- before application arguments that look like them
+  out="$(cd "$app" && APP_CONF=conf/app.conf bin/greeter -Dgreeting=Hey -J-Xmx256m -- -Dnot-a-property)"
+  [[ "$out" == "Hey, -Dnot-a-property! (from app.conf)" ]]
+  out="$(cd "$app" && APP_CONF=conf/app.conf bin/greeter -jvm-debug 0 2>&1)"
+  [[ "$out" == *"Listening for transport dt_socket"* && "$out" == *"Hello, world!"* ]]
+  # application.ini lines count as the first arguments
+  echo "-Dgreeting=Ahoy" >> "$app/conf/application.ini"
+  out="$(cd "$app" && APP_CONF=conf/app.conf bin/greeter)"
+  [[ "$out" == "Ahoy, world! (from app.conf)" ]]
   rm -rf "$dir"
 done
 echo "Packager smoke checks passed"

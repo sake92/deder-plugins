@@ -52,7 +52,25 @@ The archives contain one top-level directory, `<name>-<version>`, and keep the l
 
 - `bin/<name>` is a POSIX `sh` script. It finds the package directory (following symlinks, so you can link it from a directory on `PATH`), uses `$JAVA_HOME/bin/java` if `JAVA_HOME` is set and `java` otherwise, and runs the main class with the JARs of `lib/` in classpath order.
 - `bin/<name>.bat` does the same on Windows, with a `lib\*` classpath wildcard to stay under cmd.exe's command length limit.
-- Both pass the configured `jvmOptions`, then the options in the `JAVA_OPTS` environment variable.
+
+Both launchers handle these arguments, like sbt-native-packager's, and pass everything else to the application:
+
+| Argument | Meaning |
+|----------|---------|
+| `-J<option>` | JVM option, e.g. `-J-Xmx2g` |
+| `-D<name>=<value>` | System property. On Windows, quote it: `"-Dname=value"` (cmd.exe splits at `=`). |
+| `-jvm-debug <port>` | Lets a debugger attach on the port |
+| `--` | Everything after it goes to the application, even arguments that look like the ones above |
+
+`conf/application.ini`, if the package has one (add it with `mappings`), holds default arguments, one per line, read as if they came first on the command line. Lines starting with `#` are comments:
+
+```
+# conf/application.ini
+-J-Xmx1g
+-Dconfig.file=conf/app.conf
+```
+
+JVM options come in this order, so later ones win: the configured `jvmOptions`, the `JAVA_OPTS` environment variable, `conf/application.ini`, the command line.
 
 ## Configuration
 

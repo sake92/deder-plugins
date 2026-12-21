@@ -1,23 +1,86 @@
 package ba.sake.deder.packager
 
+import scala.util.Properties
+
 class LaunchersSuite extends munit.FunSuite {
 
-  test("the Unix launcher lists the JARs in order and passes options before JAVA_OPTS") {
-    val script = Launchers.unix("a.Main", Seq("app.jar", "lib-1.0.jar"), Seq("-Xmx1g", "-Dname=my app"))
-    assert(script.startsWith("#!/bin/sh\n"), script)
-    assert(
-      script.contains(
-        """exec "$JAVA" -Xmx1g '-Dname=my app' $JAVA_OPTS -cp "$APP_HOME/lib/app.jar:$APP_HOME/lib/lib-1.0.jar" a.Main "$@""""
-      ),
-      script
+  /** Runs the Unix launcher with a fake `java` that prints its arguments, one per line. */
+  private def runUnix(
+      args: Seq[String],
+      jvmOptions: Seq[String] = Seq.empty,
+      ini: Option[String] = None,
+      javaOpts: String = ""
+  ): Seq[String] = {
+    val dir = os.temp.dir(prefix = "app home ") // a space, to check quoting
+    try {
+      os.write(dir / "jdk" / "bin" / "java", "#!/bin/sh\nfor a in \"$@\"; do echo \"$a\"; done\n", createFolders = true,
+        perms = "rwxr-xr-x")
+      os.write(dir / "bin" / "app", Launchers.unix("a.Main", Seq("app.jar", "dep.jar"), jvmOptions), createFolders = true,
+        perms = "rwxr-xr-x")
+      ini.foreach(text => os.write(dir / "conf" / "application.ini", text, createFolders = true))
+      val home = os.Path((dir / "bin").toNIO.toRealPath()) / os.up
+      val result = os.proc("sh", dir / "bin" / "app", args).call(env = Map("JAVA_HOME" -> (dir / "jdk").toString,
+        "JAVA_OPTS" -> javaOpts))
+      result.out.lines().map(_.replace(home.toString, "$HOME"))
+    } finally os.remove.all(dir)
+  }
+
+  private val classpathAndMain = Seq("-cp", "$HOME/lib/app.jar:$HOME/lib/dep.jar", "a.Main")
+
+  test("the Unix launcher runs the main class with the JARs in order, passing arguments unchanged") {
+    assume(!Properties.isWin)
+    assertEquals(runUnix(Seq("a b", "it's", "")), classpathAndMain ++ Seq("a b", "it's", ""))
+  }
+
+  test("JVM options come from the config, JAVA_OPTS, -J and -D arguments, in that order") {
+    assume(!Properties.isWin)
+    assertEquals(
+      runUnix(Seq("-J-Xmx2g", "x", "-Dname=my app"), jvmOptions = Seq("-Dname=configured"), javaOpts = "-Xss2m -Da=1"),
+      Seq("-Dname=configured", "-Xss2m", "-Da=1", "-Xmx2g", "-Dname=my app") ++ classpathAndMain :+ "x"
     )
   }
 
-  test("the Windows launcher uses a lib wildcard and CRLF line endings") {
+  test("configured JVM options and the main class are passed as they are, whatever characters they hold") {
+    assume(!Properties.isWin)
+    assertEquals(
+      runUnix(Seq.empty, jvmOptions = Seq("-Dq=it's", "-Dd=\"x\" $HOME `id`", "-Dspace=a  b")),
+      Seq("-Dq=it's", "-Dd=\"x\" $HOME `id`", "-Dspace=a  b") ++ classpathAndMain
+    )
+  }
+
+  test("-jvm-debug opens a debugger port, arguments after -- go to the application as they are") {
+    assume(!Properties.isWin)
+    assertEquals(
+      runUnix(Seq("-jvm-debug", "5005", "--", "-Dx", "-J-y")),
+      Seq("-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=5005") ++ classpathAndMain ++ Seq("-Dx", "-J-y")
+    )
+  }
+
+  test("application.ini lines come before the command-line arguments, comments and blank lines are skipped") {
+    assume(!Properties.isWin)
+    val ini = "# defaults\n-J-Xmx1g\n\n  -Dmode=prod  \nfirst arg\n"
+    assertEquals(
+      runUnix(Seq("-Dmode=dev", "second"), ini = Some(ini)),
+      Seq("-Xmx1g", "-Dmode=prod", "-Dmode=dev") ++ classpathAndMain ++ Seq("first arg", "second")
+    )
+    assertEquals(runUnix(Seq("x"), ini = Some("# only a comment\n")), classpathAndMain :+ "x")
+  }
+
+  test("the Windows launcher handles the same arguments and uses a lib wildcard and CRLF line endings") {
     val script = Launchers.windows("a.Main", Seq("-Dname=my app"))
-    assert(script.contains("""-cp "%APP_HOME%\lib\*" a.Main %*"""), script)
-    assert(script.contains(""""%JAVA%" "-Dname=my app" %JAVA_OPTS%"""), script)
+    assert(script.contains(""""%JAVA%" "-Dname=my app" %JAVA_OPTS% %JVM_OPTS% -cp "%APP_HOME%\lib\*" a.Main %APP_ARGS%"""), script)
+    assert(script.contains("application.ini"), script)
+    assert(script.contains("address=%~2"), script)
     assert(script.split("\n").forall(_.endsWith("\r")), script)
+  }
+
+  test("the Unix launcher passes shellcheck") {
+    val shellcheck = sys.env.getOrElse("PATH", "").split(java.io.File.pathSeparator).map(os.Path(_) / "shellcheck")
+      .find(os.isFile(_))
+    assume(shellcheck.isDefined, "shellcheck is not installed")
+    val script = os.temp(Launchers.unix("a.Main", Seq("app.jar"), Seq("-Dname=my app", "it's")), suffix = ".sh")
+    val result = os.proc(shellcheck.get, "-s", "sh", script).call(check = false, mergeErrIntoOut = true)
+    assertEquals(result.exitCode, 0, result.out.text())
   }
 
   test("shell and batch quoting") {
