@@ -57,6 +57,8 @@ Each plugin also has an `examples/` folder in this GitHub repository.
 | Generates Java classes from Pkl modules. | |
 | **[Squery](plugins/squery.html)** | [early-access](config/deder-squery/early-access/SqueryPlugin.pkl) |
 | Generates Scala row models and DAOs from a JDBC database. | |
+| **[JaCoCo](plugins/jacoco.html)** | [early-access](config/deder-jacoco/early-access/JacocoPlugin.pkl) |
+| Measures line, branch and instruction coverage of Java and Scala code. | |
 | **[Scoverage](plugins/scoverage.html)** | [early-access](config/deder-scoverage/early-access/ScoveragePlugin.pkl) |
 | Measures statement and branch coverage of Scala code. | |
 | **[Microbench](plugins/microbench.html)** | [early-access](config/deder-microbench/early-access/MicrobenchPlugin.pkl) |
