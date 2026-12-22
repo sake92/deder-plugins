@@ -11,14 +11,17 @@ object PackagerTasks {
 
   def all(config: Packager.PackagerPluginConfig, core: CoreTasks): Seq[PluginTask[?]] = {
     val moduleJars = moduleJarsTask(core)
-    val stage = stageTask(config, moduleJars, core)
+    val jlink = jlinkTask(config, moduleJars, core)
+    val stage = stageTask(config, moduleJars, jlink, core)
     def docker(name: String, description: String, target: TaskContext[?] => DockerImage.Target) =
       dockerTask(name, description, config, stage, moduleJars, core)(target)
     Seq(
       moduleJars,
+      jlink,
       stage,
       zipTask(stage),
       tgzTask(stage),
+      debianTask(config, stage, core),
       docker("dockerImageTar", "Build a container image into a tar file, for `docker load -i`", ctx =>
         DockerImage.Target.Tar(ctx.out / "image.tar")),
       docker("dockerImageBuild", "Build a container image into the local Docker daemon", _ => DockerImage.Target.Daemon),
@@ -42,14 +45,19 @@ object PackagerTasks {
       .dependsOn(stage)
       .dependsOn(moduleJars)
       .dependsOn(core.publishCoordinates)
+      .dependsOn(core.runClasspath)
+      .dependsOn(core.mainClass)
       .build { ctx =>
-        val (stagedDir, jars, coordinates) = ctx.depResults
+        val (stagedDir, jars, coordinates, runClasspath, discoveredMainClass) = ctx.depResults
         val moduleConfig = PackagerConfigNormalizer.normalize(ctx.module.id, config)
         os.makeDir.all(ctx.out)
         val images = DockerImage.build(
           stagedDir = stagedDir,
           moduleJarNames = jars.map(_.last).toSet,
           packageName = moduleConfig.name.getOrElse(ctx.module.id),
+          mainClass = resolveMainClass(ctx.module.id, moduleConfig, discoveredMainClass),
+          libJars = libLayout(jars, runClasspath).map(_._2),
+          jvmOptions = moduleConfig.jvmOptions,
           config = moduleConfig.docker,
           version = moduleConfig.version.orElse(coordinates.map(_.version)),
           target = target(ctx),
@@ -72,10 +80,47 @@ object PackagerTasks {
         (jar +: ctx.transitiveResults.flatten.flatten).distinct
       }
 
-  /** Lays out the package: `bin/` launchers, `lib/` JARs and the configured extra files. */
+  /** Makes the bundled Java runtime, when `jlink` is on. Reuses the one made last time if nothing changed: the plugin's
+    * config is not an input Deder tracks, so this task keeps its own cache key.
+    */
+  def jlinkTask(
+      config: Packager.PackagerPluginConfig,
+      moduleJars: PluginTask[Seq[os.Path]],
+      core: CoreTasks
+  ): PluginTask[Option[os.Path]] =
+    TaskBuilder[Option[os.Path]]("universalJlink")
+      .withDescription("Make a Java runtime with only the modules the application needs, when jlink is on")
+      .withCategory(Category)
+      .withSupportedModuleTypes(ModuleTypes)
+      .dependsOn(moduleJars)
+      .dependsOn(core.runClasspath)
+      .dependsOn(core.javaHome)
+      .build { ctx =>
+        val (jars, runClasspath, javaHome) = ctx.depResults
+        val jlink = PackagerConfigNormalizer.normalize(ctx.module.id, config).jlink
+        Option.when(jlink.enabled) {
+          val jdk = Jlink.jdkHome(javaHome)
+          val allJars = libLayout(jars, runClasspath).map(_._1)
+          val runtime = ctx.out / "jre"
+          val keyFile = ctx.out / "cache-key.txt"
+          val key = Jlink.cacheKey(jdk, allJars, jlink.modules, jlink.options)
+          if !os.exists(runtime) || !os.exists(keyFile) || os.read(keyFile) != key then {
+            os.remove.all(ctx.out)
+            os.makeDir.all(ctx.out)
+            val modules = (Jlink.requiredModules(jdk, allJars) ++ jlink.modules).distinct
+            ctx.log.info(s"Making a Java runtime with ${modules.mkString(", ")}")
+            Jlink.link(jdk, modules, jlink.options, runtime)
+            os.write(keyFile, key)
+          }
+          runtime
+        }
+      }
+
+  /** Lays out the package: `bin/` launchers, `lib/` JARs, the bundled runtime and the configured extra files. */
   def stageTask(
       config: Packager.PackagerPluginConfig,
       moduleJars: PluginTask[Seq[os.Path]],
+      jlink: PluginTask[Option[os.Path]],
       core: CoreTasks
   ): PluginTask[os.Path] =
     TaskBuilder[os.Path]("universalStage")
@@ -86,14 +131,11 @@ object PackagerTasks {
       .dependsOn(core.runClasspath)
       .dependsOn(core.mainClass)
       .dependsOn(core.publishCoordinates)
+      .dependsOn(jlink)
       .build { ctx =>
-        val (jars, runClasspath, discoveredMainClass, coordinates) = ctx.depResults
+        val (jars, runClasspath, discoveredMainClass, coordinates, runtime) = ctx.depResults
         val moduleConfig = PackagerConfigNormalizer.normalize(ctx.module.id, config)
-        val mainClass = moduleConfig.mainClass.orElse(discoveredMainClass).getOrElse(
-          throw RuntimeException(
-            s"Module ${ctx.module.id} has no main class: set mainClass on the module or in the packager config"
-          )
-        )
+        val mainClass = resolveMainClass(ctx.module.id, moduleConfig, discoveredMainClass)
         val name = moduleConfig.name.getOrElse(ctx.module.id)
         val baseName = packageBaseName(name, moduleConfig.version.orElse(coordinates.map(_.version)))
         os.remove.all(ctx.out)
@@ -101,9 +143,17 @@ object PackagerTasks {
         val lib = libLayout(jars, runClasspath)
         lib.foreach((jar, fileName) => os.copy(jar, dir / "lib" / fileName, createFolders = true))
         val bin = dir / "bin"
-        os.write(bin / name, Launchers.unix(mainClass, lib.map(_._2), moduleConfig.jvmOptions), createFolders = true,
-          perms = "rwxr-xr-x")
-        os.write(bin / s"$name.bat", Launchers.windows(mainClass, moduleConfig.jvmOptions))
+        val launchers = (name -> mainClass) +: moduleConfig.extraLaunchers
+        val duplicates = launchers.groupBy(_._1).collect { case (n, ls) if ls.size > 1 => n }
+        if duplicates.nonEmpty then
+          throw RuntimeException(s"Launcher names must be unique, used more than once: ${duplicates.mkString(", ")}")
+        launchers.foreach { (launcher, launcherMainClass) =>
+          val spec = LauncherSpec(launcherMainClass, lib.map(_._2), moduleConfig.jvmOptions, Launchers.optsVariable(name),
+            moduleConfig.launcherEnv)
+          os.write(bin / launcher, Launchers.unix(spec), createFolders = true, perms = "rwxr-xr-x")
+          os.write(bin / s"$launcher.bat", Launchers.windows(spec))
+        }
+        runtime.foreach(jre => os.copy(jre, dir / "jre", copyAttributes = true))
         val moduleRoot = ctx.projectRoot / os.RelPath(ctx.module.root)
         moduleConfig.mappings.foreach { (source, target) =>
           val from = moduleRoot / os.RelPath(source)
@@ -112,6 +162,51 @@ object PackagerTasks {
         }
         ctx.log.info(s"Staged $mainClass with ${lib.size} JAR(s) in ${dir.relativeTo(ctx.projectRoot)}")
         dir
+      }
+
+  /** Builds a `.deb` package of the staged application. */
+  def debianTask(config: Packager.PackagerPluginConfig, stage: PluginTask[os.Path], core: CoreTasks): PluginTask[os.Path] =
+    TaskBuilder[os.Path]("debianPackage")
+      .withDescription("Package the staged application as a .deb, optionally installed as a systemd service")
+      .withCategory(Category)
+      .withSupportedModuleTypes(ModuleTypes)
+      .dependsOn(stage)
+      .dependsOn(core.publishCoordinates)
+      .build { ctx =>
+        val (stagedDir, coordinates) = ctx.depResults
+        val moduleConfig = PackagerConfigNormalizer.normalize(ctx.module.id, config)
+        val debian = moduleConfig.debian
+        val name = Debian.packageName(moduleConfig.name.getOrElse(ctx.module.id))
+        val version = moduleConfig.version.orElse(coordinates.map(_.version)).getOrElse(
+          throw RuntimeException(s"A .deb package needs a version: set version in the packager config of ${ctx.module.id}")
+        )
+        val hasRuntime = os.exists(stagedDir / "jre")
+        val onLinux = System.getProperty("os.name").toLowerCase.startsWith("linux")
+        val includeRuntime = hasRuntime && onLinux
+        if hasRuntime && !onLinux then
+          ctx.log.warn("The bundled runtime is left out of the .deb package: it was made for this OS, not for Linux")
+        val settings = DebianSettings(
+          packageName = name,
+          version = Debian.checkVersion(version),
+          architecture = if includeRuntime then Debian.hostArchitecture else "all",
+          maintainer = debian.maintainer.getOrElse(
+            throw RuntimeException(
+              s"A .deb package needs a maintainer: set debianMaintainer in the packager config of ${ctx.module.id}"
+            )
+          ),
+          summary = debian.summary.getOrElse(name),
+          description = debian.description,
+          depends = debian.depends.getOrElse(if includeRuntime then Seq.empty else Seq("java17-runtime-headless")),
+          section = debian.section,
+          serverApp = debian.serverApp,
+          user = debian.serverUser.getOrElse(name),
+          launcher = moduleConfig.name.getOrElse(ctx.module.id)
+        )
+        os.remove.all(ctx.out)
+        val entries = Debian.entries(stagedDir, settings, includeRuntime, ctx.out / "generated")
+        val deb = Debian.write(settings, entries, ctx.out / s"${name}_${version}_${settings.architecture}.deb")
+        ctx.log.info(s"Packaged ${deb.relativeTo(ctx.projectRoot)}")
+        deb
       }
 
   def zipTask(stage: PluginTask[os.Path]): PluginTask[os.Path] =
@@ -135,6 +230,11 @@ object PackagerTasks {
         ctx.log.info(s"Packaged ${archive.relativeTo(ctx.projectRoot)}")
         archive
       }
+
+  private def resolveMainClass(moduleId: String, config: ResolvedPackagerConfig, discovered: Option[String]): String =
+    config.mainClass.orElse(discovered).getOrElse(
+      throw RuntimeException(s"Module $moduleId has no main class: set mainClass on the module or in the packager config")
+    )
 
   private[packager] def packageBaseName(name: String, version: Option[String]): String =
     version.fold(name)(v => s"$name-$v")

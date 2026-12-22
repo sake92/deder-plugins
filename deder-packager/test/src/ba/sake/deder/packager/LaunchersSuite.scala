@@ -9,19 +9,28 @@ class LaunchersSuite extends munit.FunSuite {
       args: Seq[String],
       jvmOptions: Seq[String] = Seq.empty,
       ini: Option[String] = None,
-      javaOpts: String = ""
+      javaOpts: String = "",
+      bundledRuntime: Boolean = false,
+      env: Map[String, String] = Map.empty,
+      launcherEnv: Seq[(String, String)] = Seq.empty,
+      stderr: Boolean = false
   ): Seq[String] = {
     val dir = os.temp.dir(prefix = "app home ") // a space, to check quoting
     try {
-      os.write(dir / "jdk" / "bin" / "java", "#!/bin/sh\nfor a in \"$@\"; do echo \"$a\"; done\n", createFolders = true,
-        perms = "rwxr-xr-x")
-      os.write(dir / "bin" / "app", Launchers.unix("a.Main", Seq("app.jar", "dep.jar"), jvmOptions), createFolders = true,
-        perms = "rwxr-xr-x")
+      val fakeJava = "#!/bin/sh\nfor a in \"$@\"; do echo \"$a\"; done\n"
+      os.write(dir / "jdk" / "bin" / "java", fakeJava, createFolders = true, perms = "rwxr-xr-x")
+      if bundledRuntime then
+        os.write(dir / "jre" / "bin" / "java", "#!/bin/sh\necho bundled\n", createFolders = true, perms = "rwxr-xr-x")
+      val spec = LauncherSpec("a.Main", Seq("app.jar", "dep.jar"), jvmOptions, "APP_OPTS", launcherEnv)
+      os.write(dir / "bin" / "app", Launchers.unix(spec), createFolders = true, perms = "rwxr-xr-x")
+      os.write(dir / "other-jdk" / "bin" / "java", "#!/bin/sh\necho other\n", createFolders = true, perms = "rwxr-xr-x")
       ini.foreach(text => os.write(dir / "conf" / "application.ini", text, createFolders = true))
       val home = os.Path((dir / "bin").toNIO.toRealPath()) / os.up
-      val result = os.proc("sh", dir / "bin" / "app", args).call(env = Map("JAVA_HOME" -> (dir / "jdk").toString,
-        "JAVA_OPTS" -> javaOpts))
-      result.out.lines().map(_.replace(home.toString, "$HOME"))
+      val result = os.proc("sh", dir / "bin" / "app", args.map(_.replace("$DIR", dir.toString))).call(
+        env = Map("JAVA_HOME" -> (dir / "jdk").toString, "JAVA_OPTS" -> javaOpts) ++ env,
+        mergeErrIntoOut = stderr
+      )
+      result.out.lines().map(_.replace(home.toString, "$HOME").replace(dir.toString, "$DIR"))
     } finally os.remove.all(dir)
   }
 
@@ -30,6 +39,51 @@ class LaunchersSuite extends munit.FunSuite {
   test("the Unix launcher runs the main class with the JARs in order, passing arguments unchanged") {
     assume(!Properties.isWin)
     assertEquals(runUnix(Seq("a b", "it's", "")), classpathAndMain ++ Seq("a b", "it's", ""))
+  }
+
+  test("-java-home picks the Java installation, before the bundled runtime") {
+    assume(!Properties.isWin)
+    assertEquals(runUnix(Seq("-java-home", "$DIR/other-jdk", "x"), bundledRuntime = true), Seq("other"))
+  }
+
+  test("the application's own options variable comes after JAVA_OPTS") {
+    assume(!Properties.isWin)
+    assertEquals(
+      runUnix(Seq("-Dc=3"), javaOpts = "-Da=1", env = Map("APP_OPTS" -> "-Db=2 -Xss2m")),
+      Seq("-Da=1", "-Db=2", "-Xss2m", "-Dc=3") ++ classpathAndMain
+    )
+  }
+
+  test("-v prints the command, -h prints the usage") {
+    assume(!Properties.isWin)
+    val verbose = runUnix(Seq("-v", "x"), stderr = true)
+    assert(verbose.head.startsWith("Running: $DIR/jdk/bin/java -cp $HOME/lib/app.jar"), verbose)
+    assertEquals(verbose.tail, classpathAndMain :+ "x")
+    val help = runUnix(Seq("--help", "x"))
+    assert(help.head.startsWith("Usage: app [options]"), help)
+    assert(help.exists(_.contains("APP_OPTS")), help)
+    assertEquals(runUnix(Seq("--", "-h")), classpathAndMain :+ "-h")
+  }
+
+  test("launcherEnv sets variables that are not set already") {
+    assume(!Properties.isWin)
+    def run(env: Map[String, String]) = {
+      val dir = os.temp.dir()
+      try {
+        val spec = LauncherSpec("a.Main", Seq("app.jar"), Seq.empty, "APP_OPTS", Seq("MODE" -> "it's prod", "LEVEL" -> "info"))
+        os.write(dir / "bin" / "app", Launchers.unix(spec), createFolders = true, perms = "rwxr-xr-x")
+        os.write(dir / "jdk" / "bin" / "java", "#!/bin/sh\necho \"$MODE|$LEVEL\"\n", createFolders = true,
+          perms = "rwxr-xr-x")
+        os.proc("sh", dir / "bin" / "app").call(env = Map("JAVA_HOME" -> (dir / "jdk").toString) ++ env).out.trim()
+      } finally os.remove.all(dir)
+    }
+    assertEquals(run(Map.empty), "it's prod|info")
+    assertEquals(run(Map("LEVEL" -> "debug")), "it's prod|debug")
+  }
+
+  test("the bundled runtime in jre/ is used before JAVA_HOME") {
+    assume(!Properties.isWin)
+    assertEquals(runUnix(Seq("x"), bundledRuntime = true), Seq("bundled"))
   }
 
   test("JVM options come from the config, JAVA_OPTS, -J and -D arguments, in that order") {
@@ -67,9 +121,12 @@ class LaunchersSuite extends munit.FunSuite {
   }
 
   test("the Windows launcher handles the same arguments and uses a lib wildcard and CRLF line endings") {
-    val script = Launchers.windows("a.Main", Seq("-Dname=my app"))
-    assert(script.contains(""""%JAVA%" "-Dname=my app" %JAVA_OPTS% %JVM_OPTS% -cp "%APP_HOME%\lib\*" a.Main %APP_ARGS%"""), script)
+    val script = Launchers.windows(LauncherSpec("a.Main", Seq("app.jar"), Seq("-Dname=my app"), "APP_OPTS", Seq("A" -> "1")))
+    assert(script.contains("""set CMD="%JAVA%" "-Dname=my app" %JAVA_OPTS% %APP_OPTS% %JVM_OPTS% -cp "%APP_HOME%\lib\*" a.Main %APP_ARGS%"""), script)
+    assert(script.contains("""if not defined A set "A=1""""), script)
+    assert(script.contains("-java-home"), script)
     assert(script.contains("application.ini"), script)
+    assert(script.contains("""if exist "%APP_HOME%\jre\bin\java.exe""""), script)
     assert(script.contains("address=%~2"), script)
     assert(script.split("\n").forall(_.endsWith("\r")), script)
   }
@@ -78,7 +135,7 @@ class LaunchersSuite extends munit.FunSuite {
     val shellcheck = sys.env.getOrElse("PATH", "").split(java.io.File.pathSeparator).map(os.Path(_) / "shellcheck")
       .find(os.isFile(_))
     assume(shellcheck.isDefined, "shellcheck is not installed")
-    val script = os.temp(Launchers.unix("a.Main", Seq("app.jar"), Seq("-Dname=my app", "it's")), suffix = ".sh")
+    val script = os.temp(Launchers.unix(LauncherSpec("a.Main", Seq("app.jar"), Seq("-Dname=my app", "it's"), "APP_OPTS", Seq("A" -> "it's"))), suffix = ".sh")
     val result = os.proc(shellcheck.get, "-s", "sh", script).call(check = false, mergeErrIntoOut = true)
     assertEquals(result.exitCode, 0, result.out.text())
   }

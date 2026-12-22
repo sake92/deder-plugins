@@ -8,13 +8,22 @@ class PackagerConfigSuite extends munit.FunSuite {
   private def config(text: String): Packager.PackagerPluginConfig =
     PluginConfigEvaluator.evaluate("PackagerPlugin.pkl", text, classOf[Packager]).config
 
+  private val defaultJlink = ResolvedJlinkConfig(
+    false,
+    Seq.empty,
+    Seq("--strip-debug", "--no-header-files", "--no-man-pages", "--compress=zip-6")
+  )
+
+  private val defaultDebian = ResolvedDebianConfig(None, None, None, None, "java", false, None)
+
   private val defaultDocker =
-    ResolvedDockerConfig("eclipse-temurin:21-jre", None, Seq.empty, "linux/amd64", Seq.empty, Map.empty, Map.empty, None, false)
+    ResolvedDockerConfig("eclipse-temurin:21-jre", "launcher", None, Seq.empty, Seq("linux/amd64"), Seq.empty, Seq.empty,
+      Seq.empty, Map.empty, Map.empty, None, false)
 
   test("unset fields fall back to the module's own values") {
     assertEquals(
       PackagerConfigNormalizer.normalize("app", config("")),
-      ResolvedPackagerConfig(None, None, None, Seq.empty, Seq.empty, defaultDocker)
+      ResolvedPackagerConfig(None, None, None, Seq.empty, Seq.empty, Seq.empty, Seq.empty, defaultJlink, defaultDebian, defaultDocker)
     )
   }
 
@@ -33,6 +42,10 @@ class PackagerConfigSuite extends munit.FunSuite {
         Some("a.Main"),
         Seq("-Xss2m"),
         Seq("conf/a.conf" -> "conf/a.conf"),
+        Seq.empty,
+        Seq.empty,
+        defaultJlink,
+        defaultDebian,
         defaultDocker
       )
     )
@@ -47,7 +60,10 @@ class PackagerConfigSuite extends munit.FunSuite {
         |    ["app"] {
         |      dockerRepository = "ghcr.io/me/app"
         |      dockerTags = new Listing { "edge" }
-        |      dockerPlatform = "linux/arm64"
+        |      dockerPlatforms = new Listing { "linux/amd64"; "linux/arm64" }
+        |      dockerEntrypoint = "java"
+        |      dockerVolumes = new Listing { "/opt/app/data" }
+        |      dockerCmd = new Listing { "serve" }
         |      dockerLabels = new Mapping { ["team"] = "x" }
         |      dockerUser = "1000"
         |      dockerAllowInsecureRegistries = true
@@ -57,13 +73,54 @@ class PackagerConfigSuite extends munit.FunSuite {
     )
     assertEquals(
       PackagerConfigNormalizer.normalize("app", cfg).docker,
-      ResolvedDockerConfig("eclipse-temurin:25-jre", Some("ghcr.io/me/app"), Seq("edge"), "linux/arm64", Seq(8080),
-        Map("A" -> "1"), Map("team" -> "x"), Some("1000"), true)
+      ResolvedDockerConfig("eclipse-temurin:25-jre", "java", Some("ghcr.io/me/app"), Seq("edge"),
+        Seq("linux/amd64", "linux/arm64"), Seq(8080), Seq("/opt/app/data"), Seq("serve"), Map("A" -> "1"),
+        Map("team" -> "x"), Some("1000"), true)
     )
   }
 
+  test("launcher settings, with module overrides") {
+    val cfg = config(
+      """config {
+        |  defaults { launcherEnv { ["MODE"] = "prod" } }
+        |  modules { ["app"] { extraLaunchers = new Mapping { ["migrate"] = "a.Migrate" } } }
+        |}""".stripMargin
+    )
+    val app = PackagerConfigNormalizer.normalize("app", cfg)
+    assertEquals(app.extraLaunchers, Seq("migrate" -> "a.Migrate"))
+    assertEquals(app.launcherEnv, Seq("MODE" -> "prod"))
+    intercept[Exception](config("""config { defaults { launcherEnv { ["BAD-NAME"] = "x" } } }"""))
+    intercept[Exception](config("""config { defaults { extraLaunchers { ["../evil"] = "a.Main" } } }"""))
+  }
+
+  test("jlink settings, with module overrides") {
+    val cfg = config("""config { modules { ["app"] { jlink = true; jlinkModules = new Listing { "java.naming" } } } }""")
+    assertEquals(
+      PackagerConfigNormalizer.normalize("app", cfg).jlink,
+      defaultJlink.copy(enabled = true, modules = Seq("java.naming"))
+    )
+  }
+
+  test("debian settings, with module overrides") {
+    val cfg = config(
+      """config {
+        |  defaults { debianMaintainer = "Jane <jane@example.com>" }
+        |  modules { ["app"] { serverApp = true; serverUser = "svc"; debianDepends = new Listing { "openjdk-21-jre-headless" } } }
+        |}""".stripMargin
+    )
+    assertEquals(
+      PackagerConfigNormalizer.normalize("app", cfg).debian,
+      defaultDebian.copy(maintainer = Some("Jane <jane@example.com>"), depends = Some(Seq("openjdk-21-jre-headless")),
+        serverApp = true, serverUser = Some("svc"))
+    )
+    intercept[Exception](config("""config { defaults { serverUser = "Bad User" } }"""))
+  }
+
   test("docker platform and ports are validated") {
-    intercept[Exception](config("""config { defaults { dockerPlatform = "amd64" } }"""))
+    intercept[Exception](config("""config { defaults { dockerPlatforms { "amd64" } } }"""))
+    intercept[Exception](config("""config { defaults { dockerPlatforms = new Listing {} } }"""))
+    intercept[Exception](config("""config { defaults { dockerVolumes { "relative/dir" } } }"""))
+    intercept[Exception](config("""config { defaults { dockerEntrypoint = "bash" } }"""))
     intercept[Exception](config("""config { defaults { dockerPorts { 70000 } } }"""))
   }
 }

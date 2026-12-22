@@ -34,7 +34,8 @@ object DockerImage {
     * files). An unchanged layer is not pushed again.
     */
   def layers(stagedDir: os.Path, moduleJarNames: Set[String], appDir: String): Seq[Layer] = {
-    val files = os.walk(stagedDir).filter(os.isFile(_)).sorted
+    // the bundled runtime is for the OS that made it; the image uses the base image's Java
+    val files = os.walk(stagedDir, skip = _ == stagedDir / "jre").filter(os.isFile(_)).sorted
     def inImage(file: os.Path) = (appDir +: file.relativeTo(stagedDir).segments).mkString("/")
     val (jars, rest) = files.partition(f => f.relativeTo(stagedDir).segments.headOption.contains("lib"))
     val (moduleJars, dependencyJars) = jars.partition(f => moduleJarNames(f.last))
@@ -49,11 +50,44 @@ object DockerImage {
   def tags(configured: Seq[String], version: Option[String]): Seq[String] =
     if configured.nonEmpty then configured else version.toSeq :+ "latest"
 
+  /** The command the image runs. "launcher" runs the package's launcher, "java" runs `java` from the PATH with the
+    * same classpath and JVM options as the launcher.
+    */
+  def entrypoint(
+      config: ResolvedDockerConfig,
+      appDir: String,
+      packageName: String,
+      mainClass: String,
+      libJars: Seq[String],
+      jvmOptions: Seq[String]
+  ): Seq[String] =
+    config.entrypoint match {
+      case "java" =>
+        Seq("java") ++ jvmOptions ++ Seq("-cp", libJars.map(jar => s"$appDir/lib/$jar").mkString(":"), mainClass)
+      case _ => Seq(s"$appDir/bin/$packageName")
+    }
+
+  /** Parses `<os>/<architecture>` platforms. Several are only possible for a registry, as a multi-platform image. */
+  def platforms(configured: Seq[String], target: Target): Seq[Platform] = {
+    if configured.size > 1 && target != Target.Registry then
+      throw RuntimeException(
+        s"An image for several platforms (${configured.mkString(", ")}) can only be pushed: use dockerImagePush, " +
+          "or set one platform in dockerPlatforms"
+      )
+    configured.map { p =>
+      val Array(os_, architecture) = p.split("/")
+      Platform(architecture, os_)
+    }
+  }
+
   /** Builds the image and returns its references, `repository:tag`. */
   def build(
       stagedDir: os.Path,
       moduleJarNames: Set[String],
       packageName: String,
+      mainClass: String,
+      libJars: Seq[String],
+      jvmOptions: Seq[String],
       config: ResolvedDockerConfig,
       version: Option[String],
       target: Target,
@@ -65,14 +99,15 @@ object DockerImage {
     val imageTags = tags(config.tags, version)
     val primary = ImageReference.parse(s"$repository:${imageTags.head}")
     val dir = appDir(packageName)
-    val Array(os_, architecture) = config.platform.split("/")
 
     val builder = Jib
       .from(withCredentials(RegistryImage.named(config.baseImage), ImageReference.parse(config.baseImage), log))
-      .setPlatforms(Set(Platform(architecture, os_)).asJava)
-      .setEntrypoint(s"$dir/bin/$packageName")
+      .setPlatforms(platforms(config.platforms, target).toSet.asJava)
+      .setEntrypoint(entrypoint(config, dir, packageName, mainClass, libJars, jvmOptions).asJava)
+      .setProgramArguments(config.cmd.asJava)
       .setWorkingDirectory(AbsoluteUnixPath.get(dir))
       .setExposedPorts(config.ports.map(Port.tcp).toSet.asJava)
+      .setVolumes(config.volumes.map(AbsoluteUnixPath.get).toSet.asJava)
       .setEnvironment(config.env.asJava)
       .setLabels(config.labels.asJava)
     config.user.foreach(builder.setUser)

@@ -41,6 +41,16 @@ for archive in zip tgz; do
   [[ "$out" == "Hey, -Dnot-a-property! (from app.conf)" ]]
   out="$(cd "$app" && APP_CONF=conf/app.conf bin/greeter -jvm-debug 0 2>&1)"
   [[ "$out" == *"Listening for transport dt_socket"* && "$out" == *"Hello, world!"* ]]
+  # launcher extras: another main class, a default environment variable, -v and -h
+  out="$(cd "$app" && bin/greeter-upper Deder)"
+  [[ "$out" == "HELLO, DEDER!" ]]
+  out="$(cd "$app" && bin/greeter)" # APP_CONF comes from launcherEnv
+  [[ "$out" == "Hello, world! (from app.conf)" ]]
+  out="$(cd "$app" && bin/greeter -v 2>&1)"
+  [[ "$out" == *"Running: "*"example.run"* ]]
+  (cd "$app" && bin/greeter --help) | grep -q "GREETER_OPTS"
+  out="$(cd "$app" && GREETER_OPTS=-Dgreeting=Hiya bin/greeter)"
+  [[ "$out" == "Hiya, world! (from app.conf)" ]]
   # application.ini lines count as the first arguments
   echo "-Dgreeting=Ahoy" >> "$app/conf/application.ini"
   out="$(cd "$app" && APP_CONF=conf/app.conf bin/greeter)"
@@ -48,7 +58,47 @@ for archive in zip tgz; do
   rm -rf "$dir"
 done
 
+# A bundled runtime: the app runs with no other Java reachable
+sed -i.bak 's#jvmOptions = new Listing#jlink = true; jvmOptions = new Listing#' deder.pkl
+sleep 3 # let the server reload deder.pkl
+deder exec --no-color -t universalZip -m app
+dir="$(mktemp -d)"
+unzip -q "$zip" -d "$dir"
+app="$dir/greeter-1.0.0"
+[[ -x $app/jre/bin/java ]]
+grep -q 'MODULES="java.base' "$app/jre/release"
+out="$(cd "$app" && APP_CONF=conf/app.conf JAVA_HOME=/nonexistent PATH=/usr/bin:/bin bin/greeter Deder)"
+echo "jlink: $out ($(du -sh "$app/jre" | cut -f1) runtime)"
+[[ "$out" == "Hello, Deder! (from app.conf)" ]]
+rm -rf "$dir"
+
+# A .deb package with a systemd service (the bundled runtime is left out when not built on Linux)
+deder exec --no-color -t debianPackage -m app
+deb=.deder/out/app/debianPackage/greeter_1.0.0_all.deb
+[[ -f $deb ]]
+if docker info >/dev/null 2>&1; then
+  out="$(docker run --rm -v "$PWD/$deb:/tmp/greeter.deb:ro" debian:trixie-slim sh -ec '
+    dpkg-deb --info /tmp/greeter.deb | grep -q "Package: greeter"
+    apt-get update -qq
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/greeter.deb >/dev/null
+    getent passwd greeter >/dev/null
+    test -f /lib/systemd/system/greeter.service
+    test -f /etc/default/greeter
+    test "$(readlink /usr/share/greeter/conf)" = /etc/greeter
+    test "$(stat -c %U /var/log/greeter)" = greeter
+    APP_CONF=/etc/greeter/app.conf greeter Deder
+    greeter-upper Deder
+    DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq greeter >/dev/null
+    ! getent passwd greeter >/dev/null
+    ! test -e /var/log/greeter
+    echo purged
+  ')"
+  echo "deb: $out"
+  [[ "$out" == *"Hello, Deder! (from app.conf)"* && "$out" == *"HELLO, DEDER!"* && "$out" == *purged* ]]
+fi
+
 # Container images, built without the Docker daemon; run them if Docker is available
+# (the bundled runtime is left out: it is for the OS that made it)
 deder exec --no-color -t dockerImageTar -m app
 [[ -f .deder/out/app/dockerImageTar/image.tar ]]
 if docker info >/dev/null 2>&1; then
@@ -67,16 +117,29 @@ if docker info >/dev/null 2>&1; then
   [[ "$out" == "Hello, Deder! (from app.conf)" ]]
   docker rmi greeter:1.0.0 greeter:latest >/dev/null
 
-  # Push to a throwaway local registry, then pull and run from it
+  # A distroless base image has no shell: run java directly; dockerCmd gives the default arguments
+  sed -i.bak 's#dockerEnv = #dockerBaseImage = "gcr.io/distroless/java21-debian12"; dockerEntrypoint = "java"; dockerCmd = new Listing { "Cmd" }; dockerEnv = #' deder.pkl
+  sleep 3 # let the server reload deder.pkl
+  deder exec --no-color -t dockerImageBuild -m app
+  out="$(docker run --rm greeter:1.0.0)"
+  echo "docker (distroless, java entrypoint): $out"
+  [[ "$out" == "Hello, Cmd! (from app.conf)" ]]
+  out="$(docker run --rm greeter:1.0.0 Deder)"
+  [[ "$out" == "Hello, Deder! (from app.conf)" ]]
+  docker rmi greeter:1.0.0 greeter:latest >/dev/null
+
+  # Push a multi-platform image to a throwaway local registry, then pull and run it
   registry="deder-packager-smoke-registry"
   docker run -d --rm -p 5055:5000 --name "$registry" registry:2 >/dev/null
   trap 'docker stop "$registry" >/dev/null 2>&1 || true; cleanup' EXIT
-  sed -i.bak 's#dockerEnv = #dockerRepository = "localhost:5055/greeter"; dockerAllowInsecureRegistries = true; dockerEnv = #' deder.pkl
+  sed -i.bak 's#dockerEnv = #dockerRepository = "localhost:5055/greeter"; dockerAllowInsecureRegistries = true; dockerPlatforms = new Listing { "linux/amd64"; "linux/arm64" }; dockerEnv = #' deder.pkl
   sleep 3 # let the server reload deder.pkl
   deder exec --no-color -t dockerImagePush -m app
+  index="$(curl -s -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json' http://localhost:5055/v2/greeter/manifests/1.0.0)"
+  [[ "$index" == *'"architecture":"amd64"'* && "$index" == *'"architecture":"arm64"'* ]]
   docker pull -q localhost:5055/greeter:1.0.0 >/dev/null
   out="$(docker run --rm localhost:5055/greeter:1.0.0 Deder)"
-  echo "docker (registry): $out"
+  echo "docker (registry, amd64 + arm64): $out"
   [[ "$out" == "Hello, Deder! (from app.conf)" ]]
   docker rmi localhost:5055/greeter:1.0.0 >/dev/null
 fi

@@ -5,14 +5,29 @@ import ba.sake.deder.plugins.Packager
 
 final case class ResolvedDockerConfig(
     baseImage: String,
+    entrypoint: String,
     repository: Option[String],
     tags: Seq[String],
-    platform: String,
+    platforms: Seq[String],
     ports: Seq[Int],
+    volumes: Seq[String],
+    cmd: Seq[String],
     env: Map[String, String],
     labels: Map[String, String],
     user: Option[String],
     allowInsecureRegistries: Boolean
+)
+
+final case class ResolvedJlinkConfig(enabled: Boolean, modules: Seq[String], options: Seq[String])
+
+final case class ResolvedDebianConfig(
+    maintainer: Option[String],
+    summary: Option[String],
+    description: Option[String],
+    depends: Option[Seq[String]],
+    section: String,
+    serverApp: Boolean,
+    serverUser: Option[String]
 )
 
 final case class ResolvedPackagerConfig(
@@ -21,6 +36,10 @@ final case class ResolvedPackagerConfig(
     mainClass: Option[String],
     jvmOptions: Seq[String],
     mappings: Seq[(String, String)],
+    extraLaunchers: Seq[(String, String)],
+    launcherEnv: Seq[(String, String)],
+    jlink: ResolvedJlinkConfig,
+    debian: ResolvedDebianConfig,
     docker: ResolvedDockerConfig
 )
 
@@ -44,12 +63,31 @@ object PackagerConfigNormalizer {
       mainClass = pick(_.mainClass, defaults.mainClass),
       jvmOptions = list(_.jvmOptions, defaults.jvmOptions),
       mappings = map(_.mappings, defaults.mappings).toSeq.sortBy(_._2),
+      extraLaunchers = map(_.extraLaunchers, defaults.extraLaunchers).toSeq.sortBy(_._1),
+      launcherEnv = map(_.launcherEnv, defaults.launcherEnv).toSeq.sortBy(_._1),
+      jlink = ResolvedJlinkConfig(
+        enabled = pick(_.jlink, java.lang.Boolean.valueOf(defaults.jlink)).get.booleanValue,
+        modules = list(_.jlinkModules, defaults.jlinkModules),
+        options = list(_.jlinkOptions, defaults.jlinkOptions)
+      ),
+      debian = ResolvedDebianConfig(
+        maintainer = pick(_.debianMaintainer, defaults.debianMaintainer),
+        summary = pick(_.debianSummary, defaults.debianSummary),
+        description = pick(_.debianDescription, defaults.debianDescription),
+        depends = pick(_.debianDepends, defaults.debianDepends).map(_.asScala.toSeq),
+        section = pick(_.debianSection, defaults.debianSection).get,
+        serverApp = pick(_.serverApp, java.lang.Boolean.valueOf(defaults.serverApp)).get.booleanValue,
+        serverUser = pick(_.serverUser, defaults.serverUser)
+      ),
       docker = ResolvedDockerConfig(
         baseImage = pick(_.dockerBaseImage, defaults.dockerBaseImage).get,
+        entrypoint = pick(_.dockerEntrypoint, defaults.dockerEntrypoint).get.toString,
         repository = pick(_.dockerRepository, defaults.dockerRepository),
         tags = list(_.dockerTags, defaults.dockerTags),
-        platform = pick(_.dockerPlatform, defaults.dockerPlatform).get,
+        platforms = list(_.dockerPlatforms, defaults.dockerPlatforms),
         ports = list[java.lang.Integer](_.dockerPorts, defaults.dockerPorts).map(_.intValue),
+        volumes = list(_.dockerVolumes, defaults.dockerVolumes),
+        cmd = list(_.dockerCmd, defaults.dockerCmd),
         env = map(_.dockerEnv, defaults.dockerEnv),
         labels = map(_.dockerLabels, defaults.dockerLabels),
         user = pick(_.dockerUser, defaults.dockerUser),
