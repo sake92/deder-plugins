@@ -125,3 +125,4 @@ The image is tagged `<repository>:<tag>` for every tag. Pushing (and pulling a p
 | `dockerEnv` | `{}` | Environment variables. |
 | `dockerLabels` | `{}` | Labels. |
 | `dockerUser` | the base image's | User to run as, e.g. `"1000:1000"`. |
+| `dockerAllowInsecureRegistries` | `false` | Allow registries without HTTPS, e.g. a local test registry. |

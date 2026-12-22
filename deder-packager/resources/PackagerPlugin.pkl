@@ -44,6 +44,8 @@ class ModuleDefaults {
   dockerLabels: Mapping<String, String> = new {}
   /// User the application runs as, e.g. "1000:1000". Unset means the base image's user.
   dockerUser: String(!isEmpty)? = null
+  /// Allow registries without HTTPS (or with a certificate that does not verify), e.g. a local test registry.
+  dockerAllowInsecureRegistries: Boolean = false
 }
 
 class ModuleOverride {
@@ -60,6 +62,7 @@ class ModuleOverride {
   dockerEnv: Mapping<String, String>? = null
   dockerLabels: Mapping<String, String>? = null
   dockerUser: String(!isEmpty)? = null
+  dockerAllowInsecureRegistries: Boolean? = null
 }
 
 config: PackagerPluginConfig = new {}

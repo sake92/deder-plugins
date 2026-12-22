@@ -66,5 +66,18 @@ if docker info >/dev/null 2>&1; then
   echo "docker (daemon): $out"
   [[ "$out" == "Hello, Deder! (from app.conf)" ]]
   docker rmi greeter:1.0.0 greeter:latest >/dev/null
+
+  # Push to a throwaway local registry, then pull and run from it
+  registry="deder-packager-smoke-registry"
+  docker run -d --rm -p 5055:5000 --name "$registry" registry:2 >/dev/null
+  trap 'docker stop "$registry" >/dev/null 2>&1 || true; cleanup' EXIT
+  sed -i.bak 's#dockerEnv = #dockerRepository = "localhost:5055/greeter"; dockerAllowInsecureRegistries = true; dockerEnv = #' deder.pkl
+  sleep 3 # let the server reload deder.pkl
+  deder exec --no-color -t dockerImagePush -m app
+  docker pull -q localhost:5055/greeter:1.0.0 >/dev/null
+  out="$(docker run --rm localhost:5055/greeter:1.0.0 Deder)"
+  echo "docker (registry): $out"
+  [[ "$out" == "Hello, Deder! (from app.conf)" ]]
+  docker rmi localhost:5055/greeter:1.0.0 >/dev/null
 fi
 echo "Packager smoke checks passed"

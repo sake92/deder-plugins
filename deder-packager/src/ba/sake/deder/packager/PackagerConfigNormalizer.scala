@@ -11,7 +11,8 @@ final case class ResolvedDockerConfig(
     ports: Seq[Int],
     env: Map[String, String],
     labels: Map[String, String],
-    user: Option[String]
+    user: Option[String],
+    allowInsecureRegistries: Boolean
 )
 
 final case class ResolvedPackagerConfig(
@@ -51,7 +52,11 @@ object PackagerConfigNormalizer {
         ports = list[java.lang.Integer](_.dockerPorts, defaults.dockerPorts).map(_.intValue),
         env = map(_.dockerEnv, defaults.dockerEnv),
         labels = map(_.dockerLabels, defaults.dockerLabels),
-        user = pick(_.dockerUser, defaults.dockerUser)
+        user = pick(_.dockerUser, defaults.dockerUser),
+        allowInsecureRegistries = pick(
+          _.dockerAllowInsecureRegistries,
+          java.lang.Boolean.valueOf(defaults.dockerAllowInsecureRegistries)
+        ).get.booleanValue
       )
     )
   }

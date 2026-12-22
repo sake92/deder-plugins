@@ -9,7 +9,7 @@ class PackagerConfigSuite extends munit.FunSuite {
     PluginConfigEvaluator.evaluate("PackagerPlugin.pkl", text, classOf[Packager]).config
 
   private val defaultDocker =
-    ResolvedDockerConfig("eclipse-temurin:21-jre", None, Seq.empty, "linux/amd64", Seq.empty, Map.empty, Map.empty, None)
+    ResolvedDockerConfig("eclipse-temurin:21-jre", None, Seq.empty, "linux/amd64", Seq.empty, Map.empty, Map.empty, None, false)
 
   test("unset fields fall back to the module's own values") {
     assertEquals(
@@ -50,6 +50,7 @@ class PackagerConfigSuite extends munit.FunSuite {
         |      dockerPlatform = "linux/arm64"
         |      dockerLabels = new Mapping { ["team"] = "x" }
         |      dockerUser = "1000"
+        |      dockerAllowInsecureRegistries = true
         |    }
         |  }
         |}""".stripMargin
@@ -57,7 +58,7 @@ class PackagerConfigSuite extends munit.FunSuite {
     assertEquals(
       PackagerConfigNormalizer.normalize("app", cfg).docker,
       ResolvedDockerConfig("eclipse-temurin:25-jre", Some("ghcr.io/me/app"), Seq("edge"), "linux/arm64", Seq(8080),
-        Map("A" -> "1"), Map("team" -> "x"), Some("1000"))
+        Map("A" -> "1"), Map("team" -> "x"), Some("1000"), true)
     )
   }
 

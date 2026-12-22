@@ -92,6 +92,7 @@ object DockerImage {
     }
     imageTags.tail.foreach(containerizer.withAdditionalTag)
     containerizer.setToolName("deder-packager")
+    containerizer.setAllowInsecureRegistries(config.allowInsecureRegistries)
     containerizer.addEventHandler(classOf[LogEvent], (event: LogEvent) => logEvent(event, log))
     builder.containerize(containerizer)
     imageTags.map(tag => s"$repository:$tag")
