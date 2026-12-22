@@ -13,6 +13,9 @@ plugins {
       modules {
         ["app"] {
           name = "greeter"
+          mainClass = "example.run"
+          extraLaunchers = new Mapping { ["greeter-upper"] = "example.upper" }
+          launcherEnv = new Mapping { ["APP_CONF"] = "conf/app.conf" }
           version = "1.0.0"
           jvmOptions = new Listing { "-Dgreeting=Hello" }
           mappings = new Mapping {

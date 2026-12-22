@@ -9,6 +9,10 @@ class PackagerPlugin extends P.DederPlugin {
   config: PackagerPluginConfig = new {}
 }
 
+typealias LauncherName = String(matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]*")))
+
+typealias EnvName = String(matches(Regex("[A-Za-z_][A-Za-z0-9_]*")))
+
 typealias DockerEntrypoint = "launcher" | "java"
 
 /// `<os>/<architecture>`, e.g. "linux/amd64".
@@ -21,7 +25,7 @@ class PackagerPluginConfig {
 
 class ModuleDefaults {
   /// Name of the launcher scripts in `bin/` and of the package. Unset means the module id.
-  name: String(!isEmpty)? = null
+  name: LauncherName? = null
   /// Version in the package's name, e.g. `myapp-1.0.0.zip`. Unset means the version of the module's
   /// `pomSettings`, or no version if it has none.
   version: String(!isEmpty)? = null
@@ -29,6 +33,11 @@ class ModuleDefaults {
   mainClass: String(!isEmpty)? = null
   /// JVM options the launchers pass to `java`, before those in the `JAVA_OPTS` environment variable.
   jvmOptions: Listing<String> = new {}
+  /// More launchers in `bin/`, for other main classes: launcher name to main class,
+  /// e.g. `["migrate"] = "com.example.Migrate"`.
+  extraLaunchers: Mapping<LauncherName, String(!isEmpty)> = new {}
+  /// Environment variables the launchers set when they are not set already.
+  launcherEnv: Mapping<EnvName, String> = new {}
   /// Extra files and directories to add: source path, relative to the module root, to the path in the package,
   /// e.g. `["conf/app.conf"] = "conf/app.conf"`.
   mappings: Mapping<String, String> = new {}
@@ -88,11 +97,13 @@ class ModuleDefaults {
 }
 
 class ModuleOverride {
-  name: String(!isEmpty)? = null
+  name: LauncherName? = null
   version: String(!isEmpty)? = null
   mainClass: String(!isEmpty)? = null
   jvmOptions: Listing<String>? = null
   mappings: Mapping<String, String>? = null
+  extraLaunchers: Mapping<LauncherName, String(!isEmpty)>? = null
+  launcherEnv: Mapping<EnvName, String>? = null
   jlink: Boolean? = null
   jlinkModules: Listing<String>? = null
   jlinkOptions: Listing<String>? = null

@@ -36,6 +36,8 @@ final case class ResolvedPackagerConfig(
     mainClass: Option[String],
     jvmOptions: Seq[String],
     mappings: Seq[(String, String)],
+    extraLaunchers: Seq[(String, String)],
+    launcherEnv: Seq[(String, String)],
     jlink: ResolvedJlinkConfig,
     debian: ResolvedDebianConfig,
     docker: ResolvedDockerConfig
@@ -61,6 +63,8 @@ object PackagerConfigNormalizer {
       mainClass = pick(_.mainClass, defaults.mainClass),
       jvmOptions = list(_.jvmOptions, defaults.jvmOptions),
       mappings = map(_.mappings, defaults.mappings).toSeq.sortBy(_._2),
+      extraLaunchers = map(_.extraLaunchers, defaults.extraLaunchers).toSeq.sortBy(_._1),
+      launcherEnv = map(_.launcherEnv, defaults.launcherEnv).toSeq.sortBy(_._1),
       jlink = ResolvedJlinkConfig(
         enabled = pick(_.jlink, java.lang.Boolean.valueOf(defaults.jlink)).get.booleanValue,
         modules = list(_.jlinkModules, defaults.jlinkModules),

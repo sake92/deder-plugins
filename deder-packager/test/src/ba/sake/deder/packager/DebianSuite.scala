@@ -8,7 +8,7 @@ import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream
 class DebianSuite extends munit.FunSuite {
 
   private val settings = DebianSettings("greeter", "1.0.0", "all", "Jane <jane@example.com>", "Greets people",
-    Some("Greets everyone.\n\nPolitely."), Seq("java17-runtime-headless"), "java", serverApp = false, user = "greeter")
+    Some("Greets everyone.\n\nPolitely."), Seq("java17-runtime-headless"), "java", serverApp = false, user = "greeter", launcher = "greeter")
 
   private def withStaged(test: (os.Path, os.Path) => Unit): Unit = {
     val tmp = os.temp.dir()
@@ -16,6 +16,7 @@ class DebianSuite extends munit.FunSuite {
       val dir = tmp / "stage"
       os.write(dir / "bin" / "greeter", "#!/bin/sh", createFolders = true, perms = "rwxr-xr-x")
       os.write(dir / "bin" / "greeter.bat", "@echo off")
+      os.write(dir / "bin" / "migrate", "#!/bin/sh", perms = "rwxr-xr-x")
       os.write(dir / "lib" / "app.jar", "jar", createFolders = true)
       os.write(dir / "conf" / "application.ini", "-J-Xmx1g", createFolders = true)
       os.write(dir / "jre" / "bin" / "java", "", createFolders = true)
@@ -44,7 +45,9 @@ class DebianSuite extends munit.FunSuite {
         Seq(
           "etc/greeter/application.ini",
           "usr/bin/greeter -> ../share/greeter/bin/greeter",
+          "usr/bin/migrate -> ../share/greeter/bin/migrate",
           "usr/share/greeter/bin/greeter",
+          "usr/share/greeter/bin/migrate",
           "usr/share/greeter/conf -> /etc/greeter",
           "usr/share/greeter/lib/app.jar"
         )
@@ -70,7 +73,7 @@ class DebianSuite extends munit.FunSuite {
       assert(all.contains("var/log/greeter/"), all)
       assert(all.contains("usr/share/greeter/logs -> /var/log/greeter"), all)
       assertEquals(Debian.conffiles(entries).sorted, Seq("/etc/default/greeter", "/etc/greeter/application.ini"))
-      val unit = Debian.systemdUnit(server, "greeter")
+      val unit = Debian.systemdUnit(server)
       assert(unit.contains("ExecStart=/usr/share/greeter/bin/greeter"), unit)
       assert(unit.contains("User=greeter"), unit)
       assert(unit.contains("EnvironmentFile=-/etc/default/greeter"), unit)

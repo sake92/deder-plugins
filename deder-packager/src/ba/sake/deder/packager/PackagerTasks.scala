@@ -143,9 +143,16 @@ object PackagerTasks {
         val lib = libLayout(jars, runClasspath)
         lib.foreach((jar, fileName) => os.copy(jar, dir / "lib" / fileName, createFolders = true))
         val bin = dir / "bin"
-        os.write(bin / name, Launchers.unix(mainClass, lib.map(_._2), moduleConfig.jvmOptions), createFolders = true,
-          perms = "rwxr-xr-x")
-        os.write(bin / s"$name.bat", Launchers.windows(mainClass, moduleConfig.jvmOptions))
+        val launchers = (name -> mainClass) +: moduleConfig.extraLaunchers
+        val duplicates = launchers.groupBy(_._1).collect { case (n, ls) if ls.size > 1 => n }
+        if duplicates.nonEmpty then
+          throw RuntimeException(s"Launcher names must be unique, used more than once: ${duplicates.mkString(", ")}")
+        launchers.foreach { (launcher, launcherMainClass) =>
+          val spec = LauncherSpec(launcherMainClass, lib.map(_._2), moduleConfig.jvmOptions, Launchers.optsVariable(name),
+            moduleConfig.launcherEnv)
+          os.write(bin / launcher, Launchers.unix(spec), createFolders = true, perms = "rwxr-xr-x")
+          os.write(bin / s"$launcher.bat", Launchers.windows(spec))
+        }
         runtime.foreach(jre => os.copy(jre, dir / "jre", copyAttributes = true))
         val moduleRoot = ctx.projectRoot / os.RelPath(ctx.module.root)
         moduleConfig.mappings.foreach { (source, target) =>
@@ -192,7 +199,8 @@ object PackagerTasks {
           depends = debian.depends.getOrElse(if includeRuntime then Seq.empty else Seq("java17-runtime-headless")),
           section = debian.section,
           serverApp = debian.serverApp,
-          user = debian.serverUser.getOrElse(name)
+          user = debian.serverUser.getOrElse(name),
+          launcher = moduleConfig.name.getOrElse(ctx.module.id)
         )
         os.remove.all(ctx.out)
         val entries = Debian.entries(stagedDir, settings, includeRuntime, ctx.out / "generated")

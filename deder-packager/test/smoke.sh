@@ -41,6 +41,16 @@ for archive in zip tgz; do
   [[ "$out" == "Hey, -Dnot-a-property! (from app.conf)" ]]
   out="$(cd "$app" && APP_CONF=conf/app.conf bin/greeter -jvm-debug 0 2>&1)"
   [[ "$out" == *"Listening for transport dt_socket"* && "$out" == *"Hello, world!"* ]]
+  # launcher extras: another main class, a default environment variable, -v and -h
+  out="$(cd "$app" && bin/greeter-upper Deder)"
+  [[ "$out" == "HELLO, DEDER!" ]]
+  out="$(cd "$app" && bin/greeter)" # APP_CONF comes from launcherEnv
+  [[ "$out" == "Hello, world! (from app.conf)" ]]
+  out="$(cd "$app" && bin/greeter -v 2>&1)"
+  [[ "$out" == *"Running: "*"example.run"* ]]
+  (cd "$app" && bin/greeter --help) | grep -q "GREETER_OPTS"
+  out="$(cd "$app" && GREETER_OPTS=-Dgreeting=Hiya bin/greeter)"
+  [[ "$out" == "Hiya, world! (from app.conf)" ]]
   # application.ini lines count as the first arguments
   echo "-Dgreeting=Ahoy" >> "$app/conf/application.ini"
   out="$(cd "$app" && APP_CONF=conf/app.conf bin/greeter)"
@@ -77,13 +87,14 @@ if docker info >/dev/null 2>&1; then
     test "$(readlink /usr/share/greeter/conf)" = /etc/greeter
     test "$(stat -c %U /var/log/greeter)" = greeter
     APP_CONF=/etc/greeter/app.conf greeter Deder
+    greeter-upper Deder
     DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq greeter >/dev/null
     ! getent passwd greeter >/dev/null
     ! test -e /var/log/greeter
     echo purged
   ')"
   echo "deb: $out"
-  [[ "$out" == *"Hello, Deder! (from app.conf)"* && "$out" == *purged* ]]
+  [[ "$out" == *"Hello, Deder! (from app.conf)"* && "$out" == *"HELLO, DEDER!"* && "$out" == *purged* ]]
 fi
 
 # Container images, built without the Docker daemon; run them if Docker is available

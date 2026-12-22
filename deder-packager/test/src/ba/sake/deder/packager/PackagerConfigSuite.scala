@@ -23,7 +23,7 @@ class PackagerConfigSuite extends munit.FunSuite {
   test("unset fields fall back to the module's own values") {
     assertEquals(
       PackagerConfigNormalizer.normalize("app", config("")),
-      ResolvedPackagerConfig(None, None, None, Seq.empty, Seq.empty, defaultJlink, defaultDebian, defaultDocker)
+      ResolvedPackagerConfig(None, None, None, Seq.empty, Seq.empty, Seq.empty, Seq.empty, defaultJlink, defaultDebian, defaultDocker)
     )
   }
 
@@ -42,6 +42,8 @@ class PackagerConfigSuite extends munit.FunSuite {
         Some("a.Main"),
         Seq("-Xss2m"),
         Seq("conf/a.conf" -> "conf/a.conf"),
+        Seq.empty,
+        Seq.empty,
         defaultJlink,
         defaultDebian,
         defaultDocker
@@ -75,6 +77,20 @@ class PackagerConfigSuite extends munit.FunSuite {
         Seq("linux/amd64", "linux/arm64"), Seq(8080), Seq("/opt/app/data"), Seq("serve"), Map("A" -> "1"),
         Map("team" -> "x"), Some("1000"), true)
     )
+  }
+
+  test("launcher settings, with module overrides") {
+    val cfg = config(
+      """config {
+        |  defaults { launcherEnv { ["MODE"] = "prod" } }
+        |  modules { ["app"] { extraLaunchers = new Mapping { ["migrate"] = "a.Migrate" } } }
+        |}""".stripMargin
+    )
+    val app = PackagerConfigNormalizer.normalize("app", cfg)
+    assertEquals(app.extraLaunchers, Seq("migrate" -> "a.Migrate"))
+    assertEquals(app.launcherEnv, Seq("MODE" -> "prod"))
+    intercept[Exception](config("""config { defaults { launcherEnv { ["BAD-NAME"] = "x" } } }"""))
+    intercept[Exception](config("""config { defaults { extraLaunchers { ["../evil"] = "a.Main" } } }"""))
   }
 
   test("jlink settings, with module overrides") {

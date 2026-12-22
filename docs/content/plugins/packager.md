@@ -60,6 +60,9 @@ Both launchers handle these arguments, like sbt-native-packager's, and pass ever
 | `-J<option>` | JVM option, e.g. `-J-Xmx2g` |
 | `-D<name>=<value>` | System property. On Windows, quote it: `"-Dname=value"` (cmd.exe splits at `=`). |
 | `-jvm-debug <port>` | Lets a debugger attach on the port |
+| `-java-home <path>` | The Java installation to use |
+| `-v`, `-verbose` | Print the `java` command before running it |
+| `-h`, `--help` | Print the usage |
 | `--` | Everything after it goes to the application, even arguments that look like the ones above |
 
 `conf/application.ini`, if the package has one (add it with `mappings`), holds default arguments, one per line, read as if they came first on the command line. Lines starting with `#` are comments:
@@ -70,7 +73,9 @@ Both launchers handle these arguments, like sbt-native-packager's, and pass ever
 -Dconfig.file=conf/app.conf
 ```
 
-JVM options come in this order, so later ones win: the configured `jvmOptions`, the `JAVA_OPTS` environment variable, `conf/application.ini`, the command line.
+Java is the one given with `-java-home`, else the bundled runtime in `jre/` (see jlink below), else `$JAVA_HOME/bin/java`, else `java`. JVM options come in this order, so later ones win: the configured `jvmOptions`, the `JAVA_OPTS` environment variable, the application's own variable (`<NAME>_OPTS`, e.g. `GREETER_OPTS`), `conf/application.ini`, the command line.
+
+`extraLaunchers` adds launchers for other main classes, with the same classpath and options, e.g. `extraLaunchers = new Mapping { ["greeter-admin"] = "example.Admin" }` adds `bin/greeter-admin`. `launcherEnv` sets environment variables in all launchers, unless they are set already, e.g. `launcherEnv = new Mapping { ["APP_ENV"] = "production" }`.
 
 ## Configuration
 
@@ -83,6 +88,8 @@ Set fields in `defaults` or override them in `modules["module-id"]`. In an overr
 | `mainClass` | the module's main class | Main class the launchers run. |
 | `jvmOptions` | `{}` | JVM options the launchers pass to `java`, before `JAVA_OPTS`. |
 | `mappings` | `{}` | Extra files and directories: path relative to the module root, to path in the package. |
+| `extraLaunchers` | `{}` | More launchers: name to main class. |
+| `launcherEnv` | `{}` | Environment variables the launchers set when not set already. |
 | `jlink` | `false` | Bundle a Java runtime in `jre/`, see below. |
 | `jlinkModules` | `{}` | Modules to add to the runtime besides those `jdeps` finds. |
 | `jlinkOptions` | `--strip-debug`, `--no-header-files`, `--no-man-pages`, `--compress=zip-6` | Options for `jlink`. Use `--compress=2` instead on JDKs older than 21. |
@@ -111,7 +118,7 @@ With `jlink = true`, the package gets a Java runtime in `jre/` with only the mod
 
 The package installs:
 
-- the staged application in `/usr/share/<name>`, with `/usr/bin/<name>` linking to its launcher (the `.bat` launcher is left out),
+- the staged application in `/usr/share/<name>`, with a link in `/usr/bin` for each launcher (the `.bat` launchers are left out),
 - its `conf/` directory in `/etc/<name>`, linked from `/usr/share/<name>/conf`. Files in `/etc` are conffiles: `dpkg` keeps your changes to them on upgrade.
 
 It depends on `java17-runtime-headless`, which OpenJDK 17 and every newer OpenJDK package provide; set `debianDepends` for something else. A bundled runtime (`jlink`) is included only when the package is built on Linux: the package is then for that architecture and depends on no Java. Built elsewhere, the runtime is left out with a warning.

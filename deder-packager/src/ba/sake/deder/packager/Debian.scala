@@ -18,7 +18,9 @@ final case class DebianSettings(
     depends: Seq[String],
     section: String,
     serverApp: Boolean,
-    user: String
+    user: String,
+    /** The main launcher in `bin/`, run by the service. */
+    launcher: String
 )
 
 /** Builds `.deb` packages without `dpkg`: an `ar` archive of `debian-binary`, `control.tar.gz` and `data.tar.gz`. */
@@ -63,7 +65,7 @@ object Debian {
     */
   def entries(stagedDir: os.Path, settings: DebianSettings, includeRuntime: Boolean, generated: os.Path): Seq[Entry] = {
     val name = settings.packageName
-    val launcherName = os.list(stagedDir / "bin").map(_.last).find(f => !f.endsWith(".bat")).getOrElse(name)
+    val launcherNames = os.list(stagedDir / "bin").map(_.last).filterNot(_.endsWith(".bat")).sorted
     val app = appDir(name)
     val conf = confDir(name)
     def skipped(p: os.Path) = p == stagedDir / "jre" && !includeRuntime
@@ -80,12 +82,12 @@ object Debian {
     }
     val hasConf = os.isDir(stagedDir / "conf")
     val links =
-      Seq(Entry.Symlink(s"usr/bin/$launcherName", s"../share/$name/bin/$launcherName")) ++
+      launcherNames.map(l => Entry.Symlink(s"usr/bin/$l", s"../share/$name/bin/$l")) ++
         Option.when(hasConf || settings.serverApp)(Entry.Symlink(s"$app/conf", s"/$conf"))
     val server =
       if !settings.serverApp then Seq.empty
       else {
-        os.write.over(generated / "service", systemdUnit(settings, launcherName), createFolders = true)
+        os.write.over(generated / "service", systemdUnit(settings), createFolders = true)
         os.write.over(generated / "default", defaultFile(name), createFolders = true)
         Seq(
           Entry.Dir(logDir(name)),
@@ -126,7 +128,7 @@ object Debian {
       description.map("\n" + _).mkString + "\n"
   }
 
-  def systemdUnit(settings: DebianSettings, launcherName: String): String = {
+  def systemdUnit(settings: DebianSettings): String = {
     val app = s"/${appDir(settings.packageName)}"
     s"""[Unit]
        |Description=${settings.summary}
@@ -136,7 +138,7 @@ object Debian {
        |Type=simple
        |EnvironmentFile=-/etc/default/${settings.packageName}
        |WorkingDirectory=$app
-       |ExecStart=$app/bin/$launcherName
+       |ExecStart=$app/bin/${settings.launcher}
        |User=${settings.user}
        |Group=${settings.user}
        |Restart=on-failure
