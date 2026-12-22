@@ -21,6 +21,7 @@ object PackagerTasks {
       stage,
       zipTask(stage),
       tgzTask(stage),
+      debianTask(config, stage, core),
       docker("dockerImageTar", "Build a container image into a tar file, for `docker load -i`", ctx =>
         DockerImage.Target.Tar(ctx.out / "image.tar")),
       docker("dockerImageBuild", "Build a container image into the local Docker daemon", _ => DockerImage.Target.Daemon),
@@ -154,6 +155,50 @@ object PackagerTasks {
         }
         ctx.log.info(s"Staged $mainClass with ${lib.size} JAR(s) in ${dir.relativeTo(ctx.projectRoot)}")
         dir
+      }
+
+  /** Builds a `.deb` package of the staged application. */
+  def debianTask(config: Packager.PackagerPluginConfig, stage: PluginTask[os.Path], core: CoreTasks): PluginTask[os.Path] =
+    TaskBuilder[os.Path]("debianPackage")
+      .withDescription("Package the staged application as a .deb, optionally installed as a systemd service")
+      .withCategory(Category)
+      .withSupportedModuleTypes(ModuleTypes)
+      .dependsOn(stage)
+      .dependsOn(core.publishCoordinates)
+      .build { ctx =>
+        val (stagedDir, coordinates) = ctx.depResults
+        val moduleConfig = PackagerConfigNormalizer.normalize(ctx.module.id, config)
+        val debian = moduleConfig.debian
+        val name = Debian.packageName(moduleConfig.name.getOrElse(ctx.module.id))
+        val version = moduleConfig.version.orElse(coordinates.map(_.version)).getOrElse(
+          throw RuntimeException(s"A .deb package needs a version: set version in the packager config of ${ctx.module.id}")
+        )
+        val hasRuntime = os.exists(stagedDir / "jre")
+        val onLinux = System.getProperty("os.name").toLowerCase.startsWith("linux")
+        val includeRuntime = hasRuntime && onLinux
+        if hasRuntime && !onLinux then
+          ctx.log.warn("The bundled runtime is left out of the .deb package: it was made for this OS, not for Linux")
+        val settings = DebianSettings(
+          packageName = name,
+          version = Debian.checkVersion(version),
+          architecture = if includeRuntime then Debian.hostArchitecture else "all",
+          maintainer = debian.maintainer.getOrElse(
+            throw RuntimeException(
+              s"A .deb package needs a maintainer: set debianMaintainer in the packager config of ${ctx.module.id}"
+            )
+          ),
+          summary = debian.summary.getOrElse(name),
+          description = debian.description,
+          depends = debian.depends.getOrElse(if includeRuntime then Seq.empty else Seq("java17-runtime-headless")),
+          section = debian.section,
+          serverApp = debian.serverApp,
+          user = debian.serverUser.getOrElse(name)
+        )
+        os.remove.all(ctx.out)
+        val entries = Debian.entries(stagedDir, settings, includeRuntime, ctx.out / "generated")
+        val deb = Debian.write(settings, entries, ctx.out / s"${name}_${version}_${settings.architecture}.deb")
+        ctx.log.info(s"Packaged ${deb.relativeTo(ctx.projectRoot)}")
+        deb
       }
 
   def zipTask(stage: PluginTask[os.Path]): PluginTask[os.Path] =

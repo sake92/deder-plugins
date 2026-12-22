@@ -58,7 +58,7 @@ Each plugin also has an `examples/` folder in this GitHub repository.
 | **[Squery](plugins/squery.html)** | [early-access](config/deder-squery/early-access/SqueryPlugin.pkl) |
 | Generates Scala row models and DAOs from a JDBC database. | |
 | **[Packager](plugins/packager.html)** | [early-access](config/deder-packager/early-access/PackagerPlugin.pkl) |
-| Packages applications as zip and tar.gz archives with launcher scripts. | |
+| Packages applications as zip, tar.gz, .deb and container images with launcher scripts. | |
 | **[JaCoCo](plugins/jacoco.html)** | [early-access](config/deder-jacoco/early-access/JacocoPlugin.pkl) |
 | Measures line, branch and instruction coverage of Java and Scala code. | |
 | **[Scoverage](plugins/scoverage.html)** | [early-access](config/deder-scoverage/early-access/ScoveragePlugin.pkl) |

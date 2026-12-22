@@ -1,6 +1,6 @@
 ---
 title: Packager
-description: Package applications as zip and tar.gz archives with launcher scripts
+description: Package applications as zip, tar.gz, .deb and container images with launcher scripts
 pagination:
   enabled: false
 layout: page.html
@@ -8,7 +8,7 @@ layout: page.html
 
 # Packager
 
-Packages a Java or Scala application as a directory, zip, tar.gz or container image, with launcher scripts, like the universal format of [sbt-native-packager](https://www.scala-sbt.org/sbt-native-packager/formats/universal.html):
+Packages a Java or Scala application as a directory, zip, tar.gz, `.deb` or container image, with launcher scripts, like the universal format of [sbt-native-packager](https://www.scala-sbt.org/sbt-native-packager/formats/universal.html):
 
 ```
 greeter-1.0.0/
@@ -96,6 +96,46 @@ With `jlink = true`, the package gets a Java runtime in `jre/` with only the mod
 - It runs only on the OS and architecture of that JDK: a package made on macOS has a macOS runtime. Container images leave `jre/` out and use the base image's Java.
 - The runtime is made again only when the JARs, the modules, the options or the JDK change (`universalJlink` task).
 
+## Debian packages
+
+`deder exec -t debianPackage -m app` builds `.deder/out/app/debianPackage/<name>_<version>_all.deb`, without needing `dpkg`. It needs `debianMaintainer` and a version (from `version` or the module's `pomSettings`).
+
+```pkl
+["app"] {
+  name = "greeter"
+  debianMaintainer = "Jane Doe <jane@example.com>"
+  debianSummary = "Greets people"
+  serverApp = true
+}
+```
+
+The package installs:
+
+- the staged application in `/usr/share/<name>`, with `/usr/bin/<name>` linking to its launcher (the `.bat` launcher is left out),
+- its `conf/` directory in `/etc/<name>`, linked from `/usr/share/<name>/conf`. Files in `/etc` are conffiles: `dpkg` keeps your changes to them on upgrade.
+
+It depends on `java17-runtime-headless`, which OpenJDK 17 and every newer OpenJDK package provide; set `debianDepends` for something else. A bundled runtime (`jlink`) is included only when the package is built on Linux: the package is then for that architecture and depends on no Java. Built elsewhere, the runtime is left out with a warning.
+
+### Server applications
+
+With `serverApp = true`, the application is installed as a systemd service, like sbt-native-packager's Java server archetype:
+
+- a system user and group (`serverUser`, default the package name), created on install,
+- `/lib/systemd/system/<name>.service`, which runs the launcher as that user in `/usr/share/<name>`, restarts it on failure and reads its environment from `/etc/default/<name>` (a conffile, e.g. for `JAVA_OPTS`),
+- `/var/log/<name>`, owned by the user and linked from `/usr/share/<name>/logs`.
+
+On install the service is enabled and (re)started, and on removal stopped and disabled, when systemd is running (not in most containers). Purging the package also deletes the log directory, the user and the group.
+
+| Field | Default | Purpose |
+|-------|---------|---------|
+| `debianMaintainer` | none | Package maintainer, e.g. `"Jane Doe <jane@example.com>"`. Needed. |
+| `debianSummary` | the package name | One-line description. |
+| `debianDescription` | none | Longer description; blank lines separate paragraphs. |
+| `debianDepends` | `java17-runtime-headless`, or none with a bundled runtime | Packages it depends on. |
+| `debianSection` | `"java"` | Package section. |
+| `serverApp` | `false` | Install as a systemd service. |
+| `serverUser` | the package name | User and group the service runs as. |
+
 ## Tasks
 
 | Task | What it does |
@@ -105,6 +145,7 @@ With `jlink = true`, the package gets a Java runtime in `jre/` with only the mod
 | `universalStage` | Lays out the package directory. |
 | `universalZip` | Packages the staged directory as a zip. |
 | `universalTgz` | Packages the staged directory as a tar.gz. |
+| `debianPackage` | Packages the staged directory as a `.deb`, see above. |
 | `dockerImageTar` | Builds a container image into `.deder/out/<module>/dockerImageTar/image.tar`, for `docker load -i`. |
 | `dockerImageBuild` | Builds a container image into the local Docker daemon. |
 | `dockerImagePush` | Builds a container image and pushes it to its registry. |

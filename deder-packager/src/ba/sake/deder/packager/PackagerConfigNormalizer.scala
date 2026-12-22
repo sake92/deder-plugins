@@ -20,6 +20,16 @@ final case class ResolvedDockerConfig(
 
 final case class ResolvedJlinkConfig(enabled: Boolean, modules: Seq[String], options: Seq[String])
 
+final case class ResolvedDebianConfig(
+    maintainer: Option[String],
+    summary: Option[String],
+    description: Option[String],
+    depends: Option[Seq[String]],
+    section: String,
+    serverApp: Boolean,
+    serverUser: Option[String]
+)
+
 final case class ResolvedPackagerConfig(
     name: Option[String],
     version: Option[String],
@@ -27,6 +37,7 @@ final case class ResolvedPackagerConfig(
     jvmOptions: Seq[String],
     mappings: Seq[(String, String)],
     jlink: ResolvedJlinkConfig,
+    debian: ResolvedDebianConfig,
     docker: ResolvedDockerConfig
 )
 
@@ -54,6 +65,15 @@ object PackagerConfigNormalizer {
         enabled = pick(_.jlink, java.lang.Boolean.valueOf(defaults.jlink)).get.booleanValue,
         modules = list(_.jlinkModules, defaults.jlinkModules),
         options = list(_.jlinkOptions, defaults.jlinkOptions)
+      ),
+      debian = ResolvedDebianConfig(
+        maintainer = pick(_.debianMaintainer, defaults.debianMaintainer),
+        summary = pick(_.debianSummary, defaults.debianSummary),
+        description = pick(_.debianDescription, defaults.debianDescription),
+        depends = pick(_.debianDepends, defaults.debianDepends).map(_.asScala.toSeq),
+        section = pick(_.debianSection, defaults.debianSection).get,
+        serverApp = pick(_.serverApp, java.lang.Boolean.valueOf(defaults.serverApp)).get.booleanValue,
+        serverUser = pick(_.serverUser, defaults.serverUser)
       ),
       docker = ResolvedDockerConfig(
         baseImage = pick(_.dockerBaseImage, defaults.dockerBaseImage).get,

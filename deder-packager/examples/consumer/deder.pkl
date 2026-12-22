@@ -20,6 +20,9 @@ plugins {
             ["conf/application.ini"] = "conf/application.ini"
           }
           dockerEnv = new Mapping { ["APP_CONF"] = "conf/app.conf" }
+          debianMaintainer = "Deder Example <deder@example.com>"
+          debianSummary = "Greets people"
+          serverApp = true
         }
       }
     }

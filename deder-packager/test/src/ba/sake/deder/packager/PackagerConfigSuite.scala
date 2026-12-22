@@ -14,6 +14,8 @@ class PackagerConfigSuite extends munit.FunSuite {
     Seq("--strip-debug", "--no-header-files", "--no-man-pages", "--compress=zip-6")
   )
 
+  private val defaultDebian = ResolvedDebianConfig(None, None, None, None, "java", false, None)
+
   private val defaultDocker =
     ResolvedDockerConfig("eclipse-temurin:21-jre", "launcher", None, Seq.empty, Seq("linux/amd64"), Seq.empty, Seq.empty,
       Seq.empty, Map.empty, Map.empty, None, false)
@@ -21,7 +23,7 @@ class PackagerConfigSuite extends munit.FunSuite {
   test("unset fields fall back to the module's own values") {
     assertEquals(
       PackagerConfigNormalizer.normalize("app", config("")),
-      ResolvedPackagerConfig(None, None, None, Seq.empty, Seq.empty, defaultJlink, defaultDocker)
+      ResolvedPackagerConfig(None, None, None, Seq.empty, Seq.empty, defaultJlink, defaultDebian, defaultDocker)
     )
   }
 
@@ -41,6 +43,7 @@ class PackagerConfigSuite extends munit.FunSuite {
         Seq("-Xss2m"),
         Seq("conf/a.conf" -> "conf/a.conf"),
         defaultJlink,
+        defaultDebian,
         defaultDocker
       )
     )
@@ -80,6 +83,21 @@ class PackagerConfigSuite extends munit.FunSuite {
       PackagerConfigNormalizer.normalize("app", cfg).jlink,
       defaultJlink.copy(enabled = true, modules = Seq("java.naming"))
     )
+  }
+
+  test("debian settings, with module overrides") {
+    val cfg = config(
+      """config {
+        |  defaults { debianMaintainer = "Jane <jane@example.com>" }
+        |  modules { ["app"] { serverApp = true; serverUser = "svc"; debianDepends = new Listing { "openjdk-21-jre-headless" } } }
+        |}""".stripMargin
+    )
+    assertEquals(
+      PackagerConfigNormalizer.normalize("app", cfg).debian,
+      defaultDebian.copy(maintainer = Some("Jane <jane@example.com>"), depends = Some(Seq("openjdk-21-jre-headless")),
+        serverApp = true, serverUser = Some("svc"))
+    )
+    intercept[Exception](config("""config { defaults { serverUser = "Bad User" } }"""))
   }
 
   test("docker platform and ports are validated") {

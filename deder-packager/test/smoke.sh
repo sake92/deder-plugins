@@ -62,6 +62,30 @@ echo "jlink: $out ($(du -sh "$app/jre" | cut -f1) runtime)"
 [[ "$out" == "Hello, Deder! (from app.conf)" ]]
 rm -rf "$dir"
 
+# A .deb package with a systemd service (the bundled runtime is left out when not built on Linux)
+deder exec --no-color -t debianPackage -m app
+deb=.deder/out/app/debianPackage/greeter_1.0.0_all.deb
+[[ -f $deb ]]
+if docker info >/dev/null 2>&1; then
+  out="$(docker run --rm -v "$PWD/$deb:/tmp/greeter.deb:ro" debian:trixie-slim sh -ec '
+    dpkg-deb --info /tmp/greeter.deb | grep -q "Package: greeter"
+    apt-get update -qq
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/greeter.deb >/dev/null
+    getent passwd greeter >/dev/null
+    test -f /lib/systemd/system/greeter.service
+    test -f /etc/default/greeter
+    test "$(readlink /usr/share/greeter/conf)" = /etc/greeter
+    test "$(stat -c %U /var/log/greeter)" = greeter
+    APP_CONF=/etc/greeter/app.conf greeter Deder
+    DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq greeter >/dev/null
+    ! getent passwd greeter >/dev/null
+    ! test -e /var/log/greeter
+    echo purged
+  ')"
+  echo "deb: $out"
+  [[ "$out" == *"Hello, Deder! (from app.conf)"* && "$out" == *purged* ]]
+fi
+
 # Container images, built without the Docker daemon; run them if Docker is available
 # (the bundled runtime is left out: it is for the OS that made it)
 deder exec --no-color -t dockerImageTar -m app

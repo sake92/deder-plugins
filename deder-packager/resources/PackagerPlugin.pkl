@@ -42,6 +42,23 @@ class ModuleDefaults {
   /// Options for `jlink`. `--compress=zip-6` needs JDK 21 or newer; use `--compress=2` on older ones.
   jlinkOptions: Listing<String> = new { "--strip-debug"; "--no-header-files"; "--no-man-pages"; "--compress=zip-6" }
 
+  /// Maintainer of the `.deb` package, e.g. "Jane Doe <jane@example.com>". Needed by `debianPackage`.
+  debianMaintainer: String(!isEmpty)? = null
+  /// One-line description of the `.deb` package. Unset means the package name.
+  debianSummary: String(!isEmpty)? = null
+  /// Longer description of the `.deb` package; blank lines separate paragraphs.
+  debianDescription: String? = null
+  /// Packages the `.deb` package depends on, e.g. "openjdk-21-jre-headless". Unset means
+  /// "java17-runtime-headless" (provided by OpenJDK 17 and newer), or none with a bundled runtime.
+  debianDepends: Listing<String>? = null
+  /// Section of the `.deb` package.
+  debianSection: String(!isEmpty) = "java"
+  /// Install the application as a service in the `.deb` package: a systemd unit, a system user and group,
+  /// `/etc/default/<name>` for its environment (e.g. JAVA_OPTS) and a log directory.
+  serverApp: Boolean = false
+  /// User and group the service runs as. Unset means the package name.
+  serverUser: String(matches(Regex("[a-z_][a-z0-9_-]*")))? = null
+
   /// Image the application image is built on. It needs a JRE, and `/bin/sh` for the "launcher" entrypoint.
   dockerBaseImage: String(!isEmpty) = "eclipse-temurin:21-jre"
   /// What the image runs: "launcher" runs `bin/<name>` (needs `/bin/sh`; launcher arguments and
@@ -79,6 +96,13 @@ class ModuleOverride {
   jlink: Boolean? = null
   jlinkModules: Listing<String>? = null
   jlinkOptions: Listing<String>? = null
+  debianMaintainer: String(!isEmpty)? = null
+  debianSummary: String(!isEmpty)? = null
+  debianDescription: String? = null
+  debianDepends: Listing<String>? = null
+  debianSection: String(!isEmpty)? = null
+  serverApp: Boolean? = null
+  serverUser: String(matches(Regex("[a-z_][a-z0-9_-]*")))? = null
   dockerBaseImage: String(!isEmpty)? = null
   dockerRepository: String(!isEmpty)? = null
   dockerTags: Listing<String(!isEmpty)>? = null
