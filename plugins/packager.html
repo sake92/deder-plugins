@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Package applications as zip and tar.gz archives with launcher scripts">
+  <title>Packager | Deder Plugins</title>
+  <link rel="canonical" href="https://sake92.github.io/deder-plugins/plugins/packager.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Packager">
+  <meta property="og:description" content="Package applications as zip and tar.gz archives with launcher scripts">
+  <meta property="og:url" content="https://sake92.github.io/deder-plugins/plugins/packager.html">
+  <meta property="og:site_name" content="Deder Plugins">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Packager">
+  <meta name="twitter:description" content="Package applications as zip and tar.gz archives with launcher scripts">
+  <link rel="shortcut icon" href="https://sake92.github.io/deder-plugins/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/deder-plugins/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/deder-plugins/">Deder Plugins</a>
+    <div></div>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="packager">Packager<a href="#packager" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>Packages a Java or Scala application as a directory, zip, tar.gz or container image, with launcher scripts, like the universal format of <a href="https://www.scala-sbt.org/sbt-native-packager/formats/universal.html">sbt-native-packager</a>:</p>
+     <pre><code class="language- hljs language-nix" data-highlighted="yes">greeter-<span class="hljs-number">1.0</span>.<span class="hljs-number">0</span><span class="hljs-symbol">/</span>
+  bin<span class="hljs-symbol">/greeter</span>        <span class="hljs-comment"># POSIX shell launcher</span>
+  bin<span class="hljs-symbol">/greeter.bat</span>    <span class="hljs-comment"># Windows launcher</span>
+  lib<span class="hljs-symbol">/app.jar</span>        <span class="hljs-comment"># the module, then the modules it depends on</span>
+  lib<span class="hljs-symbol">/core.jar</span>
+  lib<span class="hljs-symbol">/os-lib_3-0.11.4.jar</span>
+  conf<span class="hljs-symbol">/app.conf</span>      <span class="hljs-comment"># extra files from `mappings`</span>
+</code></pre>
+     <p>Needs a Deder server newer than 0.25.0: use the early-access server, e.g. <code>amends "https://sake92.github.io/deder/config/early-access/DederProject.pkl"</code>.</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-packager/early-access/PackagerPlugin.pkl"</span> <span class="hljs-keyword">as</span> Packager</span>
+
+<span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> Packager.<span class="hljs-property">PackagerPlugin</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">modules</span> {
+        [<span class="hljs-string">"app"</span>] {
+          <span class="hljs-property">name</span> = <span class="hljs-string">"greeter"</span>
+          <span class="hljs-property">jvmOptions</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Listing</span> { <span class="hljs-string">"-Xmx512m"</span> }
+          <span class="hljs-property">mappings</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Mapping</span> { [<span class="hljs-string">"conf/app.conf"</span>] = <span class="hljs-string">"conf/app.conf"</span> }
+        }
+      }
+    }
+  }
+}
+</code></pre>
+     <pre><code class="language-sh hljs language-bash" data-highlighted="yes">deder <span class="hljs-built_in">exec</span> -t universalZip -m app   <span class="hljs-comment"># .deder/out/app/universalZip/greeter-1.0.0.zip</span>
+deder <span class="hljs-built_in">exec</span> -t universalTgz -m app   <span class="hljs-comment"># .deder/out/app/universalTgz/greeter-1.0.0.tgz</span>
+deder <span class="hljs-built_in">exec</span> -t universalStage -m app <span class="hljs-comment"># just the directory, .deder/out/app/universalStage/greeter-1.0.0</span>
+</code></pre>
+     <p>The archives contain one top-level directory, <code>&lt;name&gt;-&lt;version&gt;</code>, and keep the launchers executable. Unpack one and run <code>bin/greeter</code>; arguments are passed to the application.</p>
+     <h2 id="launchers">Launchers<a href="#launchers" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li><code>bin/&lt;name&gt;</code> is a POSIX <code>sh</code> script. It finds the package directory (following symlinks, so you can link it from a directory on <code>PATH</code>), uses <code>$JAVA_HOME/bin/java</code> if <code>JAVA_HOME</code> is set and <code>java</code> otherwise, and runs the main class with the JARs of <code>lib/</code> in classpath order.</li>
+      <li><code>bin/&lt;name&gt;.bat</code> does the same on Windows, with a <code>lib\*</code> classpath wildcard to stay under cmd.exe's command length limit.</li>
+     </ul>
+     <p>Both launchers handle these arguments, like sbt-native-packager's, and pass everything else to the application:</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Argument</th>
+        <th>Meaning</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>-J&lt;option&gt;</code></td>
+        <td>JVM option, e.g. <code>-J-Xmx2g</code></td>
+       </tr>
+       <tr>
+        <td><code>-D&lt;name&gt;=&lt;value&gt;</code></td>
+        <td>System property. On Windows, quote it: <code>"-Dname=value"</code> (cmd.exe splits at <code>=</code>).</td>
+       </tr>
+       <tr>
+        <td><code>-jvm-debug &lt;port&gt;</code></td>
+        <td>Lets a debugger attach on the port</td>
+       </tr>
+       <tr>
+        <td><code>--</code></td>
+        <td>Everything after it goes to the application, even arguments that look like the ones above</td>
+       </tr>
+      </tbody>
+     </table>
+     <p><code>conf/application.ini</code>, if the package has one (add it with <code>mappings</code>), holds default arguments, one per line, read as if they came first on the command line. Lines starting with <code>#</code> are comments:</p>
+     <pre><code class="language- hljs language-stata" data-highlighted="yes"># <span class="hljs-keyword">conf</span>/application.ini
+-J-Xmx1g
+-Dconfig.<span class="hljs-keyword">file</span>=<span class="hljs-keyword">conf</span>/<span class="hljs-keyword">app</span>.<span class="hljs-keyword">conf</span>
+</code></pre>
+     <p>JVM options come in this order, so later ones win: the configured <code>jvmOptions</code>, the <code>JAVA_OPTS</code> environment variable, <code>conf/application.ini</code>, the command line.</p>
+     <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. In an override, write lists and maps with their type, e.g. <code>jvmOptions = new Listing { ... }</code> and <code>mappings = new Mapping { ... }</code>.</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Field</th>
+        <th>Default</th>
+        <th>Purpose</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>name</code></td>
+        <td>module id</td>
+        <td>Name of the launchers and of the package.</td>
+       </tr>
+       <tr>
+        <td><code>version</code></td>
+        <td>version of the module's <code>pomSettings</code>, if any</td>
+        <td>Version in the package name. Without one the package is just <code>&lt;name&gt;</code>.</td>
+       </tr>
+       <tr>
+        <td><code>mainClass</code></td>
+        <td>the module's main class</td>
+        <td>Main class the launchers run.</td>
+       </tr>
+       <tr>
+        <td><code>jvmOptions</code></td>
+        <td><code>{}</code></td>
+        <td>JVM options the launchers pass to <code>java</code>, before <code>JAVA_OPTS</code>.</td>
+       </tr>
+       <tr>
+        <td><code>mappings</code></td>
+        <td><code>{}</code></td>
+        <td>Extra files and directories: path relative to the module root, to path in the package.</td>
+       </tr>
+      </tbody>
+     </table>
+     <h2 id="tasks">Tasks<a href="#tasks" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <table>
+      <thead>
+       <tr>
+        <th>Task</th>
+        <th>What it does</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>universalModuleJars</code></td>
+        <td>JARs of the module and of the modules it depends on.</td>
+       </tr>
+       <tr>
+        <td><code>universalStage</code></td>
+        <td>Lays out the package directory.</td>
+       </tr>
+       <tr>
+        <td><code>universalZip</code></td>
+        <td>Packages the staged directory as a zip.</td>
+       </tr>
+       <tr>
+        <td><code>universalTgz</code></td>
+        <td>Packages the staged directory as a tar.gz.</td>
+       </tr>
+       <tr>
+        <td><code>dockerImageTar</code></td>
+        <td>Builds a container image into <code>.deder/out/&lt;module&gt;/dockerImageTar/image.tar</code>, for <code>docker load -i</code>.</td>
+       </tr>
+       <tr>
+        <td><code>dockerImageBuild</code></td>
+        <td>Builds a container image into the local Docker daemon.</td>
+       </tr>
+       <tr>
+        <td><code>dockerImagePush</code></td>
+        <td>Builds a container image and pushes it to its registry.</td>
+       </tr>
+      </tbody>
+     </table>
+     <p>All of them exist for Java and Scala (JVM) modules.</p>
+     <h2 id="container-images">Container images<a href="#container-images" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>The <code>docker*</code> tasks build an image with <a href="https://github.com/GoogleContainerTools/jib">Jib</a>: no Dockerfile, and no Docker daemon, except for <code>dockerImageBuild</code>, which loads the image into one.</p>
+     <pre><code class="language-sh hljs language-bash" data-highlighted="yes">deder <span class="hljs-built_in">exec</span> -t dockerImageTar -m app &amp;&amp; docker load -i .deder/out/app/dockerImageTar/image.tar
+deder <span class="hljs-built_in">exec</span> -t dockerImageBuild -m app
+deder <span class="hljs-built_in">exec</span> -t dockerImagePush -m app
+docker run --<span class="hljs-built_in">rm</span> greeter:1.0.0
+</code></pre>
+     <p>The image is the base image plus the staged package in <code>/opt/&lt;name&gt;</code>, which is also the working directory. The entrypoint is the launcher, <code>/opt/&lt;name&gt;/bin/&lt;name&gt;</code>, so <code>docker run</code> arguments go to it: <code>-D</code>, <code>-J</code> and <code>-jvm-debug</code> work, and <code>conf/application.ini</code> is read. The base image therefore needs a JRE and <code>/bin/sh</code> (the default, <code>eclipse-temurin:21-jre</code>, has both; distroless images do not).</p>
+     <p>The package is split into three layers, so a rebuild only replaces what changed: the dependency JARs, the JARs of the module and the modules it depends on, then the launchers and extra files.</p>
+     <p>The image is tagged <code>&lt;repository&gt;:&lt;tag&gt;</code> for every tag. Pushing (and pulling a private base image) uses the credentials of <code>docker login</code>, from the Docker config and its credential helpers.</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Field</th>
+        <th>Default</th>
+        <th>Purpose</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>dockerBaseImage</code></td>
+        <td><code>"eclipse-temurin:21-jre"</code></td>
+        <td>Image to build on. Needs a JRE and <code>/bin/sh</code>.</td>
+       </tr>
+       <tr>
+        <td><code>dockerRepository</code></td>
+        <td>the package name</td>
+        <td>Image repository, e.g. <code>"ghcr.io/me/greeter"</code>.</td>
+       </tr>
+       <tr>
+        <td><code>dockerTags</code></td>
+        <td>the version, if any, and <code>"latest"</code></td>
+        <td>Image tags.</td>
+       </tr>
+       <tr>
+        <td><code>dockerPlatform</code></td>
+        <td><code>"linux/amd64"</code></td>
+        <td><code>&lt;os&gt;/&lt;architecture&gt;</code> of the image, e.g. <code>"linux/arm64"</code>.</td>
+       </tr>
+       <tr>
+        <td><code>dockerPorts</code></td>
+        <td><code>{}</code></td>
+        <td>TCP ports the image exposes.</td>
+       </tr>
+       <tr>
+        <td><code>dockerEnv</code></td>
+        <td><code>{}</code></td>
+        <td>Environment variables.</td>
+       </tr>
+       <tr>
+        <td><code>dockerLabels</code></td>
+        <td><code>{}</code></td>
+        <td>Labels.</td>
+       </tr>
+       <tr>
+        <td><code>dockerUser</code></td>
+        <td>the base image's</td>
+        <td>User to run as, e.g. <code>"1000:1000"</code>.</td>
+       </tr>
+       <tr>
+        <td><code>dockerAllowInsecureRegistries</code></td>
+        <td><code>false</code></td>
+        <td>Allow registries without HTTPS, e.g. a local test registry.</td>
+       </tr>
+      </tbody>
+     </table>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#packager">Packager</a>
+         <ul>
+          <li><a href="#launchers">Launchers</a></li>
+          <li><a href="#configuration">Configuration</a></li>
+          <li><a href="#tasks">Tasks</a></li>
+          <li><a href="#container-images">Container images</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <footer class="pico container">Deder Plugins | Official Deder Build Tool Plugins</footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/deder-plugins/scripts/code-copy.js"></script>
+ </body>
+</html>
