@@ -44,14 +44,19 @@ object PackagerTasks {
       .dependsOn(stage)
       .dependsOn(moduleJars)
       .dependsOn(core.publishCoordinates)
+      .dependsOn(core.runClasspath)
+      .dependsOn(core.mainClass)
       .build { ctx =>
-        val (stagedDir, jars, coordinates) = ctx.depResults
+        val (stagedDir, jars, coordinates, runClasspath, discoveredMainClass) = ctx.depResults
         val moduleConfig = PackagerConfigNormalizer.normalize(ctx.module.id, config)
         os.makeDir.all(ctx.out)
         val images = DockerImage.build(
           stagedDir = stagedDir,
           moduleJarNames = jars.map(_.last).toSet,
           packageName = moduleConfig.name.getOrElse(ctx.module.id),
+          mainClass = resolveMainClass(ctx.module.id, moduleConfig, discoveredMainClass),
+          libJars = libLayout(jars, runClasspath).map(_._2),
+          jvmOptions = moduleConfig.jvmOptions,
           config = moduleConfig.docker,
           version = moduleConfig.version.orElse(coordinates.map(_.version)),
           target = target(ctx),
@@ -129,11 +134,7 @@ object PackagerTasks {
       .build { ctx =>
         val (jars, runClasspath, discoveredMainClass, coordinates, runtime) = ctx.depResults
         val moduleConfig = PackagerConfigNormalizer.normalize(ctx.module.id, config)
-        val mainClass = moduleConfig.mainClass.orElse(discoveredMainClass).getOrElse(
-          throw RuntimeException(
-            s"Module ${ctx.module.id} has no main class: set mainClass on the module or in the packager config"
-          )
-        )
+        val mainClass = resolveMainClass(ctx.module.id, moduleConfig, discoveredMainClass)
         val name = moduleConfig.name.getOrElse(ctx.module.id)
         val baseName = packageBaseName(name, moduleConfig.version.orElse(coordinates.map(_.version)))
         os.remove.all(ctx.out)
@@ -176,6 +177,11 @@ object PackagerTasks {
         ctx.log.info(s"Packaged ${archive.relativeTo(ctx.projectRoot)}")
         archive
       }
+
+  private def resolveMainClass(moduleId: String, config: ResolvedPackagerConfig, discovered: Option[String]): String =
+    config.mainClass.orElse(discovered).getOrElse(
+      throw RuntimeException(s"Module $moduleId has no main class: set mainClass on the module or in the packager config")
+    )
 
   private[packager] def packageBaseName(name: String, version: Option[String]): String =
     version.fold(name)(v => s"$name-$v")

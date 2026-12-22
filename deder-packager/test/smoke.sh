@@ -82,16 +82,29 @@ if docker info >/dev/null 2>&1; then
   [[ "$out" == "Hello, Deder! (from app.conf)" ]]
   docker rmi greeter:1.0.0 greeter:latest >/dev/null
 
-  # Push to a throwaway local registry, then pull and run from it
+  # A distroless base image has no shell: run java directly; dockerCmd gives the default arguments
+  sed -i.bak 's#dockerEnv = #dockerBaseImage = "gcr.io/distroless/java21-debian12"; dockerEntrypoint = "java"; dockerCmd = new Listing { "Cmd" }; dockerEnv = #' deder.pkl
+  sleep 3 # let the server reload deder.pkl
+  deder exec --no-color -t dockerImageBuild -m app
+  out="$(docker run --rm greeter:1.0.0)"
+  echo "docker (distroless, java entrypoint): $out"
+  [[ "$out" == "Hello, Cmd! (from app.conf)" ]]
+  out="$(docker run --rm greeter:1.0.0 Deder)"
+  [[ "$out" == "Hello, Deder! (from app.conf)" ]]
+  docker rmi greeter:1.0.0 greeter:latest >/dev/null
+
+  # Push a multi-platform image to a throwaway local registry, then pull and run it
   registry="deder-packager-smoke-registry"
   docker run -d --rm -p 5055:5000 --name "$registry" registry:2 >/dev/null
   trap 'docker stop "$registry" >/dev/null 2>&1 || true; cleanup' EXIT
-  sed -i.bak 's#dockerEnv = #dockerRepository = "localhost:5055/greeter"; dockerAllowInsecureRegistries = true; dockerEnv = #' deder.pkl
+  sed -i.bak 's#dockerEnv = #dockerRepository = "localhost:5055/greeter"; dockerAllowInsecureRegistries = true; dockerPlatforms = new Listing { "linux/amd64"; "linux/arm64" }; dockerEnv = #' deder.pkl
   sleep 3 # let the server reload deder.pkl
   deder exec --no-color -t dockerImagePush -m app
+  index="$(curl -s -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json' http://localhost:5055/v2/greeter/manifests/1.0.0)"
+  [[ "$index" == *'"architecture":"amd64"'* && "$index" == *'"architecture":"arm64"'* ]]
   docker pull -q localhost:5055/greeter:1.0.0 >/dev/null
   out="$(docker run --rm localhost:5055/greeter:1.0.0 Deder)"
-  echo "docker (registry): $out"
+  echo "docker (registry, amd64 + arm64): $out"
   [[ "$out" == "Hello, Deder! (from app.conf)" ]]
   docker rmi localhost:5055/greeter:1.0.0 >/dev/null
 fi

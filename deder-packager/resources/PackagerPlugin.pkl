@@ -9,6 +9,11 @@ class PackagerPlugin extends P.DederPlugin {
   config: PackagerPluginConfig = new {}
 }
 
+typealias DockerEntrypoint = "launcher" | "java"
+
+/// `<os>/<architecture>`, e.g. "linux/amd64".
+typealias DockerPlatform = String(matches(Regex("[a-z0-9]+/[a-z0-9]+")))
+
 class PackagerPluginConfig {
   defaults: ModuleDefaults = new {}
   modules: Mapping<String, ModuleOverride>
@@ -37,20 +42,28 @@ class ModuleDefaults {
   /// Options for `jlink`. `--compress=zip-6` needs JDK 21 or newer; use `--compress=2` on older ones.
   jlinkOptions: Listing<String> = new { "--strip-debug"; "--no-header-files"; "--no-man-pages"; "--compress=zip-6" }
 
-  /// Image the application image is built on. It needs a JRE and `/bin/sh` (the entrypoint is the launcher).
+  /// Image the application image is built on. It needs a JRE, and `/bin/sh` for the "launcher" entrypoint.
   dockerBaseImage: String(!isEmpty) = "eclipse-temurin:21-jre"
+  /// What the image runs: "launcher" runs `bin/<name>` (needs `/bin/sh`; launcher arguments and
+  /// `conf/application.ini` work), "java" runs `java` from the base image's PATH directly (e.g. for distroless images).
+  dockerEntrypoint: DockerEntrypoint = "launcher"
   /// Image repository, e.g. "ghcr.io/me/myapp". Unset means the package name.
   dockerRepository: String(!isEmpty)? = null
   /// Image tags. Empty means the version (if there is one) and "latest".
   dockerTags: Listing<String(!isEmpty)> = new {}
-  /// Platform of the image, `<os>/<architecture>`, e.g. "linux/arm64".
-  dockerPlatform: String(matches(Regex("[a-z0-9]+/[a-z0-9]+"))) = "linux/amd64"
+  /// Platforms of the image, `<os>/<architecture>`, e.g. "linux/arm64". Several are only possible when pushing,
+  /// as a multi-platform image.
+  dockerPlatforms: Listing<DockerPlatform>(!isEmpty) = new { "linux/amd64" }
   /// TCP ports the image exposes.
   dockerPorts: Listing<UInt16> = new {}
   /// Environment variables of the image.
   dockerEnv: Mapping<String, String> = new {}
   /// Labels of the image.
   dockerLabels: Mapping<String, String> = new {}
+  /// Directories in the image that are volumes, e.g. "/opt/myapp/data".
+  dockerVolumes: Listing<String(startsWith("/"))> = new {}
+  /// Default arguments of the application, used when `docker run` gets none.
+  dockerCmd: Listing<String> = new {}
   /// User the application runs as, e.g. "1000:1000". Unset means the base image's user.
   dockerUser: String(!isEmpty)? = null
   /// Allow registries without HTTPS (or with a certificate that does not verify), e.g. a local test registry.
@@ -69,7 +82,10 @@ class ModuleOverride {
   dockerBaseImage: String(!isEmpty)? = null
   dockerRepository: String(!isEmpty)? = null
   dockerTags: Listing<String(!isEmpty)>? = null
-  dockerPlatform: String(matches(Regex("[a-z0-9]+/[a-z0-9]+")))? = null
+  dockerEntrypoint: DockerEntrypoint? = null
+  dockerPlatforms: Listing<DockerPlatform>(!isEmpty)? = null
+  dockerVolumes: Listing<String(startsWith("/"))>? = null
+  dockerCmd: Listing<String>? = null
   dockerPorts: Listing<UInt16>? = null
   dockerEnv: Mapping<String, String>? = null
   dockerLabels: Mapping<String, String>? = null

@@ -15,7 +15,8 @@ class PackagerConfigSuite extends munit.FunSuite {
   )
 
   private val defaultDocker =
-    ResolvedDockerConfig("eclipse-temurin:21-jre", None, Seq.empty, "linux/amd64", Seq.empty, Map.empty, Map.empty, None, false)
+    ResolvedDockerConfig("eclipse-temurin:21-jre", "launcher", None, Seq.empty, Seq("linux/amd64"), Seq.empty, Seq.empty,
+      Seq.empty, Map.empty, Map.empty, None, false)
 
   test("unset fields fall back to the module's own values") {
     assertEquals(
@@ -54,7 +55,10 @@ class PackagerConfigSuite extends munit.FunSuite {
         |    ["app"] {
         |      dockerRepository = "ghcr.io/me/app"
         |      dockerTags = new Listing { "edge" }
-        |      dockerPlatform = "linux/arm64"
+        |      dockerPlatforms = new Listing { "linux/amd64"; "linux/arm64" }
+        |      dockerEntrypoint = "java"
+        |      dockerVolumes = new Listing { "/opt/app/data" }
+        |      dockerCmd = new Listing { "serve" }
         |      dockerLabels = new Mapping { ["team"] = "x" }
         |      dockerUser = "1000"
         |      dockerAllowInsecureRegistries = true
@@ -64,8 +68,9 @@ class PackagerConfigSuite extends munit.FunSuite {
     )
     assertEquals(
       PackagerConfigNormalizer.normalize("app", cfg).docker,
-      ResolvedDockerConfig("eclipse-temurin:25-jre", Some("ghcr.io/me/app"), Seq("edge"), "linux/arm64", Seq(8080),
-        Map("A" -> "1"), Map("team" -> "x"), Some("1000"), true)
+      ResolvedDockerConfig("eclipse-temurin:25-jre", "java", Some("ghcr.io/me/app"), Seq("edge"),
+        Seq("linux/amd64", "linux/arm64"), Seq(8080), Seq("/opt/app/data"), Seq("serve"), Map("A" -> "1"),
+        Map("team" -> "x"), Some("1000"), true)
     )
   }
 
@@ -78,7 +83,10 @@ class PackagerConfigSuite extends munit.FunSuite {
   }
 
   test("docker platform and ports are validated") {
-    intercept[Exception](config("""config { defaults { dockerPlatform = "amd64" } }"""))
+    intercept[Exception](config("""config { defaults { dockerPlatforms { "amd64" } } }"""))
+    intercept[Exception](config("""config { defaults { dockerPlatforms = new Listing {} } }"""))
+    intercept[Exception](config("""config { defaults { dockerVolumes { "relative/dir" } } }"""))
+    intercept[Exception](config("""config { defaults { dockerEntrypoint = "bash" } }"""))
     intercept[Exception](config("""config { defaults { dockerPorts { 70000 } } }"""))
   }
 }

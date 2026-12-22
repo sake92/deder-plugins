@@ -122,7 +122,12 @@ deder exec -t dockerImagePush -m app
 docker run --rm greeter:1.0.0
 ```
 
-The image is the base image plus the staged package in `/opt/<name>`, which is also the working directory. The entrypoint is the launcher, `/opt/<name>/bin/<name>`, so `docker run` arguments go to it: `-D`, `-J` and `-jvm-debug` work, and `conf/application.ini` is read. The base image therefore needs a JRE and `/bin/sh` (the default, `eclipse-temurin:21-jre`, has both; distroless images do not).
+The image is the base image plus the staged package in `/opt/<name>`, which is also the working directory, without the bundled `jre/`. What it runs depends on `dockerEntrypoint`:
+
+- `"launcher"` (the default) runs `/opt/<name>/bin/<name>`, so `docker run` arguments go to the launcher: `-D`, `-J` and `-jvm-debug` work, and `conf/application.ini` is read. The base image needs a JRE and `/bin/sh` (the default, `eclipse-temurin:21-jre`, has both).
+- `"java"` runs `java` from the base image's `PATH` with the launcher's classpath and the configured `jvmOptions`, so it works on images without a shell, like `gcr.io/distroless/java21-debian12`. Launcher arguments and `conf/application.ini` don't apply; set JVM options with the `JAVA_TOOL_OPTIONS` environment variable.
+
+`dockerCmd` gives default arguments, used when `docker run` gets none.
 
 The package is split into three layers, so a rebuild only replaces what changed: the dependency JARs, the JARs of the module and the modules it depends on, then the launchers and extra files.
 
@@ -130,10 +135,13 @@ The image is tagged `<repository>:<tag>` for every tag. Pushing (and pulling a p
 
 | Field | Default | Purpose |
 |-------|---------|---------|
-| `dockerBaseImage` | `"eclipse-temurin:21-jre"` | Image to build on. Needs a JRE and `/bin/sh`. |
+| `dockerBaseImage` | `"eclipse-temurin:21-jre"` | Image to build on. Needs a JRE, and `/bin/sh` for the launcher entrypoint. |
+| `dockerEntrypoint` | `"launcher"` | `"launcher"` or `"java"`, see above. |
+| `dockerCmd` | `{}` | Default arguments of the application. |
 | `dockerRepository` | the package name | Image repository, e.g. `"ghcr.io/me/greeter"`. |
 | `dockerTags` | the version, if any, and `"latest"` | Image tags. |
-| `dockerPlatform` | `"linux/amd64"` | `<os>/<architecture>` of the image, e.g. `"linux/arm64"`. |
+| `dockerPlatforms` | `{ "linux/amd64" }` | `<os>/<architecture>` of the image, e.g. `"linux/arm64"`. Several make a multi-platform image, which can only be pushed (`dockerImagePush`). The base image must exist for each. |
+| `dockerVolumes` | `{}` | Directories that are volumes, e.g. `"/opt/greeter/data"`. |
 | `dockerPorts` | `{}` | TCP ports the image exposes. |
 | `dockerEnv` | `{}` | Environment variables. |
 | `dockerLabels` | `{}` | Labels. |
