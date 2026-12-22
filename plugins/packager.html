@@ -4,18 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Package applications as zip and tar.gz archives with launcher scripts">
+  <meta name="description" content="Package applications as zip, tar.gz, .deb and container images with launcher scripts">
   <title>Packager | Deder Plugins</title>
   <link rel="canonical" href="https://sake92.github.io/deder-plugins/plugins/packager.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Packager">
-  <meta property="og:description" content="Package applications as zip and tar.gz archives with launcher scripts">
+  <meta property="og:description" content="Package applications as zip, tar.gz, .deb and container images with launcher scripts">
   <meta property="og:url" content="https://sake92.github.io/deder-plugins/plugins/packager.html">
   <meta property="og:site_name" content="Deder Plugins">
   <meta property="og:locale" content="en">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Packager">
-  <meta name="twitter:description" content="Package applications as zip and tar.gz archives with launcher scripts">
+  <meta name="twitter:description" content="Package applications as zip, tar.gz, .deb and container images with launcher scripts">
   <link rel="shortcut icon" href="https://sake92.github.io/deder-plugins/images/favicon.png" type="image/png">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
@@ -44,7 +44,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
    <div>
     <div class="content">
      <h1 id="packager">Packager<a href="#packager" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
-     <p>Packages a Java or Scala application as a directory, zip, tar.gz or container image, with launcher scripts, like the universal format of <a href="https://www.scala-sbt.org/sbt-native-packager/formats/universal.html">sbt-native-packager</a>:</p>
+     <p>Packages a Java or Scala application as a directory, zip, tar.gz, <code>.deb</code> or container image, with launcher scripts, like the universal format of <a href="https://www.scala-sbt.org/sbt-native-packager/formats/universal.html">sbt-native-packager</a>:</p>
      <pre><code class="language- hljs language-nix" data-highlighted="yes">greeter-<span class="hljs-number">1.0</span>.<span class="hljs-number">0</span><span class="hljs-symbol">/</span>
   bin<span class="hljs-symbol">/greeter</span>        <span class="hljs-comment"># POSIX shell launcher</span>
   bin<span class="hljs-symbol">/greeter.bat</span>    <span class="hljs-comment"># Windows launcher</span>
@@ -102,6 +102,18 @@ deder <span class="hljs-built_in">exec</span> -t universalStage -m app <span cla
         <td>Lets a debugger attach on the port</td>
        </tr>
        <tr>
+        <td><code>-java-home &lt;path&gt;</code></td>
+        <td>The Java installation to use</td>
+       </tr>
+       <tr>
+        <td><code>-v</code>, <code>-verbose</code></td>
+        <td>Print the <code>java</code> command before running it</td>
+       </tr>
+       <tr>
+        <td><code>-h</code>, <code>--help</code></td>
+        <td>Print the usage</td>
+       </tr>
+       <tr>
         <td><code>--</code></td>
         <td>Everything after it goes to the application, even arguments that look like the ones above</td>
        </tr>
@@ -112,7 +124,8 @@ deder <span class="hljs-built_in">exec</span> -t universalStage -m app <span cla
 -J-Xmx1g
 -Dconfig.<span class="hljs-keyword">file</span>=<span class="hljs-keyword">conf</span>/<span class="hljs-keyword">app</span>.<span class="hljs-keyword">conf</span>
 </code></pre>
-     <p>JVM options come in this order, so later ones win: the configured <code>jvmOptions</code>, the <code>JAVA_OPTS</code> environment variable, <code>conf/application.ini</code>, the command line.</p>
+     <p>Java is the one given with <code>-java-home</code>, else the bundled runtime in <code>jre/</code> (see jlink below), else <code>$JAVA_HOME/bin/java</code>, else <code>java</code>. JVM options come in this order, so later ones win: the configured <code>jvmOptions</code>, the <code>JAVA_OPTS</code> environment variable, the application's own variable (<code>&lt;NAME&gt;_OPTS</code>, e.g. <code>GREETER_OPTS</code>), <code>conf/application.ini</code>, the command line.</p>
+     <p><code>extraLaunchers</code> adds launchers for other main classes, with the same classpath and options, e.g. <code>extraLaunchers = new Mapping { ["greeter-admin"] = "example.Admin" }</code> adds <code>bin/greeter-admin</code>. <code>launcherEnv</code> sets environment variables in all launchers, unless they are set already, e.g. <code>launcherEnv = new Mapping { ["APP_ENV"] = "production" }</code>.</p>
      <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. In an override, write lists and maps with their type, e.g. <code>jvmOptions = new Listing { ... }</code> and <code>mappings = new Mapping { ... }</code>.</p>
      <table>
@@ -149,6 +162,108 @@ deder <span class="hljs-built_in">exec</span> -t universalStage -m app <span cla
         <td><code>{}</code></td>
         <td>Extra files and directories: path relative to the module root, to path in the package.</td>
        </tr>
+       <tr>
+        <td><code>extraLaunchers</code></td>
+        <td><code>{}</code></td>
+        <td>More launchers: name to main class.</td>
+       </tr>
+       <tr>
+        <td><code>launcherEnv</code></td>
+        <td><code>{}</code></td>
+        <td>Environment variables the launchers set when not set already.</td>
+       </tr>
+       <tr>
+        <td><code>jlink</code></td>
+        <td><code>false</code></td>
+        <td>Bundle a Java runtime in <code>jre/</code>, see below.</td>
+       </tr>
+       <tr>
+        <td><code>jlinkModules</code></td>
+        <td><code>{}</code></td>
+        <td>Modules to add to the runtime besides those <code>jdeps</code> finds.</td>
+       </tr>
+       <tr>
+        <td><code>jlinkOptions</code></td>
+        <td><code>--strip-debug</code>, <code>--no-header-files</code>, <code>--no-man-pages</code>, <code>--compress=zip-6</code></td>
+        <td>Options for <code>jlink</code>. Use <code>--compress=2</code> instead on JDKs older than 21.</td>
+       </tr>
+      </tbody>
+     </table>
+     <h2 id="bundled-java-runtime-jlink">Bundled Java runtime (jlink)<a href="#bundled-java-runtime-jlink" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>With <code>jlink = true</code>, the package gets a Java runtime in <code>jre/</code> with only the modules the application needs, so it runs where no Java is installed. The launchers use it before <code>JAVA_HOME</code>. A small application gets a runtime of about 30 MB instead of a full JRE.</p>
+     <ul>
+      <li>The modules are found by running <code>jdeps</code> on all the JARs. Modules loaded only by reflection or through <code>ServiceLoader</code> (e.g. <code>java.naming</code> for JNDI, <code>jdk.crypto.ec</code> for some TLS setups on older JDKs) can't be found that way: add them to <code>jlinkModules</code>.</li>
+      <li>The runtime is made from the module's <code>javaHome</code>, or the JDK running Deder, which must be a JDK (it needs <code>jdeps</code>, <code>jlink</code> and the <code>jmods</code>).</li>
+      <li>It runs only on the OS and architecture of that JDK: a package made on macOS has a macOS runtime. Container images leave <code>jre/</code> out and use the base image's Java.</li>
+      <li>The runtime is made again only when the JARs, the modules, the options or the JDK change (<code>universalJlink</code> task).</li>
+     </ul>
+     <h2 id="debian-packages">Debian packages<a href="#debian-packages" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p><code>deder exec -t debianPackage -m app</code> builds <code>.deder/out/app/debianPackage/&lt;name&gt;_&lt;version&gt;_all.deb</code>, without needing <code>dpkg</code>. It needs <code>debianMaintainer</code> and a version (from <code>version</code> or the module's <code>pomSettings</code>).</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes">[<span class="hljs-string">"app"</span>] {
+  <span class="hljs-property">name</span> = <span class="hljs-string">"greeter"</span>
+  <span class="hljs-property">debianMaintainer</span> = <span class="hljs-string">"Jane Doe &lt;jane@example.com&gt;"</span>
+  <span class="hljs-property">debianSummary</span> = <span class="hljs-string">"Greets people"</span>
+  <span class="hljs-property">serverApp</span> = <span class="hljs-literal">true</span>
+}
+</code></pre>
+     <p>The package installs:</p>
+     <ul>
+      <li>the staged application in <code>/usr/share/&lt;name&gt;</code>, with a link in <code>/usr/bin</code> for each launcher (the <code>.bat</code> launchers are left out),</li>
+      <li>its <code>conf/</code> directory in <code>/etc/&lt;name&gt;</code>, linked from <code>/usr/share/&lt;name&gt;/conf</code>. Files in <code>/etc</code> are conffiles: <code>dpkg</code> keeps your changes to them on upgrade.</li>
+     </ul>
+     <p>It depends on <code>java17-runtime-headless</code>, which OpenJDK 17 and every newer OpenJDK package provide; set <code>debianDepends</code> for something else. A bundled runtime (<code>jlink</code>) is included only when the package is built on Linux: the package is then for that architecture and depends on no Java. Built elsewhere, the runtime is left out with a warning.</p>
+     <h3 id="server-applications">Server applications<a href="#server-applications" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h3>
+     <p>With <code>serverApp = true</code>, the application is installed as a systemd service, like sbt-native-packager's Java server archetype:</p>
+     <ul>
+      <li>a system user and group (<code>serverUser</code>, default the package name), created on install,</li>
+      <li><code>/lib/systemd/system/&lt;name&gt;.service</code>, which runs the launcher as that user in <code>/usr/share/&lt;name&gt;</code>, restarts it on failure and reads its environment from <code>/etc/default/&lt;name&gt;</code> (a conffile, e.g. for <code>JAVA_OPTS</code>),</li>
+      <li><code>/var/log/&lt;name&gt;</code>, owned by the user and linked from <code>/usr/share/&lt;name&gt;/logs</code>.</li>
+     </ul>
+     <p>On install the service is enabled and (re)started, and on removal stopped and disabled, when systemd is running (not in most containers). Purging the package also deletes the log directory, the user and the group.</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Field</th>
+        <th>Default</th>
+        <th>Purpose</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>debianMaintainer</code></td>
+        <td>none</td>
+        <td>Package maintainer, e.g. <code>"Jane Doe &lt;jane@example.com&gt;"</code>. Needed.</td>
+       </tr>
+       <tr>
+        <td><code>debianSummary</code></td>
+        <td>the package name</td>
+        <td>One-line description.</td>
+       </tr>
+       <tr>
+        <td><code>debianDescription</code></td>
+        <td>none</td>
+        <td>Longer description; blank lines separate paragraphs.</td>
+       </tr>
+       <tr>
+        <td><code>debianDepends</code></td>
+        <td><code>java17-runtime-headless</code>, or none with a bundled runtime</td>
+        <td>Packages it depends on.</td>
+       </tr>
+       <tr>
+        <td><code>debianSection</code></td>
+        <td><code>"java"</code></td>
+        <td>Package section.</td>
+       </tr>
+       <tr>
+        <td><code>serverApp</code></td>
+        <td><code>false</code></td>
+        <td>Install as a systemd service.</td>
+       </tr>
+       <tr>
+        <td><code>serverUser</code></td>
+        <td>the package name</td>
+        <td>User and group the service runs as.</td>
+       </tr>
       </tbody>
      </table>
      <h2 id="tasks">Tasks<a href="#tasks" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
@@ -165,6 +280,10 @@ deder <span class="hljs-built_in">exec</span> -t universalStage -m app <span cla
         <td>JARs of the module and of the modules it depends on.</td>
        </tr>
        <tr>
+        <td><code>universalJlink</code></td>
+        <td>Makes the bundled Java runtime, when <code>jlink</code> is on.</td>
+       </tr>
+       <tr>
         <td><code>universalStage</code></td>
         <td>Lays out the package directory.</td>
        </tr>
@@ -175,6 +294,10 @@ deder <span class="hljs-built_in">exec</span> -t universalStage -m app <span cla
        <tr>
         <td><code>universalTgz</code></td>
         <td>Packages the staged directory as a tar.gz.</td>
+       </tr>
+       <tr>
+        <td><code>debianPackage</code></td>
+        <td>Packages the staged directory as a <code>.deb</code>, see above.</td>
        </tr>
        <tr>
         <td><code>dockerImageTar</code></td>
@@ -198,7 +321,12 @@ deder <span class="hljs-built_in">exec</span> -t dockerImageBuild -m app
 deder <span class="hljs-built_in">exec</span> -t dockerImagePush -m app
 docker run --<span class="hljs-built_in">rm</span> greeter:1.0.0
 </code></pre>
-     <p>The image is the base image plus the staged package in <code>/opt/&lt;name&gt;</code>, which is also the working directory. The entrypoint is the launcher, <code>/opt/&lt;name&gt;/bin/&lt;name&gt;</code>, so <code>docker run</code> arguments go to it: <code>-D</code>, <code>-J</code> and <code>-jvm-debug</code> work, and <code>conf/application.ini</code> is read. The base image therefore needs a JRE and <code>/bin/sh</code> (the default, <code>eclipse-temurin:21-jre</code>, has both; distroless images do not).</p>
+     <p>The image is the base image plus the staged package in <code>/opt/&lt;name&gt;</code>, which is also the working directory, without the bundled <code>jre/</code>. What it runs depends on <code>dockerEntrypoint</code>:</p>
+     <ul>
+      <li><code>"launcher"</code> (the default) runs <code>/opt/&lt;name&gt;/bin/&lt;name&gt;</code>, so <code>docker run</code> arguments go to the launcher: <code>-D</code>, <code>-J</code> and <code>-jvm-debug</code> work, and <code>conf/application.ini</code> is read. The base image needs a JRE and <code>/bin/sh</code> (the default, <code>eclipse-temurin:21-jre</code>, has both).</li>
+      <li><code>"java"</code> runs <code>java</code> from the base image's <code>PATH</code> with the launcher's classpath and the configured <code>jvmOptions</code>, so it works on images without a shell, like <code>gcr.io/distroless/java21-debian12</code>. Launcher arguments and <code>conf/application.ini</code> don't apply; set JVM options with the <code>JAVA_TOOL_OPTIONS</code> environment variable.</li>
+     </ul>
+     <p><code>dockerCmd</code> gives default arguments, used when <code>docker run</code> gets none.</p>
      <p>The package is split into three layers, so a rebuild only replaces what changed: the dependency JARs, the JARs of the module and the modules it depends on, then the launchers and extra files.</p>
      <p>The image is tagged <code>&lt;repository&gt;:&lt;tag&gt;</code> for every tag. Pushing (and pulling a private base image) uses the credentials of <code>docker login</code>, from the Docker config and its credential helpers.</p>
      <table>
@@ -213,7 +341,17 @@ docker run --<span class="hljs-built_in">rm</span> greeter:1.0.0
        <tr>
         <td><code>dockerBaseImage</code></td>
         <td><code>"eclipse-temurin:21-jre"</code></td>
-        <td>Image to build on. Needs a JRE and <code>/bin/sh</code>.</td>
+        <td>Image to build on. Needs a JRE, and <code>/bin/sh</code> for the launcher entrypoint.</td>
+       </tr>
+       <tr>
+        <td><code>dockerEntrypoint</code></td>
+        <td><code>"launcher"</code></td>
+        <td><code>"launcher"</code> or <code>"java"</code>, see above.</td>
+       </tr>
+       <tr>
+        <td><code>dockerCmd</code></td>
+        <td><code>{}</code></td>
+        <td>Default arguments of the application.</td>
        </tr>
        <tr>
         <td><code>dockerRepository</code></td>
@@ -226,9 +364,14 @@ docker run --<span class="hljs-built_in">rm</span> greeter:1.0.0
         <td>Image tags.</td>
        </tr>
        <tr>
-        <td><code>dockerPlatform</code></td>
-        <td><code>"linux/amd64"</code></td>
-        <td><code>&lt;os&gt;/&lt;architecture&gt;</code> of the image, e.g. <code>"linux/arm64"</code>.</td>
+        <td><code>dockerPlatforms</code></td>
+        <td><code>{ "linux/amd64" }</code></td>
+        <td><code>&lt;os&gt;/&lt;architecture&gt;</code> of the image, e.g. <code>"linux/arm64"</code>. Several make a multi-platform image, which can only be pushed (<code>dockerImagePush</code>). The base image must exist for each.</td>
+       </tr>
+       <tr>
+        <td><code>dockerVolumes</code></td>
+        <td><code>{}</code></td>
+        <td>Directories that are volumes, e.g. <code>"/opt/greeter/data"</code>.</td>
        </tr>
        <tr>
         <td><code>dockerPorts</code></td>
@@ -267,6 +410,11 @@ docker run --<span class="hljs-built_in">rm</span> greeter:1.0.0
          <ul>
           <li><a href="#launchers">Launchers</a></li>
           <li><a href="#configuration">Configuration</a></li>
+          <li><a href="#bundled-java-runtime-jlink">Bundled Java runtime (jlink)</a></li>
+          <li><a href="#debian-packages">Debian packages</a>
+           <ul>
+            <li><a href="#server-applications">Server applications</a></li>
+           </ul></li>
           <li><a href="#tasks">Tasks</a></li>
           <li><a href="#container-images">Container images</a></li>
          </ul></li>
