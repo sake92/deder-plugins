@@ -28,6 +28,15 @@ class ModuleDefaults {
   /// e.g. `["conf/app.conf"] = "conf/app.conf"`.
   mappings: Mapping<String, String> = new {}
 
+  /// Bundle a Java runtime in `jre/` with only the modules the application needs (found by `jdeps`), made by `jlink`
+  /// from the module's `javaHome` or the JDK running Deder. The launchers use it before `JAVA_HOME`. It runs only on
+  /// the OS and architecture of that JDK, so container images leave it out.
+  jlink: Boolean = false
+  /// Modules to add to the runtime besides those `jdeps` finds, e.g. ones loaded by reflection ("java.naming").
+  jlinkModules: Listing<String> = new {}
+  /// Options for `jlink`. `--compress=zip-6` needs JDK 21 or newer; use `--compress=2` on older ones.
+  jlinkOptions: Listing<String> = new { "--strip-debug"; "--no-header-files"; "--no-man-pages"; "--compress=zip-6" }
+
   /// Image the application image is built on. It needs a JRE and `/bin/sh` (the entrypoint is the launcher).
   dockerBaseImage: String(!isEmpty) = "eclipse-temurin:21-jre"
   /// Image repository, e.g. "ghcr.io/me/myapp". Unset means the package name.
@@ -54,6 +63,9 @@ class ModuleOverride {
   mainClass: String(!isEmpty)? = null
   jvmOptions: Listing<String>? = null
   mappings: Mapping<String, String>? = null
+  jlink: Boolean? = null
+  jlinkModules: Listing<String>? = null
+  jlinkOptions: Listing<String>? = null
   dockerBaseImage: String(!isEmpty)? = null
   dockerRepository: String(!isEmpty)? = null
   dockerTags: Listing<String(!isEmpty)>? = null

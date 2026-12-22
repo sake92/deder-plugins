@@ -11,11 +11,13 @@ object PackagerTasks {
 
   def all(config: Packager.PackagerPluginConfig, core: CoreTasks): Seq[PluginTask[?]] = {
     val moduleJars = moduleJarsTask(core)
-    val stage = stageTask(config, moduleJars, core)
+    val jlink = jlinkTask(config, moduleJars, core)
+    val stage = stageTask(config, moduleJars, jlink, core)
     def docker(name: String, description: String, target: TaskContext[?] => DockerImage.Target) =
       dockerTask(name, description, config, stage, moduleJars, core)(target)
     Seq(
       moduleJars,
+      jlink,
       stage,
       zipTask(stage),
       tgzTask(stage),
@@ -72,10 +74,47 @@ object PackagerTasks {
         (jar +: ctx.transitiveResults.flatten.flatten).distinct
       }
 
-  /** Lays out the package: `bin/` launchers, `lib/` JARs and the configured extra files. */
+  /** Makes the bundled Java runtime, when `jlink` is on. Reuses the one made last time if nothing changed: the plugin's
+    * config is not an input Deder tracks, so this task keeps its own cache key.
+    */
+  def jlinkTask(
+      config: Packager.PackagerPluginConfig,
+      moduleJars: PluginTask[Seq[os.Path]],
+      core: CoreTasks
+  ): PluginTask[Option[os.Path]] =
+    TaskBuilder[Option[os.Path]]("universalJlink")
+      .withDescription("Make a Java runtime with only the modules the application needs, when jlink is on")
+      .withCategory(Category)
+      .withSupportedModuleTypes(ModuleTypes)
+      .dependsOn(moduleJars)
+      .dependsOn(core.runClasspath)
+      .dependsOn(core.javaHome)
+      .build { ctx =>
+        val (jars, runClasspath, javaHome) = ctx.depResults
+        val jlink = PackagerConfigNormalizer.normalize(ctx.module.id, config).jlink
+        Option.when(jlink.enabled) {
+          val jdk = Jlink.jdkHome(javaHome)
+          val allJars = libLayout(jars, runClasspath).map(_._1)
+          val runtime = ctx.out / "jre"
+          val keyFile = ctx.out / "cache-key.txt"
+          val key = Jlink.cacheKey(jdk, allJars, jlink.modules, jlink.options)
+          if !os.exists(runtime) || !os.exists(keyFile) || os.read(keyFile) != key then {
+            os.remove.all(ctx.out)
+            os.makeDir.all(ctx.out)
+            val modules = (Jlink.requiredModules(jdk, allJars) ++ jlink.modules).distinct
+            ctx.log.info(s"Making a Java runtime with ${modules.mkString(", ")}")
+            Jlink.link(jdk, modules, jlink.options, runtime)
+            os.write(keyFile, key)
+          }
+          runtime
+        }
+      }
+
+  /** Lays out the package: `bin/` launchers, `lib/` JARs, the bundled runtime and the configured extra files. */
   def stageTask(
       config: Packager.PackagerPluginConfig,
       moduleJars: PluginTask[Seq[os.Path]],
+      jlink: PluginTask[Option[os.Path]],
       core: CoreTasks
   ): PluginTask[os.Path] =
     TaskBuilder[os.Path]("universalStage")
@@ -86,8 +125,9 @@ object PackagerTasks {
       .dependsOn(core.runClasspath)
       .dependsOn(core.mainClass)
       .dependsOn(core.publishCoordinates)
+      .dependsOn(jlink)
       .build { ctx =>
-        val (jars, runClasspath, discoveredMainClass, coordinates) = ctx.depResults
+        val (jars, runClasspath, discoveredMainClass, coordinates, runtime) = ctx.depResults
         val moduleConfig = PackagerConfigNormalizer.normalize(ctx.module.id, config)
         val mainClass = moduleConfig.mainClass.orElse(discoveredMainClass).getOrElse(
           throw RuntimeException(
@@ -104,6 +144,7 @@ object PackagerTasks {
         os.write(bin / name, Launchers.unix(mainClass, lib.map(_._2), moduleConfig.jvmOptions), createFolders = true,
           perms = "rwxr-xr-x")
         os.write(bin / s"$name.bat", Launchers.windows(mainClass, moduleConfig.jvmOptions))
+        runtime.foreach(jre => os.copy(jre, dir / "jre", copyAttributes = true))
         val moduleRoot = ctx.projectRoot / os.RelPath(ctx.module.root)
         moduleConfig.mappings.foreach { (source, target) =>
           val from = moduleRoot / os.RelPath(source)

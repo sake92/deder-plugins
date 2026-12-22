@@ -15,12 +15,15 @@ final case class ResolvedDockerConfig(
     allowInsecureRegistries: Boolean
 )
 
+final case class ResolvedJlinkConfig(enabled: Boolean, modules: Seq[String], options: Seq[String])
+
 final case class ResolvedPackagerConfig(
     name: Option[String],
     version: Option[String],
     mainClass: Option[String],
     jvmOptions: Seq[String],
     mappings: Seq[(String, String)],
+    jlink: ResolvedJlinkConfig,
     docker: ResolvedDockerConfig
 )
 
@@ -44,6 +47,11 @@ object PackagerConfigNormalizer {
       mainClass = pick(_.mainClass, defaults.mainClass),
       jvmOptions = list(_.jvmOptions, defaults.jvmOptions),
       mappings = map(_.mappings, defaults.mappings).toSeq.sortBy(_._2),
+      jlink = ResolvedJlinkConfig(
+        enabled = pick(_.jlink, java.lang.Boolean.valueOf(defaults.jlink)).get.booleanValue,
+        modules = list(_.jlinkModules, defaults.jlinkModules),
+        options = list(_.jlinkOptions, defaults.jlinkOptions)
+      ),
       docker = ResolvedDockerConfig(
         baseImage = pick(_.dockerBaseImage, defaults.dockerBaseImage).get,
         repository = pick(_.dockerRepository, defaults.dockerRepository),

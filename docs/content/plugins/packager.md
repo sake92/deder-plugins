@@ -83,12 +83,25 @@ Set fields in `defaults` or override them in `modules["module-id"]`. In an overr
 | `mainClass` | the module's main class | Main class the launchers run. |
 | `jvmOptions` | `{}` | JVM options the launchers pass to `java`, before `JAVA_OPTS`. |
 | `mappings` | `{}` | Extra files and directories: path relative to the module root, to path in the package. |
+| `jlink` | `false` | Bundle a Java runtime in `jre/`, see below. |
+| `jlinkModules` | `{}` | Modules to add to the runtime besides those `jdeps` finds. |
+| `jlinkOptions` | `--strip-debug`, `--no-header-files`, `--no-man-pages`, `--compress=zip-6` | Options for `jlink`. Use `--compress=2` instead on JDKs older than 21. |
+
+## Bundled Java runtime (jlink)
+
+With `jlink = true`, the package gets a Java runtime in `jre/` with only the modules the application needs, so it runs where no Java is installed. The launchers use it before `JAVA_HOME`. A small application gets a runtime of about 30 MB instead of a full JRE.
+
+- The modules are found by running `jdeps` on all the JARs. Modules loaded only by reflection or through `ServiceLoader` (e.g. `java.naming` for JNDI, `jdk.crypto.ec` for some TLS setups on older JDKs) can't be found that way: add them to `jlinkModules`.
+- The runtime is made from the module's `javaHome`, or the JDK running Deder, which must be a JDK (it needs `jdeps`, `jlink` and the `jmods`).
+- It runs only on the OS and architecture of that JDK: a package made on macOS has a macOS runtime. Container images leave `jre/` out and use the base image's Java.
+- The runtime is made again only when the JARs, the modules, the options or the JDK change (`universalJlink` task).
 
 ## Tasks
 
 | Task | What it does |
 |------|--------------|
 | `universalModuleJars` | JARs of the module and of the modules it depends on. |
+| `universalJlink` | Makes the bundled Java runtime, when `jlink` is on. |
 | `universalStage` | Lays out the package directory. |
 | `universalZip` | Packages the staged directory as a zip. |
 | `universalTgz` | Packages the staged directory as a tar.gz. |

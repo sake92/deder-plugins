@@ -34,7 +34,8 @@ object DockerImage {
     * files). An unchanged layer is not pushed again.
     */
   def layers(stagedDir: os.Path, moduleJarNames: Set[String], appDir: String): Seq[Layer] = {
-    val files = os.walk(stagedDir).filter(os.isFile(_)).sorted
+    // the bundled runtime is for the OS that made it; the image uses the base image's Java
+    val files = os.walk(stagedDir, skip = _ == stagedDir / "jre").filter(os.isFile(_)).sorted
     def inImage(file: os.Path) = (appDir +: file.relativeTo(stagedDir).segments).mkString("/")
     val (jars, rest) = files.partition(f => f.relativeTo(stagedDir).segments.headOption.contains("lib"))
     val (moduleJars, dependencyJars) = jars.partition(f => moduleJarNames(f.last))

@@ -9,12 +9,15 @@ class LaunchersSuite extends munit.FunSuite {
       args: Seq[String],
       jvmOptions: Seq[String] = Seq.empty,
       ini: Option[String] = None,
-      javaOpts: String = ""
+      javaOpts: String = "",
+      bundledRuntime: Boolean = false
   ): Seq[String] = {
     val dir = os.temp.dir(prefix = "app home ") // a space, to check quoting
     try {
-      os.write(dir / "jdk" / "bin" / "java", "#!/bin/sh\nfor a in \"$@\"; do echo \"$a\"; done\n", createFolders = true,
-        perms = "rwxr-xr-x")
+      val fakeJava = "#!/bin/sh\nfor a in \"$@\"; do echo \"$a\"; done\n"
+      os.write(dir / "jdk" / "bin" / "java", fakeJava, createFolders = true, perms = "rwxr-xr-x")
+      if bundledRuntime then
+        os.write(dir / "jre" / "bin" / "java", "#!/bin/sh\necho bundled\n", createFolders = true, perms = "rwxr-xr-x")
       os.write(dir / "bin" / "app", Launchers.unix("a.Main", Seq("app.jar", "dep.jar"), jvmOptions), createFolders = true,
         perms = "rwxr-xr-x")
       ini.foreach(text => os.write(dir / "conf" / "application.ini", text, createFolders = true))
@@ -30,6 +33,11 @@ class LaunchersSuite extends munit.FunSuite {
   test("the Unix launcher runs the main class with the JARs in order, passing arguments unchanged") {
     assume(!Properties.isWin)
     assertEquals(runUnix(Seq("a b", "it's", "")), classpathAndMain ++ Seq("a b", "it's", ""))
+  }
+
+  test("the bundled runtime in jre/ is used before JAVA_HOME") {
+    assume(!Properties.isWin)
+    assertEquals(runUnix(Seq("x"), bundledRuntime = true), Seq("bundled"))
   }
 
   test("JVM options come from the config, JAVA_OPTS, -J and -D arguments, in that order") {
@@ -70,6 +78,7 @@ class LaunchersSuite extends munit.FunSuite {
     val script = Launchers.windows("a.Main", Seq("-Dname=my app"))
     assert(script.contains(""""%JAVA%" "-Dname=my app" %JAVA_OPTS% %JVM_OPTS% -cp "%APP_HOME%\lib\*" a.Main %APP_ARGS%"""), script)
     assert(script.contains("application.ini"), script)
+    assert(script.contains("""if exist "%APP_HOME%\jre\bin\java.exe""""), script)
     assert(script.contains("address=%~2"), script)
     assert(script.split("\n").forall(_.endsWith("\r")), script)
   }

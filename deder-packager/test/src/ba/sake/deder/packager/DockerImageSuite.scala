@@ -2,10 +2,10 @@ package ba.sake.deder.packager
 
 class DockerImageSuite extends munit.FunSuite {
 
-  test("layers go from dependency JARs to module JARs to the rest, under the app directory") {
+  test("layers go from dependency JARs to module JARs to the rest, under the app directory, without the bundled runtime") {
     val dir = os.temp.dir()
     try {
-      Seq("lib/dep-1.0.jar", "lib/app.jar", "bin/app", "bin/app.bat", "conf/application.ini").foreach { f =>
+      Seq("lib/dep-1.0.jar", "lib/app.jar", "bin/app", "bin/app.bat", "conf/application.ini", "jre/bin/java").foreach { f =>
         os.write(dir / os.RelPath(f), "", createFolders = true)
       }
       val layers = DockerImage.layers(dir, Set("app.jar"), "/opt/app")

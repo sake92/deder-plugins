@@ -1,6 +1,7 @@
 package ba.sake.deder.packager
 
-/** Scripts in `bin/` that run the application with the JARs in `lib/`.
+/** Scripts in `bin/` that run the application with the JARs in `lib/`, with the bundled runtime in `jre/` if there
+  * is one, else `$JAVA_HOME/bin/java`, else `java`.
   *
   * Both read `conf/application.ini` (one argument per line, `#` starts a comment line) as if its lines came first on
   * the command line, then handle these arguments, until a `--`:
@@ -42,7 +43,9 @@ object Launchers {
        |CONFIGURED_OPTS=${shellQuote(options)}
        |
        |# shellcheck disable=SC2034 # used in the eval below
-       |if [ -n "$$JAVA_HOME" ]; then
+       |if [ -x "$$APP_HOME/jre/bin/java" ]; then
+       |  JAVA="$$APP_HOME/jre/bin/java"
+       |elif [ -n "$$JAVA_HOME" ]; then
        |  JAVA="$$JAVA_HOME/bin/java"
        |else
        |  JAVA=java
@@ -109,7 +112,9 @@ object Launchers {
        |rem conf\\application.ini holds default arguments, one per line. JAVA_HOME selects the JDK, JAVA_OPTS adds JVM options.
        |setlocal
        |set "APP_HOME=%~dp0.."
-       |if defined JAVA_HOME (
+       |if exist "%APP_HOME%\\jre\\bin\\java.exe" (
+       |  set "JAVA=%APP_HOME%\\jre\\bin\\java.exe"
+       |) else if defined JAVA_HOME (
        |  set "JAVA=%JAVA_HOME%\\bin\\java.exe"
        |) else (
        |  set "JAVA=java"

@@ -8,13 +8,19 @@ class PackagerConfigSuite extends munit.FunSuite {
   private def config(text: String): Packager.PackagerPluginConfig =
     PluginConfigEvaluator.evaluate("PackagerPlugin.pkl", text, classOf[Packager]).config
 
+  private val defaultJlink = ResolvedJlinkConfig(
+    false,
+    Seq.empty,
+    Seq("--strip-debug", "--no-header-files", "--no-man-pages", "--compress=zip-6")
+  )
+
   private val defaultDocker =
     ResolvedDockerConfig("eclipse-temurin:21-jre", None, Seq.empty, "linux/amd64", Seq.empty, Map.empty, Map.empty, None, false)
 
   test("unset fields fall back to the module's own values") {
     assertEquals(
       PackagerConfigNormalizer.normalize("app", config("")),
-      ResolvedPackagerConfig(None, None, None, Seq.empty, Seq.empty, defaultDocker)
+      ResolvedPackagerConfig(None, None, None, Seq.empty, Seq.empty, defaultJlink, defaultDocker)
     )
   }
 
@@ -33,6 +39,7 @@ class PackagerConfigSuite extends munit.FunSuite {
         Some("a.Main"),
         Seq("-Xss2m"),
         Seq("conf/a.conf" -> "conf/a.conf"),
+        defaultJlink,
         defaultDocker
       )
     )
@@ -59,6 +66,14 @@ class PackagerConfigSuite extends munit.FunSuite {
       PackagerConfigNormalizer.normalize("app", cfg).docker,
       ResolvedDockerConfig("eclipse-temurin:25-jre", Some("ghcr.io/me/app"), Seq("edge"), "linux/arm64", Seq(8080),
         Map("A" -> "1"), Map("team" -> "x"), Some("1000"), true)
+    )
+  }
+
+  test("jlink settings, with module overrides") {
+    val cfg = config("""config { modules { ["app"] { jlink = true; jlinkModules = new Listing { "java.naming" } } } }""")
+    assertEquals(
+      PackagerConfigNormalizer.normalize("app", cfg).jlink,
+      defaultJlink.copy(enabled = true, modules = Seq("java.naming"))
     )
   }
 

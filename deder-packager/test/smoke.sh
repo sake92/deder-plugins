@@ -48,7 +48,22 @@ for archive in zip tgz; do
   rm -rf "$dir"
 done
 
+# A bundled runtime: the app runs with no other Java reachable
+sed -i.bak 's#jvmOptions = new Listing#jlink = true; jvmOptions = new Listing#' deder.pkl
+sleep 3 # let the server reload deder.pkl
+deder exec --no-color -t universalZip -m app
+dir="$(mktemp -d)"
+unzip -q "$zip" -d "$dir"
+app="$dir/greeter-1.0.0"
+[[ -x $app/jre/bin/java ]]
+grep -q 'MODULES="java.base' "$app/jre/release"
+out="$(cd "$app" && APP_CONF=conf/app.conf JAVA_HOME=/nonexistent PATH=/usr/bin:/bin bin/greeter Deder)"
+echo "jlink: $out ($(du -sh "$app/jre" | cut -f1) runtime)"
+[[ "$out" == "Hello, Deder! (from app.conf)" ]]
+rm -rf "$dir"
+
 # Container images, built without the Docker daemon; run them if Docker is available
+# (the bundled runtime is left out: it is for the OS that made it)
 deder exec --no-color -t dockerImageTar -m app
 [[ -f .deder/out/app/dockerImageTar/image.tar ]]
 if docker info >/dev/null 2>&1; then
