@@ -92,7 +92,7 @@ Set fields in `defaults` or override them in `modules["module-id"]`. In an overr
 | `launcherEnv` | `{}` | Environment variables the launchers set when not set already. |
 | `jlink` | `false` | Bundle a Java runtime in `jre/`, see below. |
 | `jlinkModules` | `{}` | Modules to add to the runtime besides those `jdeps` finds. |
-| `jlinkOptions` | `--strip-debug`, `--no-header-files`, `--no-man-pages`, `--compress=zip-6` | Options for `jlink`. Use `--compress=2` instead on JDKs older than 21. |
+| `jlinkOptions` | `--strip-java-debug-attributes`, `--no-header-files`, `--no-man-pages`, `--compress=zip-6` | Options for `jlink`. Use `--compress=2` instead on JDKs older than 21. Avoid `--strip-debug` on Linux unless binutils is installed: there it also strips native symbols with `objcopy`. |
 
 ## Bundled Java runtime (jlink)
 
@@ -128,7 +128,7 @@ It depends on `java17-runtime-headless`, which OpenJDK 17 and every newer OpenJD
 With `serverApp = true`, the application is installed as a systemd service, like sbt-native-packager's Java server archetype:
 
 - a system user and group (`serverUser`, default the package name), created on install,
-- `/lib/systemd/system/<name>.service`, which runs the launcher as that user in `/usr/share/<name>`, restarts it on failure and reads its environment from `/etc/default/<name>` (a conffile, e.g. for `JAVA_OPTS`),
+- `/usr/lib/systemd/system/<name>.service`, which runs the launcher as that user in `/usr/share/<name>`, restarts it on failure and reads its environment from `/etc/default/<name>` (a conffile, e.g. for `JAVA_OPTS`),
 - `/var/log/<name>`, owned by the user and linked from `/usr/share/<name>/logs`.
 
 On install the service is enabled and (re)started, and on removal stopped and disabled, when systemd is running (not in most containers). Purging the package also deletes the log directory, the user and the group.

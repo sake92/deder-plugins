@@ -49,7 +49,8 @@ class ModuleDefaults {
   /// Modules to add to the runtime besides those `jdeps` finds, e.g. ones loaded by reflection ("java.naming").
   jlinkModules: Listing<String> = new {}
   /// Options for `jlink`. `--compress=zip-6` needs JDK 21 or newer; use `--compress=2` on older ones.
-  jlinkOptions: Listing<String> = new { "--strip-debug"; "--no-header-files"; "--no-man-pages"; "--compress=zip-6" }
+  /// `--strip-debug` also strips native symbols on Linux, which needs `objcopy` (binutils) installed.
+  jlinkOptions: Listing<String> = new { "--strip-java-debug-attributes"; "--no-header-files"; "--no-man-pages"; "--compress=zip-6" }
 
   /// Maintainer of the `.deb` package, e.g. "Jane Doe <jane@example.com>". Needed by `debianPackage`.
   debianMaintainer: String(!isEmpty)? = null
