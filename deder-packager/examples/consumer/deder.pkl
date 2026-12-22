@@ -1,0 +1,44 @@
+// Needs a Deder server with plugin API newer than 0.25.0: the early-access one.
+amends "https://sake92.github.io/deder/config/early-access/DederProject.pkl"
+import "../../resources/PackagerPlugin.pkl" as Packager
+
+repositories {
+  new MavenRepository { url = "https://central.sonatype.com/repository/maven-snapshots/" }
+}
+
+plugins {
+  new Packager.PackagerPlugin {
+    version = "0.7.1-SNAPSHOT"
+    config {
+      modules {
+        ["app"] {
+          name = "greeter"
+          version = "1.0.0"
+          jvmOptions = new Listing { "-Dgreeting=Hello" }
+          mappings = new Mapping {
+            ["conf/app.conf"] = "conf/app.conf"
+            ["conf/application.ini"] = "conf/application.ini"
+          }
+          dockerEnv = new Mapping { ["APP_CONF"] = "conf/app.conf" }
+        }
+      }
+    }
+  }
+}
+
+local const core = new ScalaModule {
+  id = "core"
+  root = "core"
+  scalaVersion = "3.9.0"
+}
+
+modules {
+  core
+  new ScalaModule {
+    id = "app"
+    root = "app"
+    scalaVersion = "3.9.0"
+    moduleDeps { core }
+    deps { "com.lihaoyi::os-lib:0.11.4" }
+  }
+}

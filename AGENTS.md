@@ -45,6 +45,7 @@ The repo contains three Deder plugins, each in its own subdirectory:
 | `deder-build-info/` | `build-info` | Generates a `BuildInfo` Scala object with build metadata |
 | `deder-spring-boot/` | `spring-boot` | Bundles (JarLauncher layout) and runs Spring Boot 3.x apps |
 | `deder-pkl/` | `pkl` | Generates Java classes from Pkl modules with `pkl-codegen-java` |
+| `deder-packager/` | `packager` | Zip and tar.gz packages with launcher scripts (needs plugin API newer than 0.25.0) |
 | `deder-jacoco/` | `jacoco` | Java and Scala coverage with the JaCoCo agent (needs plugin API newer than 0.25.0) |
 | `deder-scoverage/` | `scoverage` | Scala statement and branch coverage with scoverage (needs plugin API newer than 0.25.0) |
 

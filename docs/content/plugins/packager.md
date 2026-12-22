@@ -1,0 +1,128 @@
+---
+title: Packager
+description: Package applications as zip and tar.gz archives with launcher scripts
+pagination:
+  enabled: false
+layout: page.html
+---
+
+# Packager
+
+Packages a Java or Scala application as a directory, zip, tar.gz or container image, with launcher scripts, like the universal format of [sbt-native-packager](https://www.scala-sbt.org/sbt-native-packager/formats/universal.html):
+
+```
+greeter-1.0.0/
+  bin/greeter        # POSIX shell launcher
+  bin/greeter.bat    # Windows launcher
+  lib/app.jar        # the module, then the modules it depends on
+  lib/core.jar
+  lib/os-lib_3-0.11.4.jar
+  conf/app.conf      # extra files from `mappings`
+```
+
+Needs a Deder server newer than 0.25.0: use the early-access server, e.g. `amends "https://sake92.github.io/deder/config/early-access/DederProject.pkl"`.
+
+```pkl
+import "https://sake92.github.io/deder-plugins/config/deder-packager/early-access/PackagerPlugin.pkl" as Packager
+
+plugins {
+  new Packager.PackagerPlugin {
+    config {
+      modules {
+        ["app"] {
+          name = "greeter"
+          jvmOptions = new Listing { "-Xmx512m" }
+          mappings = new Mapping { ["conf/app.conf"] = "conf/app.conf" }
+        }
+      }
+    }
+  }
+}
+```
+
+```sh
+deder exec -t universalZip -m app   # .deder/out/app/universalZip/greeter-1.0.0.zip
+deder exec -t universalTgz -m app   # .deder/out/app/universalTgz/greeter-1.0.0.tgz
+deder exec -t universalStage -m app # just the directory, .deder/out/app/universalStage/greeter-1.0.0
+```
+
+The archives contain one top-level directory, `<name>-<version>`, and keep the launchers executable. Unpack one and run `bin/greeter`; arguments are passed to the application.
+
+## Launchers
+
+- `bin/<name>` is a POSIX `sh` script. It finds the package directory (following symlinks, so you can link it from a directory on `PATH`), uses `$JAVA_HOME/bin/java` if `JAVA_HOME` is set and `java` otherwise, and runs the main class with the JARs of `lib/` in classpath order.
+- `bin/<name>.bat` does the same on Windows, with a `lib\*` classpath wildcard to stay under cmd.exe's command length limit.
+
+Both launchers handle these arguments, like sbt-native-packager's, and pass everything else to the application:
+
+| Argument | Meaning |
+|----------|---------|
+| `-J<option>` | JVM option, e.g. `-J-Xmx2g` |
+| `-D<name>=<value>` | System property. On Windows, quote it: `"-Dname=value"` (cmd.exe splits at `=`). |
+| `-jvm-debug <port>` | Lets a debugger attach on the port |
+| `--` | Everything after it goes to the application, even arguments that look like the ones above |
+
+`conf/application.ini`, if the package has one (add it with `mappings`), holds default arguments, one per line, read as if they came first on the command line. Lines starting with `#` are comments:
+
+```
+# conf/application.ini
+-J-Xmx1g
+-Dconfig.file=conf/app.conf
+```
+
+JVM options come in this order, so later ones win: the configured `jvmOptions`, the `JAVA_OPTS` environment variable, `conf/application.ini`, the command line.
+
+## Configuration
+
+Set fields in `defaults` or override them in `modules["module-id"]`. In an override, write lists and maps with their type, e.g. `jvmOptions = new Listing { ... }` and `mappings = new Mapping { ... }`.
+
+| Field | Default | Purpose |
+|-------|---------|---------|
+| `name` | module id | Name of the launchers and of the package. |
+| `version` | version of the module's `pomSettings`, if any | Version in the package name. Without one the package is just `<name>`. |
+| `mainClass` | the module's main class | Main class the launchers run. |
+| `jvmOptions` | `{}` | JVM options the launchers pass to `java`, before `JAVA_OPTS`. |
+| `mappings` | `{}` | Extra files and directories: path relative to the module root, to path in the package. |
+
+## Tasks
+
+| Task | What it does |
+|------|--------------|
+| `universalModuleJars` | JARs of the module and of the modules it depends on. |
+| `universalStage` | Lays out the package directory. |
+| `universalZip` | Packages the staged directory as a zip. |
+| `universalTgz` | Packages the staged directory as a tar.gz. |
+| `dockerImageTar` | Builds a container image into `.deder/out/<module>/dockerImageTar/image.tar`, for `docker load -i`. |
+| `dockerImageBuild` | Builds a container image into the local Docker daemon. |
+| `dockerImagePush` | Builds a container image and pushes it to its registry. |
+
+All of them exist for Java and Scala (JVM) modules.
+
+## Container images
+
+The `docker*` tasks build an image with [Jib](https://github.com/GoogleContainerTools/jib): no Dockerfile, and no Docker daemon, except for `dockerImageBuild`, which loads the image into one.
+
+```sh
+deder exec -t dockerImageTar -m app && docker load -i .deder/out/app/dockerImageTar/image.tar
+deder exec -t dockerImageBuild -m app
+deder exec -t dockerImagePush -m app
+docker run --rm greeter:1.0.0
+```
+
+The image is the base image plus the staged package in `/opt/<name>`, which is also the working directory. The entrypoint is the launcher, `/opt/<name>/bin/<name>`, so `docker run` arguments go to it: `-D`, `-J` and `-jvm-debug` work, and `conf/application.ini` is read. The base image therefore needs a JRE and `/bin/sh` (the default, `eclipse-temurin:21-jre`, has both; distroless images do not).
+
+The package is split into three layers, so a rebuild only replaces what changed: the dependency JARs, the JARs of the module and the modules it depends on, then the launchers and extra files.
+
+The image is tagged `<repository>:<tag>` for every tag. Pushing (and pulling a private base image) uses the credentials of `docker login`, from the Docker config and its credential helpers.
+
+| Field | Default | Purpose |
+|-------|---------|---------|
+| `dockerBaseImage` | `"eclipse-temurin:21-jre"` | Image to build on. Needs a JRE and `/bin/sh`. |
+| `dockerRepository` | the package name | Image repository, e.g. `"ghcr.io/me/greeter"`. |
+| `dockerTags` | the version, if any, and `"latest"` | Image tags. |
+| `dockerPlatform` | `"linux/amd64"` | `<os>/<architecture>` of the image, e.g. `"linux/arm64"`. |
+| `dockerPorts` | `{}` | TCP ports the image exposes. |
+| `dockerEnv` | `{}` | Environment variables. |
+| `dockerLabels` | `{}` | Labels. |
+| `dockerUser` | the base image's | User to run as, e.g. `"1000:1000"`. |
+| `dockerAllowInsecureRegistries` | `false` | Allow registries without HTTPS, e.g. a local test registry. |

@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# End-to-end check: publishes the plugin locally, packages the consumer example and runs the unpacked launcher.
+set -euo pipefail
+
+plugin_dir="$(cd "$(dirname "$0")/.." && pwd)"
+repo_dir="$(cd "$plugin_dir/.." && pwd)"
+fixture="$(mktemp -d "$plugin_dir/examples/.packager-smoke.XXXXXX")"
+cleanup() {
+  (cd "$fixture" && deder shutdown >/dev/null 2>&1) || true
+  rm -rf "$fixture"
+}
+trap cleanup EXIT
+cp -R "$plugin_dir/examples/consumer/." "$fixture/"
+sed -i.bak 's#"../../resources/PackagerPlugin.pkl"#"'"$plugin_dir"'/resources/PackagerPlugin.pkl"#' "$fixture/deder.pkl"
+(cd "$repo_dir" && deder exec -t publishLocal -m deder-packager)
+cd "$fixture"
+
+deder exec --no-color -t universalZip -m app
+deder exec --no-color -t universalTgz -m app
+zip=.deder/out/app/universalZip/greeter-1.0.0.zip
+tgz=.deder/out/app/universalTgz/greeter-1.0.0.tgz
+[[ -f $zip && -f $tgz ]]
+
+for archive in zip tgz; do
+  dir="$(mktemp -d)"
+  if [[ $archive == zip ]]; then unzip -q "$zip" -d "$dir"; else tar -xzf "$tgz" -C "$dir"; fi
+  app="$dir/greeter-1.0.0"
+  [[ -x $app/bin/greeter && -f $app/bin/greeter.bat ]]
+  if command -v shellcheck >/dev/null; then shellcheck -s sh "$app/bin/greeter"; fi
+  [[ -f $app/lib/app.jar && -f $app/lib/core.jar ]]
+  ls "$app/lib" | grep -q '^os-lib_3-.*\.jar$'
+  # a symlink to the launcher works too, e.g. one in a directory on PATH
+  ln -s "$app/bin/greeter" "$dir/greeter-link"
+  out="$(cd "$app" && APP_CONF=conf/app.conf "$dir/greeter-link" Deder)"
+  echo "$archive: $out"
+  [[ "$out" == "Hello, Deder! (from app.conf)" ]]
+  out="$(cd "$app" && APP_CONF=conf/app.conf JAVA_OPTS="-Dgreeting=Howdy" bin/greeter)"
+  [[ "$out" == "Howdy, world! (from app.conf)" ]]
+  # launcher arguments: -D, -J, -jvm-debug, and -- before application arguments that look like them
+  out="$(cd "$app" && APP_CONF=conf/app.conf bin/greeter -Dgreeting=Hey -J-Xmx256m -- -Dnot-a-property)"
+  [[ "$out" == "Hey, -Dnot-a-property! (from app.conf)" ]]
+  out="$(cd "$app" && APP_CONF=conf/app.conf bin/greeter -jvm-debug 0 2>&1)"
+  [[ "$out" == *"Listening for transport dt_socket"* && "$out" == *"Hello, world!"* ]]
+  # application.ini lines count as the first arguments
+  echo "-Dgreeting=Ahoy" >> "$app/conf/application.ini"
+  out="$(cd "$app" && APP_CONF=conf/app.conf bin/greeter)"
+  [[ "$out" == "Ahoy, world! (from app.conf)" ]]
+  rm -rf "$dir"
+done
+
+# Container images, built without the Docker daemon; run them if Docker is available
+deder exec --no-color -t dockerImageTar -m app
+[[ -f .deder/out/app/dockerImageTar/image.tar ]]
+if docker info >/dev/null 2>&1; then
+  docker load -i .deder/out/app/dockerImageTar/image.tar
+  out="$(docker run --rm greeter:1.0.0 Deder)"
+  echo "docker (tar): $out"
+  [[ "$out" == "Hello, Deder! (from app.conf)" ]]
+  # the launcher's arguments work in the container too
+  out="$(docker run --rm greeter:latest -Dgreeting=Hey)"
+  [[ "$out" == "Hey, world! (from app.conf)" ]]
+  docker rmi greeter:1.0.0 greeter:latest >/dev/null
+
+  deder exec --no-color -t dockerImageBuild -m app
+  out="$(docker run --rm greeter:1.0.0 Deder)"
+  echo "docker (daemon): $out"
+  [[ "$out" == "Hello, Deder! (from app.conf)" ]]
+  docker rmi greeter:1.0.0 greeter:latest >/dev/null
+
+  # Push to a throwaway local registry, then pull and run from it
+  registry="deder-packager-smoke-registry"
+  docker run -d --rm -p 5055:5000 --name "$registry" registry:2 >/dev/null
+  trap 'docker stop "$registry" >/dev/null 2>&1 || true; cleanup' EXIT
+  sed -i.bak 's#dockerEnv = #dockerRepository = "localhost:5055/greeter"; dockerAllowInsecureRegistries = true; dockerEnv = #' deder.pkl
+  sleep 3 # let the server reload deder.pkl
+  deder exec --no-color -t dockerImagePush -m app
+  docker pull -q localhost:5055/greeter:1.0.0 >/dev/null
+  out="$(docker run --rm localhost:5055/greeter:1.0.0 Deder)"
+  echo "docker (registry): $out"
+  [[ "$out" == "Hello, Deder! (from app.conf)" ]]
+  docker rmi localhost:5055/greeter:1.0.0 >/dev/null
+fi
+echo "Packager smoke checks passed"
