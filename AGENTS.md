@@ -48,6 +48,7 @@ The repo contains three Deder plugins, each in its own subdirectory:
 | `deder-packager/` | `packager` | Zip and tar.gz packages with launcher scripts (needs plugin API newer than 0.25.0) |
 | `deder-jacoco/` | `jacoco` | Java and Scala coverage with the JaCoCo agent (needs plugin API newer than 0.25.0) |
 | `deder-scoverage/` | `scoverage` | Scala statement and branch coverage with scoverage (needs plugin API newer than 0.25.0) |
+| `deder-header/` | `header` | Creates and checks license headers in source files |
 
 Each plugin follows the same structure:
 - `resources/*Plugin.pkl` — the Pkl schema users reference in their `deder.pkl`

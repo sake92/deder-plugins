@@ -65,3 +65,5 @@ Each plugin also has an `examples/` folder in this GitHub repository.
 | Measures statement and branch coverage of Scala code. | |
 | **[Microbench](plugins/microbench.html)** | [early-access](config/deder-microbench/early-access/MicrobenchPlugin.pkl) |
 | Runs benchmarks on the JVM, Scala Native and Scala.js. | |
+| **[Header](plugins/header.html)** | [early-access](config/deder-header/early-access/HeaderPlugin.pkl) |
+| Creates and checks license headers in source files. | |
