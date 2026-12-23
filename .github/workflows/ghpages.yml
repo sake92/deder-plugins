@@ -20,7 +20,7 @@ jobs:
         (github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'Releasing version')) ||
         (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
       )
-    runs-on: macos-latest
+    runs-on: ubuntu-22.04  # flatmark's headless Chrome fails on 24.04
     permissions:
       contents: write
     steps:
@@ -34,8 +34,9 @@ jobs:
         env:
           FLATMARK_BASE_URL: https://sake92.github.io/deder-plugins
         run: |
-          wget https://github.com/sake92/flatmark/releases/download/v0.4.0/flatmark-1.0.0.pkg
-          sudo installer -pkg flatmark-1.0.0.pkg -target /
+          FLATMARK_VERSION=0.4.0
+          curl -fL https://github.com/sake92/flatmark/releases/download/v${FLATMARK_VERSION}/flatmark_${FLATMARK_VERSION}_amd64.deb -o flatmark.deb
+          sudo dpkg -i flatmark.deb
           ./scripts/build-docs.sh
 
       - name: Deploy to gh-pages
