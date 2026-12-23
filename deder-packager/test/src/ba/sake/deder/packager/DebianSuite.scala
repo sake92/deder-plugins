@@ -68,7 +68,7 @@ class DebianSuite extends munit.FunSuite {
       val server = settings.copy(serverApp = true)
       val entries = Debian.entries(dir, server, includeRuntime = false, tmp / "gen")
       val all = paths(entries)
-      assert(all.contains("lib/systemd/system/greeter.service"), all)
+      assert(all.contains("usr/lib/systemd/system/greeter.service"), all)
       assert(all.contains("etc/default/greeter"), all)
       assert(all.contains("var/log/greeter/"), all)
       assert(all.contains("usr/share/greeter/logs -> /var/log/greeter"), all)

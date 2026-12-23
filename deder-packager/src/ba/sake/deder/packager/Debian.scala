@@ -92,7 +92,7 @@ object Debian {
         Seq(
           Entry.Dir(logDir(name)),
           Entry.Symlink(s"$app/logs", s"/${logDir(name)}"),
-          Entry.File(s"lib/systemd/system/$name.service", generated / "service", executable = false),
+          Entry.File(s"usr/lib/systemd/system/$name.service", generated / "service", executable = false),
           Entry.File(s"etc/default/$name", generated / "default", executable = false)
         )
       }

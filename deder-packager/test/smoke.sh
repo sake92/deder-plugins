@@ -82,7 +82,7 @@ if docker info >/dev/null 2>&1; then
     apt-get update -qq
     DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/greeter.deb >/dev/null
     getent passwd greeter >/dev/null
-    test -f /lib/systemd/system/greeter.service
+    test -f /usr/lib/systemd/system/greeter.service
     test -f /etc/default/greeter
     test "$(readlink /usr/share/greeter/conf)" = /etc/greeter
     test "$(stat -c %U /var/log/greeter)" = greeter

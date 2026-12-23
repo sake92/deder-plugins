@@ -11,7 +11,7 @@ class PackagerConfigSuite extends munit.FunSuite {
   private val defaultJlink = ResolvedJlinkConfig(
     false,
     Seq.empty,
-    Seq("--strip-debug", "--no-header-files", "--no-man-pages", "--compress=zip-6")
+    Seq("--strip-java-debug-attributes", "--no-header-files", "--no-man-pages", "--compress=zip-6")
   )
 
   private val defaultDebian = ResolvedDebianConfig(None, None, None, None, "java", false, None)
