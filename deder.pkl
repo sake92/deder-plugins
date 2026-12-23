@@ -441,6 +441,22 @@ local const mdocModules =
     }
   }.get
 
+local const smithy4sModules =
+  new CreateScalaModules {
+    root = "deder-smithy4s"
+    id = "deder-smithy4s"
+    layout = "default"
+    template = (pluginModuleBase) {
+      deps { "ba.sake::deder-plugin-api:\(versions.dederPluginApi)" }
+      pomSettings = pom("deder-smithy4s", "Deder Smithy4s Plugin", "Deder plugin for Smithy4s code generation")
+      publish = true
+      publishTo = publishRepo
+    }
+    testTemplate = (template.asTest()) {
+      deps { "org.scalameta::munit:\(versions.munit)" }
+    }
+  }.get
+
 modules {
   ...owaspModules.all
   ...pluginModules.all
@@ -459,4 +475,5 @@ modules {
   ...packagerModules.all
   ...headerModules.all
   ...mdocModules.all
+  ...smithy4sModules.all
 }

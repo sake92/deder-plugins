@@ -69,3 +69,5 @@ Each plugin also has an `examples/` folder in this GitHub repository.
 | Creates and checks license headers in source files. | |
 | **[mdoc](plugins/mdoc.html)** | [early-access](config/deder-mdoc/early-access/MdocPlugin.pkl) |
 | Compiles and runs the Scala code in Markdown docs. | |
+| **[Smithy4s](plugins/smithy4s.html)** | [early-access](config/deder-smithy4s/early-access/Smithy4sPlugin.pkl) |
+| Generates Scala code and OpenAPI specs from Smithy models. | |

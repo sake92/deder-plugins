@@ -50,6 +50,7 @@ The repo contains three Deder plugins, each in its own subdirectory:
 | `deder-scoverage/` | `scoverage` | Scala statement and branch coverage with scoverage (needs plugin API newer than 0.25.0) |
 | `deder-header/` | `header` | Creates and checks license headers in source files |
 | `deder-mdoc/` | `mdoc` | Typechecked Markdown docs with mdoc |
+| `deder-smithy4s/` | `smithy4s` | Scala code and OpenAPI specs from Smithy models with the Smithy4s codegen CLI |
 
 Each plugin follows the same structure:
 - `resources/*Plugin.pkl` — the Pkl schema users reference in their `deder.pkl`

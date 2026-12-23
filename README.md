@@ -25,6 +25,7 @@ See the [docs website](https://sake92.github.io/deder-plugins/) for setup and us
 | [Microbench](https://sake92.github.io/deder-plugins/plugins/microbench.html) | Runs benchmarks on the JVM, Scala Native and Scala.js. | [deder-microbench](deder-microbench) |
 | [Header](https://sake92.github.io/deder-plugins/plugins/header.html) | Creates and checks license headers in source files. | [deder-header](deder-header) |
 | [mdoc](https://sake92.github.io/deder-plugins/plugins/mdoc.html) | Compiles and runs the Scala code in Markdown docs. | [deder-mdoc](deder-mdoc) |
+| [Smithy4s](https://sake92.github.io/deder-plugins/plugins/smithy4s.html) | Generates Scala code and OpenAPI specs from Smithy models. | [deder-smithy4s](deder-smithy4s) |
 
 ## License
 
