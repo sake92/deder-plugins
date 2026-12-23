@@ -24,6 +24,7 @@ See the [docs website](https://sake92.github.io/deder-plugins/) for setup and us
 | [Scoverage](https://sake92.github.io/deder-plugins/plugins/scoverage.html) | Measures statement and branch coverage of Scala code. | [deder-scoverage](deder-scoverage) |
 | [Microbench](https://sake92.github.io/deder-plugins/plugins/microbench.html) | Runs benchmarks on the JVM, Scala Native and Scala.js. | [deder-microbench](deder-microbench) |
 | [Header](https://sake92.github.io/deder-plugins/plugins/header.html) | Creates and checks license headers in source files. | [deder-header](deder-header) |
+| [mdoc](https://sake92.github.io/deder-plugins/plugins/mdoc.html) | Compiles and runs the Scala code in Markdown docs. | [deder-mdoc](deder-mdoc) |
 
 ## License
 

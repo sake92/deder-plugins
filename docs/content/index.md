@@ -67,3 +67,5 @@ Each plugin also has an `examples/` folder in this GitHub repository.
 | Runs benchmarks on the JVM, Scala Native and Scala.js. | |
 | **[Header](plugins/header.html)** | [early-access](config/deder-header/early-access/HeaderPlugin.pkl) |
 | Creates and checks license headers in source files. | |
+| **[mdoc](plugins/mdoc.html)** | [early-access](config/deder-mdoc/early-access/MdocPlugin.pkl) |
+| Compiles and runs the Scala code in Markdown docs. | |

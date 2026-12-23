@@ -425,6 +425,22 @@ local const headerModules =
     }
   }.get
 
+local const mdocModules =
+  new CreateScalaModules {
+    root = "deder-mdoc"
+    id = "deder-mdoc"
+    layout = "default"
+    template = (pluginModuleBase) {
+      deps { "ba.sake::deder-plugin-api:\(versions.dederPluginApi)" }
+      pomSettings = pom("deder-mdoc", "Deder mdoc Plugin", "Deder plugin for typechecked Markdown documentation with mdoc")
+      publish = true
+      publishTo = publishRepo
+    }
+    testTemplate = (template.asTest()) {
+      deps { "org.scalameta::munit:\(versions.munit)" }
+    }
+  }.get
+
 modules {
   ...owaspModules.all
   ...pluginModules.all
@@ -442,4 +458,5 @@ modules {
   ...jacocoModules.all
   ...packagerModules.all
   ...headerModules.all
+  ...mdocModules.all
 }
