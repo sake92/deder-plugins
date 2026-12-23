@@ -28,7 +28,7 @@ private[twirl] object TwirlTasks {
       }
 
   /** Everything besides the templates that changes the generated code, so the cached generator runs again when it
-    * changes. A String: derived JSON codecs in plugins need a Deder server newer than 0.25.0.
+    * changes. A String: derived JSON codecs in plugins need Deder 0.26.0 or newer.
     */
   def configTask(config: Twirl.TwirlPluginConfig): PluginTask[String] =
     TaskBuilder[String]("twirlConfig")

@@ -6,6 +6,6 @@ Packages Java and Scala applications as a directory, zip, tar.gz, `.deb` (option
 deder exec -t universalZip -m app
 ```
 
-See [the docs](https://sake92.github.io/deder-plugins/plugins/packager.html) and [the consumer example](examples/consumer/deder.pkl). It needs a Deder server newer than 0.25.0 (early access).
+See [the docs](https://sake92.github.io/deder-plugins/plugins/packager.html) and [the consumer example](examples/consumer/deder.pkl). It needs Deder 0.26.0 or newer.
 
 For local development, `test/smoke.sh` publishes the plugin locally, packages the example and runs the unpacked launchers.

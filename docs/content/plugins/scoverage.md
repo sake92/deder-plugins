@@ -12,7 +12,7 @@ Measures statement and branch coverage of Scala modules with [scoverage](https:/
 
 Your normal build is never instrumented. The plugin compiles the Scala sources a second time, with instrumentation, into its own directory. Then it runs your tests with those classes placed before the normal ones on the classpath. `compile`, `test`, `jar` and `publish` don't change, and you don't need to switch coverage on or off.
 
-Needs a Deder server newer than 0.25.0: use the early-access server, e.g. `amends "https://sake92.github.io/deder/config/early-access/DederProject.pkl"`.
+Needs Deder 0.26.0 or newer, e.g. `amends "https://sake92.github.io/deder/config/v0.26.0/DederProject.pkl"`.
 
 ```pkl
 import "https://sake92.github.io/deder-plugins/config/deder-scoverage/early-access/ScoveragePlugin.pkl" as Scoverage

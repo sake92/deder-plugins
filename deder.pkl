@@ -1,12 +1,10 @@
-amends "https://sake92.github.io/deder/config/v0.25.0/DederProject.pkl"
+amends "https://sake92.github.io/deder/config/v0.26.0/DederProject.pkl"
 
 import "deder-pkl/resources/PklPlugin.pkl" as PklP
 
 local const versions = new {
   scala = "3.9.0"
-  dederPluginApi = "0.25.0"
-  // deder-scoverage, deder-jacoco and deder-packager need plugin API added after 0.25.0 (transitive tasks, runTests)
-  dederPluginApiSnapshot = "0.25.1-SNAPSHOT"
+  dederPluginApi = "0.26.0"
   scoverage = "2.5.2"
   jacoco = "0.8.16"
   commonsCompress = "1.28.0"
@@ -357,7 +355,7 @@ local const scoverageModules =
     layout = "default"
     template = (pluginModuleBase) {
       deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApiSnapshot)"
+        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
         // the scoverage reporter is only published for Scala 2, which Scala 3 can consume directly
         "org.scoverage:scalac-scoverage-reporter_2.13:\(versions.scoverage)"
       }
@@ -377,7 +375,7 @@ local const jacocoModules =
     layout = "default"
     template = (pluginModuleBase) {
       deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApiSnapshot)"
+        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
         "org.jacoco:org.jacoco.report:\(versions.jacoco)"
         // bundles the agent JAR, extracted for test JVMs
         "org.jacoco:org.jacoco.agent:\(versions.jacoco)"
@@ -398,7 +396,7 @@ local const packagerModules =
     layout = "default"
     template = (pluginModuleBase) {
       deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApiSnapshot)"
+        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
         // zip and tar.gz entries with Unix permissions, so the launchers stay executable
         "org.apache.commons:commons-compress:\(versions.commonsCompress)"
         // builds container images without a Docker daemon

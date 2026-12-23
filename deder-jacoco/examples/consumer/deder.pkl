@@ -1,5 +1,4 @@
-// Needs a Deder server with plugin API newer than 0.25.0: the early-access one.
-amends "https://sake92.github.io/deder/config/early-access/DederProject.pkl"
+amends "https://sake92.github.io/deder/config/v0.26.0/DederProject.pkl"
 import "../../resources/JacocoPlugin.pkl" as Jacoco
 
 repositories {

@@ -20,7 +20,7 @@ greeter-1.0.0/
   conf/app.conf      # extra files from `mappings`
 ```
 
-Needs a Deder server newer than 0.25.0: use the early-access server, e.g. `amends "https://sake92.github.io/deder/config/early-access/DederProject.pkl"`.
+Needs Deder 0.26.0 or newer, e.g. `amends "https://sake92.github.io/deder/config/v0.26.0/DederProject.pkl"`.
 
 ```pkl
 import "https://sake92.github.io/deder-plugins/config/deder-packager/early-access/PackagerPlugin.pkl" as Packager
