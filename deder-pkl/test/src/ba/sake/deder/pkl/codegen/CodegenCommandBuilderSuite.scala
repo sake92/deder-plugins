@@ -22,8 +22,14 @@ class CodegenCommandBuilderSuite extends munit.FunSuite {
   test("minimal arguments: output dir and modules only") {
     assertEquals(
       CodegenCommandBuilder.codegenArgs(minimal, Seq(module), out),
-      Seq("--color=never", "--output-dir", out.toString, module.toString)
+      Seq("--color=never", "--output-dir", out.toString, module.toNIO.toUri.toString)
     )
+  }
+
+  test("modules are passed as file: URIs, so Windows drive letters are not read as schemes") {
+    val moduleArg = CodegenCommandBuilder.codegenArgs(minimal, Seq(module), out).last
+    assert(moduleArg.startsWith("file:/"), moduleArg)
+    assertEquals(java.nio.file.Paths.get(java.net.URI.create(moduleArg)), module.toNIO)
   }
 
   test("every option maps to its flag") {
