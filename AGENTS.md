@@ -51,6 +51,7 @@ The repo contains three Deder plugins, each in its own subdirectory:
 | `deder-header/` | `header` | Creates and checks license headers in source files |
 | `deder-mdoc/` | `mdoc` | Typechecked Markdown docs with mdoc |
 | `deder-smithy4s/` | `smithy4s` | Scala code and OpenAPI specs from Smithy models with the Smithy4s codegen CLI |
+| `deder-missinglink/` | `missinglink` | Finds calls to classes and methods missing from the runtime classpath |
 
 Each plugin follows the same structure:
 - `resources/*Plugin.pkl` — the Pkl schema users reference in their `deder.pkl`

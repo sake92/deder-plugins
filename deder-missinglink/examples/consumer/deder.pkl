@@ -1,0 +1,31 @@
+amends "https://sake92.github.io/deder/config/v0.25.0/DederProject.pkl"
+
+import "../../resources/MissinglinkPlugin.pkl" as ML
+
+// Try it out:
+//   deder exec -t publishLocal -m deder-missinglink   (from the repo root)
+//   deder exec -t missinglinkCheck -m consumer
+// The check fails: Curator 2.13.0 was built against an old Guava, and Guava 33 wins on the run classpath.
+plugins {
+  new ML.MissinglinkPlugin {
+    version = "0.7.1-SNAPSHOT"
+    config {
+      defaults {
+        // Curator's calls are in a dependency, not in this module's code
+        scanDependencies = true
+        targetSourcePackages { new { name = "org.apache.curator" } }
+      }
+    }
+  }
+}
+
+modules {
+  new JavaModule {
+    id = "consumer"
+    root = "."
+    deps {
+      "org.apache.curator:curator-framework:2.13.0"
+      "com.google.guava:guava:33.4.0-jre"
+    }
+  }
+}

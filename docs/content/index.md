@@ -71,3 +71,5 @@ Each plugin also has an `examples/` folder in this GitHub repository.
 | Compiles and runs the Scala code in Markdown docs. | |
 | **[Smithy4s](plugins/smithy4s.html)** | [early-access](config/deder-smithy4s/early-access/Smithy4sPlugin.pkl) |
 | Generates Scala code and OpenAPI specs from Smithy models. | |
+| **[missinglink](plugins/missinglink.html)** | [early-access](config/deder-missinglink/early-access/MissinglinkPlugin.pkl) |
+| Finds calls to classes and methods missing from the runtime classpath. | |
