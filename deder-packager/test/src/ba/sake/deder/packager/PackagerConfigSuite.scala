@@ -23,7 +23,7 @@ class PackagerConfigSuite extends munit.FunSuite {
   test("unset fields fall back to the module's own values") {
     assertEquals(
       PackagerConfigNormalizer.normalize("app", config("")),
-      ResolvedPackagerConfig(None, None, None, Seq.empty, Seq.empty, Seq.empty, Seq.empty, defaultJlink, defaultDebian, defaultDocker)
+      ResolvedPackagerConfig(None, None, None, Seq.empty, Seq.empty, Seq.empty, Seq.empty, Seq.empty, defaultJlink, defaultDebian, defaultDocker)
     )
   }
 
@@ -44,12 +44,27 @@ class PackagerConfigSuite extends munit.FunSuite {
         Seq("conf/a.conf" -> "conf/a.conf"),
         Seq.empty,
         Seq.empty,
+        Seq.empty,
         defaultJlink,
         defaultDebian,
         defaultDocker
       )
     )
     assertEquals(PackagerConfigNormalizer.normalize("other", cfg).jvmOptions, Seq("-Xmx1g"))
+  }
+
+  test("extraClasspath, with module overrides; it takes only paths in the package") {
+    val cfg = config(
+      """config {
+        |  defaults { extraClasspath { "conf" } }
+        |  modules { ["app"] { extraClasspath = new Listing { "etc"; "ext/*" } } }
+        |}""".stripMargin
+    )
+    assertEquals(PackagerConfigNormalizer.normalize("app", cfg).extraClasspath, Seq("etc", "ext/*"))
+    assertEquals(PackagerConfigNormalizer.normalize("other", cfg).extraClasspath, Seq("conf"))
+    Seq("/etc", "a b", "$HOME/x", "*").foreach { bad =>
+      intercept[Exception](config(s"""config { defaults { extraClasspath { "$bad" } } }"""))
+    }
   }
 
   test("docker settings, with module overrides") {

@@ -13,6 +13,7 @@ class LaunchersSuite extends munit.FunSuite {
       bundledRuntime: Boolean = false,
       env: Map[String, String] = Map.empty,
       launcherEnv: Seq[(String, String)] = Seq.empty,
+      extraClasspath: Seq[String] = Seq.empty,
       stderr: Boolean = false
   ): Seq[String] = {
     val dir = os.temp.dir(prefix = "app home ") // a space, to check quoting
@@ -21,7 +22,7 @@ class LaunchersSuite extends munit.FunSuite {
       os.write(dir / "jdk" / "bin" / "java", fakeJava, createFolders = true, perms = "rwxr-xr-x")
       if bundledRuntime then
         os.write(dir / "jre" / "bin" / "java", "#!/bin/sh\necho bundled\n", createFolders = true, perms = "rwxr-xr-x")
-      val spec = LauncherSpec("a.Main", Seq("app.jar", "dep.jar"), jvmOptions, "APP_OPTS", launcherEnv)
+      val spec = LauncherSpec("a.Main", Seq("app.jar", "dep.jar"), jvmOptions, "APP_OPTS", launcherEnv, extraClasspath)
       os.write(dir / "bin" / "app", Launchers.unix(spec), createFolders = true, perms = "rwxr-xr-x")
       os.write(dir / "other-jdk" / "bin" / "java", "#!/bin/sh\necho other\n", createFolders = true, perms = "rwxr-xr-x")
       ini.foreach(text => os.write(dir / "conf" / "application.ini", text, createFolders = true))
@@ -39,6 +40,14 @@ class LaunchersSuite extends munit.FunSuite {
   test("the Unix launcher runs the main class with the JARs in order, passing arguments unchanged") {
     assume(!Properties.isWin)
     assertEquals(runUnix(Seq("a b", "it's", "")), classpathAndMain ++ Seq("a b", "it's", ""))
+  }
+
+  test("extraClasspath comes before the JARs of lib") {
+    assume(!Properties.isWin)
+    assertEquals(
+      runUnix(Seq.empty, extraClasspath = Seq("conf", "ext/*")),
+      Seq("-cp", "$HOME/conf:$HOME/ext/*:$HOME/lib/app.jar:$HOME/lib/dep.jar", "a.Main")
+    )
   }
 
   test("-java-home picks the Java installation, before the bundled runtime") {
@@ -120,15 +129,33 @@ class LaunchersSuite extends munit.FunSuite {
     assertEquals(runUnix(Seq("x"), ini = Some("# only a comment\n")), classpathAndMain :+ "x")
   }
 
-  test("the Windows launcher handles the same arguments and uses a lib wildcard and CRLF line endings") {
+  test("the Windows launcher handles the same arguments, runs java with an argument file and has CRLF line endings") {
     val script = Launchers.windows(LauncherSpec("a.Main", Seq("app.jar"), Seq("-Dname=my app"), "APP_OPTS", Seq("A" -> "1")))
-    assert(script.contains("""set CMD="%JAVA%" "-Dname=my app" %JAVA_OPTS% %APP_OPTS% %JVM_OPTS% -cp "%APP_HOME%\lib\*" a.Main %APP_ARGS%"""), script)
+    assert(script.contains("""set CMD="%JAVA%" "-Dname=my app" %JAVA_OPTS% %APP_OPTS% %JVM_OPTS% @"%ARGS_FILE%" a.Main %APP_ARGS%"""), script)
+    assert(script.contains("""del "%ARGS_FILE%""""), script)
     assert(script.contains("""if not defined A set "A=1""""), script)
     assert(script.contains("-java-home"), script)
     assert(script.contains("application.ini"), script)
     assert(script.contains("""if exist "%APP_HOME%\jre\bin\java.exe""""), script)
     assert(script.contains("address=%~2"), script)
     assert(script.split("\n").forall(_.endsWith("\r")), script)
+  }
+
+  test("the argument file the Windows launcher writes has the classpath in order") {
+    val script = Launchers.windows(LauncherSpec("a.Main", Seq("app.jar", "dep.jar"), Seq.empty, "APP_OPTS", Seq.empty,
+      Seq("conf")))
+    // what the echo lines write, with CP_HOME (the package path, with forward slashes; no drive letter, as its colon is the classpath separator off Windows) expanded; CRLF, like cmd.exe
+    val echo = """^>>?"!ARGS_FILE!" echo (.*)$""".r
+    val lines = script.split("\r\n").toSeq.collect { case echo(line) => line.replace("!CP_HOME!", "/My Apps (x86)/app") }
+    assertEquals(lines, Seq(
+      "-cp \"/My Apps (x86)/app/conf;\\",
+      "/My Apps (x86)/app/lib/app.jar;\\",
+      "/My Apps (x86)/app/lib/dep.jar\""
+    ))
+    // java on this OS splits the classpath at its own separator, so check with that one
+    val parsed = RealJava.parse(lines.map(_.replace(";", java.io.File.pathSeparator)).mkString("", "\r\n", "\r\n"))
+    assertEquals(parsed.classpath, Seq("/My Apps (x86)/app/conf", "/My Apps (x86)/app/lib/app.jar",
+      "/My Apps (x86)/app/lib/dep.jar"))
   }
 
   test("the Unix launcher passes shellcheck") {

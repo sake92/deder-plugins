@@ -21,7 +21,9 @@ plugins {
           mappings = new Mapping {
             ["conf/app.conf"] = "conf/app.conf"
             ["conf/application.ini"] = "conf/application.ini"
+            ["conf/upper.txt"] = "conf/upper.txt"
           }
+          extraClasspath = new Listing { "conf" }
           dockerEnv = new Mapping { ["APP_CONF"] = "conf/app.conf" }
           debianMaintainer = "Deder Example <deder@example.com>"
           debianSummary = "Greets people"

@@ -43,9 +43,15 @@ for archive in zip tgz; do
   [[ "$out" == *"Listening for transport dt_socket"* && "$out" == *"Hello, world!"* ]]
   # launcher extras: another main class, a default environment variable, -v and -h
   out="$(cd "$app" && bin/greeter-upper Deder)"
-  [[ "$out" == "HELLO, DEDER!" ]]
+  [[ "$out" == "HELLO, DEDER! (from conf)" ]]
   out="$(cd "$app" && bin/greeter)" # APP_CONF comes from launcherEnv
   [[ "$out" == "Hello, world! (from app.conf)" ]]
+  # extraClasspath: conf/ comes before the JARs, so its upper.txt wins over the one in app.jar
+  unzip -p "$app/lib/app.jar" upper.txt | grep -q "from the JAR"
+  sed -i.bak 's/from conf/edited after install/' "$app/conf/upper.txt"
+  out="$(cd "$app" && bin/greeter-upper Deder)"
+  [[ "$out" == "HELLO, DEDER! (edited after install)" ]]
+  mv "$app/conf/upper.txt.bak" "$app/conf/upper.txt"
   out="$(cd "$app" && bin/greeter -v 2>&1)"
   [[ "$out" == *"Running: "*"example.run"* ]]
   (cd "$app" && bin/greeter --help) | grep -q "GREETER_OPTS"
@@ -94,7 +100,7 @@ if docker info >/dev/null 2>&1; then
     echo purged
   ')"
   echo "deb: $out"
-  [[ "$out" == *"Hello, Deder! (from app.conf)"* && "$out" == *"HELLO, DEDER!"* && "$out" == *purged* ]]
+  [[ "$out" == *"Hello, Deder! (from app.conf)"* && "$out" == *"HELLO, DEDER! (from conf)"* && "$out" == *purged* ]]
 fi
 
 # Container images, built without the Docker daemon; run them if Docker is available
@@ -122,7 +128,7 @@ if docker info >/dev/null 2>&1; then
   sleep 3 # let the server reload deder.pkl
   deder exec --no-color -t dockerImageBuild -m app
   out="$(docker run --rm greeter:1.0.0)"
-  echo "docker (distroless, java entrypoint): $out"
+  echo "docker (distroless, java entrypoint with an argument file): $out"
   [[ "$out" == "Hello, Cmd! (from app.conf)" ]]
   out="$(docker run --rm greeter:1.0.0 Deder)"
   [[ "$out" == "Hello, Deder! (from app.conf)" ]]

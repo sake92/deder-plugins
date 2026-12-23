@@ -33,7 +33,12 @@ object DockerImage {
   /** Layers, from the one that changes least: dependency JARs, the module JARs, then the rest (launchers and extra
     * files). An unchanged layer is not pushed again.
     */
-  def layers(stagedDir: os.Path, moduleJarNames: Set[String], appDir: String): Seq[Layer] = {
+  def layers(
+      stagedDir: os.Path,
+      moduleJarNames: Set[String],
+      appDir: String,
+      extraFiles: Seq[(os.Path, String)] = Seq.empty
+  ): Seq[Layer] = {
     // the bundled runtime is for the OS that made it; the image uses the base image's Java
     val files = os.walk(stagedDir, skip = _ == stagedDir / "jre").filter(os.isFile(_)).sorted
     def inImage(file: os.Path) = (appDir +: file.relativeTo(stagedDir).segments).mkString("/")
@@ -42,7 +47,7 @@ object DockerImage {
     Seq(
       Layer("dependencies", dependencyJars.map(f => f -> inImage(f))),
       Layer("modules", moduleJars.map(f => f -> inImage(f))),
-      Layer("application", rest.map(f => f -> inImage(f)))
+      Layer("application", rest.map(f => f -> inImage(f)) ++ extraFiles)
     ).filter(_.files.nonEmpty)
   }
 
@@ -50,22 +55,23 @@ object DockerImage {
   def tags(configured: Seq[String], version: Option[String]): Seq[String] =
     if configured.nonEmpty then configured else version.toSeq :+ "latest"
 
-  /** The command the image runs. "launcher" runs the package's launcher, "java" runs `java` from the PATH with the
-    * same classpath and JVM options as the launcher.
+  /** Argument file of the "java" entrypoint, in the image. */
+  def javaArgsFile(appDir: String): String = s"$appDir/java.args"
+
+  /** The command the image runs. "launcher" runs the package's launcher, "java" runs `java` from the PATH with
+    * [[javaArgs]].
     */
-  def entrypoint(
-      config: ResolvedDockerConfig,
-      appDir: String,
-      packageName: String,
-      mainClass: String,
-      libJars: Seq[String],
-      jvmOptions: Seq[String]
-  ): Seq[String] =
+  def entrypoint(config: ResolvedDockerConfig, appDir: String, packageName: String): Seq[String] =
     config.entrypoint match {
-      case "java" =>
-        Seq("java") ++ jvmOptions ++ Seq("-cp", libJars.map(jar => s"$appDir/lib/$jar").mkString(":"), mainClass)
-      case _ => Seq(s"$appDir/bin/$packageName")
+      case "java" => Seq("java", s"@${javaArgsFile(appDir)}")
+      case _      => Seq(s"$appDir/bin/$packageName")
     }
+
+  /** Arguments of the "java" entrypoint, as an argument file: the launcher's JVM options, classpath (relative to the
+    * package directory) and main class.
+    */
+  def javaArgs(appDir: String, classpath: Seq[String], jvmOptions: Seq[String], mainClass: String): String =
+    ArgFiles.render(jvmOptions, classpath.map(entry => s"$appDir/$entry"), ":", mainClass)
 
   /** Parses `<os>/<architecture>` platforms. Several are only possible for a registry, as a multi-platform image. */
   def platforms(configured: Seq[String], target: Target): Seq[Platform] = {
@@ -86,11 +92,12 @@ object DockerImage {
       moduleJarNames: Set[String],
       packageName: String,
       mainClass: String,
-      libJars: Seq[String],
+      classpath: Seq[String],
       jvmOptions: Seq[String],
       config: ResolvedDockerConfig,
       version: Option[String],
       target: Target,
+      workDir: os.Path,
       log: String => Unit
   ): Seq[String] = {
     // Jib checks for updates of itself over the network, which has no use inside a build tool's plugin.
@@ -99,11 +106,16 @@ object DockerImage {
     val imageTags = tags(config.tags, version)
     val primary = ImageReference.parse(s"$repository:${imageTags.head}")
     val dir = appDir(packageName)
+    val extraFiles = Option.when(config.entrypoint == "java") {
+      val file = workDir / "java.args"
+      os.write.over(file, javaArgs(dir, classpath, jvmOptions, mainClass), createFolders = true)
+      file -> javaArgsFile(dir)
+    }.toSeq
 
     val builder = Jib
       .from(withCredentials(RegistryImage.named(config.baseImage), ImageReference.parse(config.baseImage), log))
       .setPlatforms(platforms(config.platforms, target).toSet.asJava)
-      .setEntrypoint(entrypoint(config, dir, packageName, mainClass, libJars, jvmOptions).asJava)
+      .setEntrypoint(entrypoint(config, dir, packageName).asJava)
       .setProgramArguments(config.cmd.asJava)
       .setWorkingDirectory(AbsoluteUnixPath.get(dir))
       .setExposedPorts(config.ports.map(Port.tcp).toSet.asJava)
@@ -111,7 +123,7 @@ object DockerImage {
       .setEnvironment(config.env.asJava)
       .setLabels(config.labels.asJava)
     config.user.foreach(builder.setUser)
-    layers(stagedDir, moduleJarNames, dir).foreach { layer =>
+    layers(stagedDir, moduleJarNames, dir, extraFiles).foreach { layer =>
       val entries = FileEntriesLayer.builder().setName(layer.name)
       layer.files.foreach { (file, path) =>
         val permissions = if Archives.isExecutable(file) then "755" else "644"
