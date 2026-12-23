@@ -20,7 +20,9 @@ object CodegenCommandBuilder {
     if config.implementSerializable then options += "--implement-serializable"
     if config.addGeneratedAnnotation then options += "--add-generated-annotation"
     config.renames.foreach((from, to) => options += s"--rename=$from=$to")
-    options.result() ++ sourceModules.map(_.toString)
+    // Pass modules as file: URIs: Pkl parses a plain Windows path like `D:/a/A.pkl` as a URI with scheme `d`,
+    // which its module allowlist rejects.
+    options.result() ++ sourceModules.map(_.toNIO.toUri.toString)
   }
 
   def command(
