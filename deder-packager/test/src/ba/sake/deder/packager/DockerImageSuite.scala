@@ -35,14 +35,27 @@ class DockerImageSuite extends munit.FunSuite {
   private val docker = ResolvedDockerConfig("base", "launcher", None, Seq.empty, Seq("linux/amd64"), Seq.empty, Seq.empty,
     Seq.empty, Map.empty, Map.empty, None, false)
 
-  test("the launcher entrypoint runs bin/<name>, the java one runs java with the launcher's classpath and options") {
-    assertEquals(DockerImage.entrypoint(docker, "/opt/app", "app", "a.Main", Seq("app.jar", "d.jar"), Seq("-Xmx1g")),
-      Seq("/opt/app/bin/app"))
-    assertEquals(
-      DockerImage.entrypoint(docker.copy(entrypoint = "java"), "/opt/app", "app", "a.Main", Seq("app.jar", "d.jar"),
-        Seq("-Xmx1g")),
-      Seq("java", "-Xmx1g", "-cp", "/opt/app/lib/app.jar:/opt/app/lib/d.jar", "a.Main")
-    )
+  test("the launcher entrypoint runs bin/<name>, the java one runs java with an argument file") {
+    assertEquals(DockerImage.entrypoint(docker, "/opt/app", "app"), Seq("/opt/app/bin/app"))
+    assertEquals(DockerImage.entrypoint(docker.copy(entrypoint = "java"), "/opt/app", "app"),
+      Seq("java", "@/opt/app/java.args"))
+  }
+
+  test("the java entrypoint's argument file has the launcher's options, classpath and main class") {
+    val text = DockerImage.javaArgs("/opt/app", Seq("conf", "lib/app.jar", "lib/d.jar"), Seq("-Xmx1g"), "a.Main")
+    assertEquals(text.linesIterator.toSeq.last, "a.Main")
+    val parsed = RealJava.parse(text.stripSuffix("a.Main\n").replace(":", java.io.File.pathSeparator))
+    assertEquals(parsed.classpath, Seq("/opt/app/conf", "/opt/app/lib/app.jar", "/opt/app/lib/d.jar"))
+  }
+
+  test("the argument file goes in the application layer") {
+    val dir = os.temp.dir()
+    try {
+      os.write(dir / "bin" / "app", "", createFolders = true)
+      val args = os.temp("")
+      val layers = DockerImage.layers(dir, Set.empty, "/opt/app", Seq(args -> "/opt/app/java.args"))
+      assertEquals(layers.map(l => l.name -> l.files.map(_._2)), Seq("application" -> Seq("/opt/app/bin/app", "/opt/app/java.args")))
+    } finally os.remove.all(dir)
   }
 
   test("several platforms are only possible when pushing") {

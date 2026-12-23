@@ -51,7 +51,7 @@ The archives contain one top-level directory, `<name>-<version>`, and keep the l
 ## Launchers
 
 - `bin/<name>` is a POSIX `sh` script. It finds the package directory (following symlinks, so you can link it from a directory on `PATH`), uses `$JAVA_HOME/bin/java` if `JAVA_HOME` is set and `java` otherwise, and runs the main class with the JARs of `lib/` in classpath order.
-- `bin/<name>.bat` does the same on Windows, with a `lib\*` classpath wildcard to stay under cmd.exe's command length limit.
+- `bin/<name>.bat` does the same on Windows. It writes the classpath to an argument file in `%TEMP%`, one entry per line, and runs `java @<file>`, which stays under cmd.exe's command length limit and keeps the classpath order. It deletes the file when Java exits. Argument files need Java 9 or newer.
 
 Both launchers handle these arguments, like sbt-native-packager's, and pass everything else to the application:
 
@@ -75,6 +75,29 @@ Both launchers handle these arguments, like sbt-native-packager's, and pass ever
 
 Java is the one given with `-java-home`, else the bundled runtime in `jre/` (see jlink below), else `$JAVA_HOME/bin/java`, else `java`. JVM options come in this order, so later ones win: the configured `jvmOptions`, the `JAVA_OPTS` environment variable, the application's own variable (`<NAME>_OPTS`, e.g. `GREETER_OPTS`), `conf/application.ini`, the command line.
 
+## Classpath
+
+Like sbt-pack, and unlike an assembly (fat JAR), the package keeps every JAR as it is in `lib/`: nothing is merged, so there are no conflicting `META-INF/services` files, `reference.conf` files or signatures to resolve. The classpath is, in order:
+
+1. the `extraClasspath` paths, e.g. `conf`,
+2. the JAR of the module, then those of the modules it depends on,
+3. the dependency JARs, in the order of the module's runtime classpath (coursier has already picked one version of each library).
+
+The launchers list the JARs one by one, never as a `lib/*` wildcard, whose order is up to the JVM.
+
+`extraClasspath` puts directories of the package first, so files there win over the same resources in the JARs and can be edited after installing, e.g. a `logback.xml` or an `application.conf`. Add the files with `mappings`; the paths must be in the package. `"dir/*"` adds the JARs of a directory.
+
+```pkl
+mappings = new Mapping { ["conf/logback.xml"] = "conf/logback.xml" }
+extraClasspath = new Listing { "conf" }
+```
+
+JARs keep their file names in `lib/`. When two have the same name (the same artifact and version from two groups), both get the names of the directories above them, from the group in the coursier cache: `org.typelevel-cats-core-2.0.jar`.
+
+To see the exact classpath, run a launcher with `-v`. The Windows launcher also prints its argument file.
+
+## More launchers
+
 `extraLaunchers` adds launchers for other main classes, with the same classpath and options, e.g. `extraLaunchers = new Mapping { ["greeter-admin"] = "example.Admin" }` adds `bin/greeter-admin`. `launcherEnv` sets environment variables in all launchers, unless they are set already, e.g. `launcherEnv = new Mapping { ["APP_ENV"] = "production" }`.
 
 ## Configuration
@@ -88,6 +111,7 @@ Set fields in `defaults` or override them in `modules["module-id"]`. In an overr
 | `mainClass` | the module's main class | Main class the launchers run. |
 | `jvmOptions` | `{}` | JVM options the launchers pass to `java`, before `JAVA_OPTS`. |
 | `mappings` | `{}` | Extra files and directories: path relative to the module root, to path in the package. |
+| `extraClasspath` | `{}` | Paths in the package on the classpath before the JARs, e.g. `"conf"`. See [Classpath](#classpath). |
 | `extraLaunchers` | `{}` | More launchers: name to main class. |
 | `launcherEnv` | `{}` | Environment variables the launchers set when not set already. |
 | `jlink` | `false` | Bundle a Java runtime in `jre/`, see below. |
@@ -173,7 +197,7 @@ docker run --rm greeter:1.0.0
 The image is the base image plus the staged package in `/opt/<name>`, which is also the working directory, without the bundled `jre/`. What it runs depends on `dockerEntrypoint`:
 
 - `"launcher"` (the default) runs `/opt/<name>/bin/<name>`, so `docker run` arguments go to the launcher: `-D`, `-J` and `-jvm-debug` work, and `conf/application.ini` is read. The base image needs a JRE and `/bin/sh` (the default, `eclipse-temurin:21-jre`, has both).
-- `"java"` runs `java` from the base image's `PATH` with the launcher's classpath and the configured `jvmOptions`, so it works on images without a shell, like `gcr.io/distroless/java21-debian12`. Launcher arguments and `conf/application.ini` don't apply; set JVM options with the `JAVA_TOOL_OPTIONS` environment variable.
+- `"java"` runs `java @/opt/<name>/java.args` from the base image's `PATH`, so it works on images without a shell, like `gcr.io/distroless/java21-debian12`. The argument file holds the configured `jvmOptions`, the launcher's classpath (one entry per line) and the main class: `docker run --rm --entrypoint cat <image> /opt/<name>/java.args` shows them, on images that have `cat`. Launcher arguments and `conf/application.ini` don't apply; set JVM options with the `JAVA_TOOL_OPTIONS` environment variable.
 
 `dockerCmd` gives default arguments, used when `docker run` gets none.
 

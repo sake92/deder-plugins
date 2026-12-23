@@ -56,11 +56,12 @@ object PackagerTasks {
           moduleJarNames = jars.map(_.last).toSet,
           packageName = moduleConfig.name.getOrElse(ctx.module.id),
           mainClass = resolveMainClass(ctx.module.id, moduleConfig, discoveredMainClass),
-          libJars = libLayout(jars, runClasspath).map(_._2),
+          classpath = moduleConfig.extraClasspath ++ libLayout(jars, runClasspath).map("lib/" + _._2),
           jvmOptions = moduleConfig.jvmOptions,
           config = moduleConfig.docker,
           version = moduleConfig.version.orElse(coordinates.map(_.version)),
           target = target(ctx),
+          workDir = ctx.out,
           log = ctx.log.info
         )
         ctx.log.info(s"Built image ${images.mkString(", ")}")
@@ -147,18 +148,19 @@ object PackagerTasks {
         val duplicates = launchers.groupBy(_._1).collect { case (n, ls) if ls.size > 1 => n }
         if duplicates.nonEmpty then
           throw RuntimeException(s"Launcher names must be unique, used more than once: ${duplicates.mkString(", ")}")
-        launchers.foreach { (launcher, launcherMainClass) =>
-          val spec = LauncherSpec(launcherMainClass, lib.map(_._2), moduleConfig.jvmOptions, Launchers.optsVariable(name),
-            moduleConfig.launcherEnv)
-          os.write(bin / launcher, Launchers.unix(spec), createFolders = true, perms = "rwxr-xr-x")
-          os.write(bin / s"$launcher.bat", Launchers.windows(spec))
-        }
         runtime.foreach(jre => os.copy(jre, dir / "jre", copyAttributes = true))
         val moduleRoot = ctx.projectRoot / os.RelPath(ctx.module.root)
         moduleConfig.mappings.foreach { (source, target) =>
           val from = moduleRoot / os.RelPath(source)
           if !os.exists(from) then throw RuntimeException(s"Mapped file $from does not exist")
           os.copy(from, dir / os.RelPath(target), createFolders = true, replaceExisting = true)
+        }
+        checkExtraClasspath(dir, moduleConfig.extraClasspath)
+        launchers.foreach { (launcher, launcherMainClass) =>
+          val spec = LauncherSpec(launcherMainClass, lib.map(_._2), moduleConfig.jvmOptions, Launchers.optsVariable(name),
+            moduleConfig.launcherEnv, moduleConfig.extraClasspath)
+          os.write(bin / launcher, Launchers.unix(spec), createFolders = true, perms = "rwxr-xr-x")
+          os.write(bin / s"$launcher.bat", Launchers.windows(spec))
         }
         ctx.log.info(s"Staged $mainClass with ${lib.size} JAR(s) in ${dir.relativeTo(ctx.projectRoot)}")
         dir
@@ -239,20 +241,46 @@ object PackagerTasks {
   private[packager] def packageBaseName(name: String, version: Option[String]): String =
     version.fold(name)(v => s"$name-$v")
 
+  /** Paths of `extraClasspath` must be in the package: a typo would otherwise go unnoticed. */
+  private[packager] def checkExtraClasspath(dir: os.Path, entries: Seq[String]): Unit =
+    entries.foreach { entry =>
+      val path = entry.stripSuffix("/*")
+      if path.split('/').exists(s => s == "." || s == "..") then
+        throw RuntimeException(s"extraClasspath entry $entry must be a path inside the package, without . or ..")
+      if !os.exists(dir / os.RelPath(path)) then
+        throw RuntimeException(s"extraClasspath entry $entry is not in the package: add it with mappings")
+    }
+
   /** JARs to copy into `lib/` with their file names, in classpath order: the module JARs, then the dependency JARs
     * of the runtime classpath. Classes and resource directories on the runtime classpath are already in the module
-    * JARs. A file name used twice gets a prefix from its path, so no JAR overwrites another.
+    * JARs. JARs whose file names collide get the names of the directories above them, e.g. the group in the coursier
+    * cache (`org/typelevel/cats-core/2.0/cats-core-2.0.jar` becomes `org.typelevel-cats-core-2.0.jar`), so no JAR
+    * overwrites another.
     */
   private[packager] def libLayout(moduleJars: Seq[os.Path], runClasspath: Seq[os.Path]): Seq[(os.Path, String)] = {
     val dependencyJars = runClasspath.filter(p => p.ext == "jar" && !os.isDir(p))
     val jars = (moduleJars ++ dependencyJars).distinct
-    val used = scala.collection.mutable.Set.empty[String]
-    jars.map { jar =>
-      val fileName =
-        if used.add(jar.last) then jar.last
-        else f"${jar.toString.hashCode}%08x-${jar.last}"
-      used += fileName
-      jar -> fileName
+    val colliding = jars.groupBy(_.last).values.filter(_.size > 1).flatMap(disambiguate).toMap
+    val named = jars.map(jar => jar -> colliding.getOrElse(jar, jar.last))
+    // a qualified name could still equal another JAR's plain name: fall back to a hash of the path
+    val counts = named.groupBy(_._2).view.mapValues(_.size).toMap
+    named.map((jar, name) => jar -> (if counts(name) > 1 then f"${jar.toString.hashCode}%08x-${jar.last}" else name))
+  }
+
+  /** Names for JARs with the same file name: the fewest directories above them that tell them apart, joined with `.`.
+    * In a Maven layout (`<artifact>/<version>/<artifact>-<version>*.jar`, as in the coursier cache) the artifact and
+    * version directories are left out, as the file name has them, so the names start from the group.
+    */
+  private def disambiguate(jars: Seq[os.Path]): Seq[(os.Path, String)] = {
+    def qualifiers(jar: os.Path) = {
+      val dirs = jar.segments.toSeq.init
+      val mavenLayout = dirs.size >= 2 && jar.last.startsWith(s"${dirs(dirs.size - 2)}-${dirs.last}")
+      (if mavenLayout then dirs.dropRight(2) else dirs).map(_.replaceAll("[^A-Za-z0-9._-]", "_"))
     }
+    val maxDepth = jars.map(qualifiers(_).size).max
+    (1 to maxDepth).iterator
+      .map(depth => jars.map(jar => jar -> s"${qualifiers(jar).takeRight(depth).mkString(".")}-${jar.last}"))
+      .find(names => names.map(_._2).distinct.size == jars.size)
+      .getOrElse(jars.map(jar => jar -> f"${jar.toString.hashCode}%08x-${jar.last}"))
   }
 }

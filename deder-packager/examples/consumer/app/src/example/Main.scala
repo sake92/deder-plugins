@@ -8,5 +8,8 @@ package example
 }
 
 // a second main class, with its own launcher (extraLaunchers)
-@main def upper(args: String*): Unit =
-  println(Greeting.greet("Hello", args.headOption.getOrElse("world")).toUpperCase)
+@main def upper(args: String*): Unit = {
+  // upper.txt is in the JAR and in conf/, which extraClasspath puts first on the classpath
+  val note = scala.io.Source.fromResource("upper.txt").mkString.trim
+  println(Greeting.greet("Hello", args.headOption.getOrElse("world")).toUpperCase + " " + note)
+}
