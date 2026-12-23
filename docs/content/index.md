@@ -65,3 +65,5 @@ Each plugin also has an `examples/` folder in this GitHub repository.
 | Measures statement and branch coverage of Scala code. | |
 | **[Microbench](plugins/microbench.html)** | [early-access](config/deder-microbench/early-access/MicrobenchPlugin.pkl) |
 | Runs benchmarks on the JVM, Scala Native and Scala.js. | |
+| **[mdoc](plugins/mdoc.html)** | [early-access](config/deder-mdoc/early-access/MdocPlugin.pkl) |
+| Compiles and runs the Scala code in Markdown docs. | |

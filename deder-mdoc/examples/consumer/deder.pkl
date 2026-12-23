@@ -1,0 +1,33 @@
+amends "https://sake92.github.io/deder/config/v0.25.0/DederProject.pkl"
+import "../../resources/MdocPlugin.pkl" as Mdoc
+
+plugins {
+  new Mdoc.MdocPlugin {
+    version = "0.7.1-SNAPSHOT"
+    config {
+      modules {
+        // Markdown in docs/ is compiled against the site module's classpath, so it sees core too
+        ["site"] {
+          enabled = true
+          variables { ["VERSION"] = "1.2.3" }
+        }
+      }
+    }
+  }
+}
+
+local const core = new ScalaModule {
+  id = "core"
+  root = "core"
+  scalaVersion = "3.9.0"
+}
+
+modules {
+  core
+  new ScalaModule {
+    id = "site"
+    root = "site"
+    scalaVersion = "3.9.0"
+    moduleDeps { core }
+  }
+}
