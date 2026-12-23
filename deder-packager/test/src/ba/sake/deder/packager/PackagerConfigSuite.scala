@@ -14,6 +14,8 @@ class PackagerConfigSuite extends munit.FunSuite {
     Seq("--strip-java-debug-attributes", "--no-header-files", "--no-man-pages", "--compress=zip-6")
   )
 
+  private val defaultJpackage = ResolvedJpackageConfig(Map.empty, None, Seq.empty, Map.empty)
+
   private val defaultDebian = ResolvedDebianConfig(None, None, None, None, "java", false, None)
 
   private val defaultDocker =
@@ -23,7 +25,7 @@ class PackagerConfigSuite extends munit.FunSuite {
   test("unset fields fall back to the module's own values") {
     assertEquals(
       PackagerConfigNormalizer.normalize("app", config("")),
-      ResolvedPackagerConfig(None, None, None, Seq.empty, Seq.empty, Seq.empty, Seq.empty, Seq.empty, defaultJlink, defaultDebian, defaultDocker)
+      ResolvedPackagerConfig(None, None, None, Seq.empty, Seq.empty, Seq.empty, Seq.empty, Seq.empty, defaultJlink, defaultJpackage, defaultDebian, defaultDocker)
     )
   }
 
@@ -46,6 +48,7 @@ class PackagerConfigSuite extends munit.FunSuite {
         Seq.empty,
         Seq.empty,
         defaultJlink,
+        defaultJpackage,
         defaultDebian,
         defaultDocker
       )
@@ -137,5 +140,29 @@ class PackagerConfigSuite extends munit.FunSuite {
     intercept[Exception](config("""config { defaults { dockerVolumes { "relative/dir" } } }"""))
     intercept[Exception](config("""config { defaults { dockerEntrypoint = "bash" } }"""))
     intercept[Exception](config("""config { defaults { dockerPorts { 70000 } } }"""))
+  }
+
+  test("jpackage types and options per OS, with module overrides") {
+    val cfg = config(
+      """config {
+        |  defaults {
+        |    jpackageTypes { ["linux"] = "deb"; ["windows"] = "msi" }
+        |    jpackageOptions { "--vendor"; "Acme" }
+        |    jpackageOsOptions { ["windows"] { "--win-console" } }
+        |  }
+        |  modules { ["app"] { jpackageAppVersion = "2.0.1"; jpackageTypes = new Mapping { ["macos"] = "pkg" } } }
+        |}""".stripMargin
+    )
+    val other = PackagerConfigNormalizer.normalize("other", cfg).jpackage
+    assertEquals(other.packageType("linux"), "deb")
+    assertEquals(other.packageType("macos"), "app-image")
+    assertEquals(other.optionsFor("windows"), Seq("--vendor", "Acme", "--win-console"))
+    assertEquals(other.optionsFor("linux"), Seq("--vendor", "Acme"))
+    val app = PackagerConfigNormalizer.normalize("app", cfg).jpackage
+    assertEquals(app.appVersion, Some("2.0.1"))
+    assertEquals(app.packageType("macos"), "pkg")
+    assertEquals(app.packageType("linux"), "app-image")
+    intercept[Exception](config("""config { defaults { jpackageAppVersion = "1.0-SNAPSHOT" } }"""))
+    intercept[Exception](config("""config { defaults { jpackageTypes { ["linux"] = "zip" } } }"""))
   }
 }

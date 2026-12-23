@@ -1,6 +1,6 @@
 ---
 title: Packager
-description: Package applications as zip, tar.gz, .deb and container images with launcher scripts
+description: Package applications as zip, tar.gz, .deb, container images and native installers (jpackage)
 pagination:
   enabled: false
 layout: page.html
@@ -8,7 +8,7 @@ layout: page.html
 
 # Packager
 
-Packages a Java or Scala application as a directory, zip, tar.gz, `.deb` or container image, with launcher scripts, like the universal format of [sbt-native-packager](https://www.scala-sbt.org/sbt-native-packager/formats/universal.html):
+Packages a Java or Scala application as a directory, zip, tar.gz, `.deb` or container image, with launcher scripts, or as a native installer made by [jpackage](#native-installers-jpackage), like the universal format of [sbt-native-packager](https://www.scala-sbt.org/sbt-native-packager/formats/universal.html):
 
 ```
 greeter-1.0.0/
@@ -177,11 +177,42 @@ On install the service is enabled and (re)started, and on removal stopped and di
 | `universalZip` | Packages the staged directory as a zip. |
 | `universalTgz` | Packages the staged directory as a tar.gz. |
 | `debianPackage` | Packages the staged directory as a `.deb`, see above. |
+| `jpackage` | Makes an app image or a native installer with `jpackage`, see below. |
 | `dockerImageTar` | Builds a container image into `.deder/out/<module>/dockerImageTar/image.tar`, for `docker load -i`. |
 | `dockerImageBuild` | Builds a container image into the local Docker daemon. |
 | `dockerImagePush` | Builds a container image and pushes it to its registry. |
 
 All of them exist for Java and Scala (JVM) modules.
+
+## Native installers (jpackage)
+
+`deder exec -t jpackage -m app` runs the JDK's [`jpackage`](https://docs.oracle.com/en/java/javase/21/jpackage/) and returns what it made in `.deder/out/app/jpackage/dist/`: an app image (a directory with a native launcher and a Java runtime, `greeter.app` on macOS) or an installer. jpackage makes them only for the OS it runs on, so build each one on its own OS, e.g. in a CI matrix. The same config serves them all:
+
+```pkl
+["cli"] {
+  name = "flatmark"
+  jpackageTypes = new Mapping { ["linux"] = "deb"; ["macos"] = "pkg"; ["windows"] = "msi" }
+  jpackageOsOptions = new Mapping {
+    ["linux"] { "--resource-dir"; "resources/jpackage/ubuntu"; "--linux-deb-maintainer"; "jane@example.com" }
+    ["macos"] { "--app-version"; "1.0.0"; "--mac-package-identifier"; "com.example.flatmark" }
+    ["windows"] { "--win-console"; "--win-dir-chooser"; "--win-upgrade-uuid"; "1e8c20e9-f7d8-45da-ba93-22110813ad93" }
+  }
+}
+```
+
+- The input is the module's JARs and the runtime classpath's JARs, numbered (`001-app.jar`, ...) to keep the classpath order. `jvmOptions` become `--java-options` (`$APPDIR` is the JAR directory), `extraLaunchers` become more launchers (`--add-launcher`).
+- The runtime is the bundled one when `jlink` is on (`--runtime-image`), else jpackage makes one with its default modules.
+- The app version is `jpackageAppVersion`, else the numeric start of the version (`1.2.3` of `1.2.3-SNAPSHOT`). macOS needs a first number of 1 or more, and Windows installers have their own limits: when the version does not fit, set it for that OS in `jpackageOsOptions` (`--app-version` there wins).
+- Options run from the module root, so relative paths like `--resource-dir` start there. They win over the app version and the runtime image the plugin passes.
+- `mappings`, `extraClasspath`, `launcherEnv` and `bin/` scripts don't apply. Add files with `--app-content` (JDK 18 or newer).
+- Installers need the OS's tools: `dpkg-deb` and `fakeroot` for `deb`, `rpmbuild` for `rpm`, the WiX toolset for `exe` and `msi`.
+
+| Field | Default | Purpose |
+|-------|---------|---------|
+| `jpackageTypes` | `{}` | What to make on each OS (`linux`, `macos`, `windows`): `app-image`, `deb`, `rpm`, `dmg`, `pkg`, `exe` or `msi`. An OS not listed gets an `app-image`. |
+| `jpackageAppVersion` | numeric start of the version | Installer version, numbers and dots only. |
+| `jpackageOptions` | `{}` | More `jpackage` options on every OS, e.g. `"--vendor"; "Acme"`. |
+| `jpackageOsOptions` | `{}` | More `jpackage` options on one OS, after `jpackageOptions`. |
 
 ## Container images
 

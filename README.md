@@ -19,7 +19,7 @@ See the [docs website](https://sake92.github.io/deder-plugins/) for setup and us
 | [OpenAPI4s](https://sake92.github.io/deder-plugins/plugins/openapi4s.html) | Generates editable Scala sources from OpenAPI or JSON Schema. | [deder-openapi4s](deder-openapi4s) |
 | [Pkl](https://sake92.github.io/deder-plugins/plugins/pkl.html) | Generates Java classes from Pkl modules. | [deder-pkl](deder-pkl) |
 | [Squery](https://sake92.github.io/deder-plugins/plugins/squery.html) | Generates Scala row models and DAOs from a JDBC database. | [deder-squery](deder-squery) |
-| [Packager](https://sake92.github.io/deder-plugins/plugins/packager.html) | Packages applications as zip, tar.gz, .deb and container images with launcher scripts. | [deder-packager](deder-packager) |
+| [Packager](https://sake92.github.io/deder-plugins/plugins/packager.html) | Packages applications as zip, tar.gz, .deb and container images with launcher scripts, or native installers with jpackage. | [deder-packager](deder-packager) |
 | [JaCoCo](https://sake92.github.io/deder-plugins/plugins/jacoco.html) | Measures line, branch and instruction coverage of Java and Scala code. | [deder-jacoco](deder-jacoco) |
 | [Scoverage](https://sake92.github.io/deder-plugins/plugins/scoverage.html) | Measures statement and branch coverage of Scala code. | [deder-scoverage](deder-scoverage) |
 | [Microbench](https://sake92.github.io/deder-plugins/plugins/microbench.html) | Runs benchmarks on the JVM, Scala Native and Scala.js. | [deder-microbench](deder-microbench) |
