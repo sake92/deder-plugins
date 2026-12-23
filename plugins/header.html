@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Create and check license headers in source files">
+  <title>Header | Deder Plugins</title>
+  <link rel="canonical" href="https://sake92.github.io/deder-plugins/plugins/header.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Header">
+  <meta property="og:description" content="Create and check license headers in source files">
+  <meta property="og:url" content="https://sake92.github.io/deder-plugins/plugins/header.html">
+  <meta property="og:site_name" content="Deder Plugins">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Header">
+  <meta name="twitter:description" content="Create and check license headers in source files">
+  <link rel="shortcut icon" href="https://sake92.github.io/deder-plugins/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/deder-plugins/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/deder-plugins/">Deder Plugins</a>
+    <div></div>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="header">Header<a href="#header" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>Adds a license header to the top of every Java and Scala source file and checks that it is there, like <a href="https://github.com/sbt/sbt-header">sbt-header</a>. Works for JVM, Scala.js and Scala Native modules and their test modules.</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-header/early-access/HeaderPlugin.pkl"</span> <span class="hljs-keyword">as</span> Header</span>
+
+<span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> Header.<span class="hljs-property">HeaderPlugin</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">defaults</span> {
+        <span class="hljs-property">license</span> = <span class="hljs-string">"Apache-2.0"</span>
+        <span class="hljs-property">copyrightOwner</span> = <span class="hljs-string">"Example Corp"</span>
+        <span class="hljs-property">copyrightYear</span> = <span class="hljs-string">"2026"</span>
+      }
+    }
+  }
+}
+</code></pre>
+     <ul>
+      <li><code>deder exec -t headerCreate</code> adds the header to files that don't have it and replaces outdated ones.</li>
+      <li><code>deder exec -t headerCheck</code> fails and lists the files whose header is missing or different. Run it in CI.</li>
+     </ul>
+     <p>Add <code>-m &lt;module-id&gt;</code> to run either task for one module. Only the module's own sources are touched, not generated ones.</p>
+     <p>With the config above, a file starts with:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">/*
+ * Copyright 2026 Example Corp
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * ...
+ */</span>
+
+<span class="hljs-keyword">package</span> com.example
+</code></pre>
+     <h2 id="header-text">Header text<a href="#header-text" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Built-in notices, by SPDX identifier: <code>Apache-2.0</code>, <code>MIT</code>, <code>BSD-2-Clause</code>, <code>BSD-3-Clause</code>, <code>MPL-2.0</code>, <code>GPL-3.0-or-later</code>, <code>GPL-3.0-only</code>, <code>LGPL-3.0-or-later</code>, <code>LGPL-3.0-only</code>, <code>AGPL-3.0-or-later</code> and <code>AGPL-3.0-only</code>.</p>
+     <p>For a short header, or a license without a built-in notice, set <code>spdx = true</code>. Any SPDX identifier then works:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">defaults</span> {
+  <span class="hljs-property">license</span> = <span class="hljs-string">"EPL-2.0"</span>
+  <span class="hljs-property">spdx</span> = <span class="hljs-literal">true</span>
+  <span class="hljs-property">copyrightOwner</span> = <span class="hljs-string">"Example Corp"</span>
+}
+</code></pre>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">/*
+ * Copyright Example Corp
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */</span>
+</code></pre>
+     <p>For any other header, set <code>text</code>. It is written as is inside the comment and takes precedence over <code>license</code>:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">defaults</span> {
+  <span class="hljs-property">text</span> = <span class="hljs-string">"""
+    Copyright 2026 Example Corp. All rights reserved.
+    Proprietary and confidential.
+    """</span>
+}
+</code></pre>
+     <h2 id="existing-headers">Existing headers<a href="#existing-headers" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>A file that already starts with the expected header is left alone. Otherwise <code>headerCreate</code> treats a leading comment of the configured style as an old header and replaces it: a <code>/* ... */</code> block comment for <code>"block"</code>, consecutive <code>//</code> lines for <code>"line"</code>. A leading Scaladoc or Javadoc comment (<code>/** ... */</code>) and Scala CLI <code>//&gt; using</code> directives are not headers, so the header goes above them. A shebang line stays first. Line endings are kept.</p>
+     <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. In an override, write a listing as <code>excludes = new Listing { ... }</code>.</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Field</th>
+        <th>Default</th>
+        <th>Purpose</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>enabled</code></td>
+        <td><code>true</code></td>
+        <td>Enable both tasks.</td>
+       </tr>
+       <tr>
+        <td><code>license</code></td>
+        <td>none</td>
+        <td>SPDX identifier of the license.</td>
+       </tr>
+       <tr>
+        <td><code>copyrightOwner</code></td>
+        <td>none</td>
+        <td>Copyright holder. Leave unset to write no copyright line.</td>
+       </tr>
+       <tr>
+        <td><code>copyrightYear</code></td>
+        <td>none</td>
+        <td>Year or range in the copyright line, e.g. <code>"2019-2026"</code>.</td>
+       </tr>
+       <tr>
+        <td><code>spdx</code></td>
+        <td><code>false</code></td>
+        <td>Write only an <code>SPDX-License-Identifier</code> line instead of the notice.</td>
+       </tr>
+       <tr>
+        <td><code>text</code></td>
+        <td>none</td>
+        <td>Custom header text; takes precedence over <code>license</code>.</td>
+       </tr>
+       <tr>
+        <td><code>commentStyle</code></td>
+        <td><code>"block"</code></td>
+        <td><code>"block"</code> (<code>/* ... */</code>) or <code>"line"</code> (<code>//</code>).</td>
+       </tr>
+       <tr>
+        <td><code>excludes</code></td>
+        <td>empty</td>
+        <td>Globs of files to skip, relative to the module root, e.g. <code>"src/generated/**"</code>.</td>
+       </tr>
+      </tbody>
+     </table>
+     <p>To skip a whole module, e.g. a test module:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">modules</span> {
+  [<span class="hljs-string">"my-app-test"</span>] { <span class="hljs-property">enabled</span> = <span class="hljs-literal">false</span> }
+}
+</code></pre>
+     <h2 id="schema">Schema<a href="#schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li><a href="../config/deder-header/early-access/HeaderPlugin.pkl">early-access</a></li>
+     </ul>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#header">Header</a>
+         <ul>
+          <li><a href="#header-text">Header text</a></li>
+          <li><a href="#existing-headers">Existing headers</a></li>
+          <li><a href="#configuration">Configuration</a></li>
+          <li><a href="#schema">Schema</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <footer class="pico container">Deder Plugins | Official Deder Build Tool Plugins</footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/deder-plugins/scripts/code-copy.js"></script>
+ </body>
+</html>

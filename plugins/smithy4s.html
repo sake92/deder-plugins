@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Generate Scala code and OpenAPI specs from Smithy models with Smithy4s">
+  <title>Smithy4s | Deder Plugins</title>
+  <link rel="canonical" href="https://sake92.github.io/deder-plugins/plugins/smithy4s.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Smithy4s">
+  <meta property="og:description" content="Generate Scala code and OpenAPI specs from Smithy models with Smithy4s">
+  <meta property="og:url" content="https://sake92.github.io/deder-plugins/plugins/smithy4s.html">
+  <meta property="og:site_name" content="Deder Plugins">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Smithy4s">
+  <meta name="twitter:description" content="Generate Scala code and OpenAPI specs from Smithy models with Smithy4s">
+  <link rel="shortcut icon" href="https://sake92.github.io/deder-plugins/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/deder-plugins/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/deder-plugins/">Deder Plugins</a>
+    <div></div>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="smithy4s">Smithy4s<a href="#smithy4s" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>Generates Scala code from <a href="https://smithy.io">Smithy</a> models with <a href="https://disneystreaming.github.io/smithy4s/">Smithy4s</a>, like the official sbt and Mill plugins do.</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-smithy4s/early-access/Smithy4sPlugin.pkl"</span> <span class="hljs-keyword">as</span> S4S</span>
+
+<span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> S4S.<span class="hljs-property">Smithy4sPlugin</span> {}
+}
+
+<span class="hljs-property">modules</span> {
+  <span class="hljs-keyword">new</span> <span class="hljs-property">ScalaModule</span> {
+    <span class="hljs-property">id</span> = <span class="hljs-string">"api"</span>
+    <span class="hljs-property">scalaVersion</span> = <span class="hljs-string">"3.9.0"</span>
+    <span class="hljs-property">deps</span> {
+      <span class="hljs-string">"com.disneystreaming.smithy4s::smithy4s-core:0.19.14"</span>
+      <span class="hljs-comment">// e.g. for http4s servers and clients:</span>
+      <span class="hljs-comment">// "com.disneystreaming.smithy4s::smithy4s-http4s:0.19.14"</span>
+    }
+  }
+}
+</code></pre>
+     <p>Put your <code>.smithy</code> files in the module's <code>smithy/</code> directory (<code>src/main/smithy/</code> with the Maven layout). There is nothing to run by hand: <code>compile</code> generates the code first, and generates it again only when a model, a dependency or the config changes.</p>
+     <p>The plugin doesn't add Smithy4s libraries to your module. Add <code>smithy4s-core</code>, or a library that depends on it, at the same version as <code>smithy4sVersion</code>. The plugin warns when the module has none or has a different version.</p>
+     <h2 id="tasks">Tasks<a href="#tasks" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <table>
+      <thead>
+       <tr>
+        <th>Task</th>
+        <th>What it does</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>smithy4sSourceFiles</code></td>
+        <td>Lists the models (<code>.smithy</code> and <code>.json</code>) in <code>inputDirs</code>, and the <code>smithyBuild</code> file.</td>
+       </tr>
+       <tr>
+        <td><code>smithy4sGenerate</code></td>
+        <td>Runs the Smithy4s codegen CLI and adds the generated Scala code to the module's sources. Cached.</td>
+       </tr>
+       <tr>
+        <td><code>smithy4sGenerateResources</code></td>
+        <td>Adds the generated resources to the module's resources: OpenAPI specs (<code>&lt;namespace&gt;.&lt;Service&gt;.json</code>) and the Smithy library files (<code>META-INF/smithy/</code>).</td>
+       </tr>
+       <tr>
+        <td><code>smithy4sConfig</code></td>
+        <td>The module's merged config. It exists so that a config change regenerates the code.</td>
+       </tr>
+      </tbody>
+     </table>
+     <p>They exist for Scala, Scala.js and Scala Native modules, and their test modules. Generated files go to <code>.deder/out/&lt;module&gt;/smithy4sGenerate/</code>.</p>
+     <h2 id="how-it-works">How it works<a href="#how-it-works" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li>The codegen CLI (<code>smithy4s-codegen-cli</code>, version <code>smithy4sVersion</code>) runs in its own JVM. Its JARs never reach your classpath.</li>
+      <li>Models in the module's dependencies are visible to codegen, so you can use shapes from libraries that ship Smithy specs. Smithy4s generates code only for your own namespaces. It skips the ones an upstream JAR has already generated.</li>
+      <li><code>smithyDeps</code> adds JARs with Smithy specs to codegen only, e.g. AWS service specs.</li>
+      <li>With <code>smithyLibrary</code>, the models are copied into the JAR's <code>META-INF/smithy/</code>, so projects that depend on the published JAR can use your shapes.</li>
+      <li>The wildcard type argument in generated code is <code>?</code> for Scala 3.1 and newer, and <code>_</code> for older versions, like in the sbt and Mill plugins.</li>
+      <li>The CLI itself always resolves <code>alloy-core</code> and <code>smithy4s-protocol</code> from Maven Central.</li>
+     </ul>
+     <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. An override replaces the default. Paths are relative to the module root.</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Field</th>
+        <th>Default</th>
+        <th>Purpose</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>enabled</code></td>
+        <td><code>true</code></td>
+        <td>Generate code for this module.</td>
+       </tr>
+       <tr>
+        <td><code>smithy4sVersion</code></td>
+        <td><code>"0.19.14"</code></td>
+        <td>Codegen version. Keep it equal to your Smithy4s libraries' version.</td>
+       </tr>
+       <tr>
+        <td><code>inputDirs</code></td>
+        <td><code>{}</code></td>
+        <td>Directories with models. Empty means <code>smithy</code>, or <code>src/main/smithy</code> / <code>src/test/smithy</code> with the Maven layout.</td>
+       </tr>
+       <tr>
+        <td><code>smithyDeps</code></td>
+        <td><code>{}</code></td>
+        <td>Dependencies with Smithy specs used by codegen only, not added to the classpath.</td>
+       </tr>
+       <tr>
+        <td><code>generateOpenApi</code></td>
+        <td><code>true</code></td>
+        <td>Generate OpenAPI specs for services whose protocol supports them, e.g. <code>alloy#simpleRestJson</code>.</td>
+       </tr>
+       <tr>
+        <td><code>smithyLibrary</code></td>
+        <td><code>true</code></td>
+        <td>Put the models into the module's resources (<code>META-INF/smithy/</code>).</td>
+       </tr>
+       <tr>
+        <td><code>smithyBuild</code></td>
+        <td><code>null</code></td>
+        <td>A <code>smithy-build.json</code> file, e.g. for OpenAPI conversion settings.</td>
+       </tr>
+       <tr>
+        <td><code>transformers</code></td>
+        <td><code>{}</code></td>
+        <td>Names of Smithy model transformers to apply.</td>
+       </tr>
+       <tr>
+        <td><code>extraArgs</code></td>
+        <td><code>{}</code></td>
+        <td>Arguments added as is to the CLI <code>generate</code> command.</td>
+       </tr>
+      </tbody>
+     </table>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> S4S.<span class="hljs-property">Smithy4sPlugin</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">defaults</span> { <span class="hljs-property">generateOpenApi</span> = <span class="hljs-literal">false</span> }
+      <span class="hljs-property">modules</span> {
+        [<span class="hljs-string">"aws-client"</span>] {
+          <span class="hljs-property">smithyDeps</span> { <span class="hljs-string">"com.disneystreaming.smithy:aws-dynamodb-spec:2023.09.22"</span> }
+        }
+      }
+    }
+  }
+}
+</code></pre>
+     <h2 id="limitations">Limitations<a href="#limitations" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li>Models of another module in the same build are not visible to codegen. Put shared models in one module, or publish that module and depend on its JAR.</li>
+      <li>Smithy4s package remapping and namespace filters are set in the models, with the <code>smithy4sCodegen</code> metadata key, as described in the Smithy4s docs.</li>
+     </ul>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#smithy4s">Smithy4s</a>
+         <ul>
+          <li><a href="#tasks">Tasks</a></li>
+          <li><a href="#how-it-works">How it works</a></li>
+          <li><a href="#configuration">Configuration</a></li>
+          <li><a href="#limitations">Limitations</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <footer class="pico container">Deder Plugins | Official Deder Build Tool Plugins</footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/deder-plugins/scripts/code-copy.js"></script>
+ </body>
+</html>

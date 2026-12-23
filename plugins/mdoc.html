@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Typechecked Markdown documentation">
+  <title>mdoc | Deder Plugins</title>
+  <link rel="canonical" href="https://sake92.github.io/deder-plugins/plugins/mdoc.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="mdoc">
+  <meta property="og:description" content="Typechecked Markdown documentation">
+  <meta property="og:url" content="https://sake92.github.io/deder-plugins/plugins/mdoc.html">
+  <meta property="og:site_name" content="Deder Plugins">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="mdoc">
+  <meta name="twitter:description" content="Typechecked Markdown documentation">
+  <link rel="shortcut icon" href="https://sake92.github.io/deder-plugins/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/deder-plugins/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/deder-plugins/">Deder Plugins</a>
+    <div></div>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="mdoc">mdoc<a href="#mdoc" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>Compiles and runs the Scala code fences in Markdown docs with <a href="https://scalameta.org/mdoc/">mdoc</a>, and writes the Markdown with their results. Docs that no longer compile fail the build. For API docs (Scaladoc), use Deder's built-in <code>docSite</code> task.</p>
+     <p>Enable the plugin for the Scala module whose classpath the docs should see. That module sees its <code>moduleDeps</code> too, so a separate docs module that depends on your library modules keeps docs-only dependencies and helpers out of them:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-mdoc/early-access/MdocPlugin.pkl"</span> <span class="hljs-keyword">as</span> Mdoc</span>
+
+<span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> Mdoc.<span class="hljs-property">MdocPlugin</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">modules</span> {
+        [<span class="hljs-string">"site"</span>] {
+          <span class="hljs-property">enabled</span> = <span class="hljs-literal">true</span>
+          <span class="hljs-property">variables</span> { [<span class="hljs-string">"VERSION"</span>] = <span class="hljs-string">"1.2.3"</span> }
+        }
+      }
+    }
+  }
+}
+</code></pre>
+     <pre><code class="language-markdown hljs" data-highlighted="yes"><span class="hljs-section"># Greeter @VERSION@</span>
+
+<span class="hljs-code">```scala mdoc
+example.Greeter.greet("World")
+```</span>
+</code></pre>
+     <pre><code class="language-sh hljs language-bash" data-highlighted="yes">deder <span class="hljs-built_in">exec</span> -t mdoc -m site
+</code></pre>
+     <p>This reads <code>docs/</code> and writes <code>.deder/out/site/mdoc/site/</code>:</p>
+     <pre><code class="language-markdown hljs" data-highlighted="yes"><span class="hljs-section"># Greeter 1.2.3</span>
+
+<span class="hljs-code">```scala
+example.Greeter.greet("World")
+// res0: String = "Hello, World!"
+```</span>
+</code></pre>
+     <p>Markdown files are processed and other files are copied as they are. All of mdoc's <a href="https://scalameta.org/mdoc/docs/modifiers.html">modifiers</a> work, e.g. <code>mdoc:silent</code>, <code>mdoc:fail</code> and <code>mdoc:compile-only</code>. <code>mdoc:js</code> (Scala.js) is not supported.</p>
+     <h2 id="a-readme-from-a-template">A README from a template<a href="#a-readme-from-a-template" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Write the README into the repository, and check in CI that it is up to date:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes">[<span class="hljs-string">"core"</span>] {
+  <span class="hljs-property">enabled</span> = <span class="hljs-literal">true</span>
+  <span class="hljs-property">input</span> = <span class="hljs-string">"docs/README.md"</span>
+  <span class="hljs-property">output</span> = <span class="hljs-string">"README.md"</span>
+}
+</code></pre>
+     <pre><code class="language-sh hljs language-bash" data-highlighted="yes">deder <span class="hljs-built_in">exec</span> -t mdoc -m core       <span class="hljs-comment"># writes README.md</span>
+deder <span class="hljs-built_in">exec</span> -t mdocCheck -m core  <span class="hljs-comment"># fails when README.md differs from what mdoc would write</span>
+</code></pre>
+     <h2 id="tasks">Tasks<a href="#tasks" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <table>
+      <thead>
+       <tr>
+        <th>Task</th>
+        <th>Module types</th>
+        <th>Purpose</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>mdoc</code></td>
+        <td>Scala</td>
+        <td>Runs mdoc on <code>input</code> and writes <code>output</code>. Fails when a code fence fails. Runs on every invocation.</td>
+       </tr>
+       <tr>
+        <td><code>mdocCheck</code></td>
+        <td>Scala</td>
+        <td>Like <code>mdoc</code>, but writes nothing: fails when the files in <code>output</code> are missing or differ from what mdoc would write. Needs <code>output</code>.</td>
+       </tr>
+       <tr>
+        <td><code>mdocSourceFiles</code></td>
+        <td>Scala</td>
+        <td>The files under <code>input</code>.</td>
+       </tr>
+      </tbody>
+     </table>
+     <p>mdoc runs in its own JVM, with the module's <code>javaHome</code>. Its Scala compiler is raised to the module's <code>scalaVersion</code> (Scala 2.12, 2.13 and 3), and the code fences get the module's <code>scalacOptions</code>. Compiler plugins (<code>scalacPluginDeps</code>) are not passed to mdoc: add <code>-Xplugin:</code> options to <code>scalacOptions</code> if the docs need them. The code fences run on mdoc's Scala library, which can be newer than the module's.</p>
+     <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Fields in <code>defaults</code> apply to all modules; fields in <code>modules["module-id"]</code> override them for one module. Collections in a module override are added to the defaults' ones.</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Field</th>
+        <th>Default</th>
+        <th>Purpose</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>enabled</code></td>
+        <td><code>false</code></td>
+        <td>Add the mdoc tasks to the module.</td>
+       </tr>
+       <tr>
+        <td><code>mdocVersion</code></td>
+        <td><code>"2.10.0"</code></td>
+        <td>mdoc version.</td>
+       </tr>
+       <tr>
+        <td><code>input</code></td>
+        <td><code>"docs"</code></td>
+        <td>Markdown directory or file, relative to the project root.</td>
+       </tr>
+       <tr>
+        <td><code>output</code></td>
+        <td><code>null</code></td>
+        <td>Directory or file to write, relative to the project root; a directory when <code>input</code> is one. <code>null</code> writes to <code>.deder/out/&lt;module&gt;/mdoc/site/</code>, which <code>mdoc</code> empties first.</td>
+       </tr>
+       <tr>
+        <td><code>variables</code></td>
+        <td>empty</td>
+        <td>Replace <code>@NAME@</code> in the Markdown.</td>
+       </tr>
+       <tr>
+        <td><code>scalacOptions</code></td>
+        <td>empty</td>
+        <td>Compiler options for the code fences, after the module's own <code>scalacOptions</code>.</td>
+       </tr>
+       <tr>
+        <td><code>jvmOptions</code></td>
+        <td>empty</td>
+        <td>JVM options for the mdoc process, e.g. <code>"-Xmx2g"</code>.</td>
+       </tr>
+       <tr>
+        <td><code>extraArgs</code></td>
+        <td>empty</td>
+        <td>More <a href="https://scalameta.org/mdoc/docs/installation.html#help">mdoc options</a>, e.g. <code>"--check-link-hygiene"</code> or <code>"--exclude"</code>, <code>"drafts/**"</code>.</td>
+       </tr>
+      </tbody>
+     </table>
+     <h2 id="schema">Schema<a href="#schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li><a href="../config/deder-mdoc/early-access/MdocPlugin.pkl">early-access</a></li>
+     </ul>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#mdoc">mdoc</a>
+         <ul>
+          <li><a href="#a-readme-from-a-template">A README from a template</a></li>
+          <li><a href="#tasks">Tasks</a></li>
+          <li><a href="#configuration">Configuration</a></li>
+          <li><a href="#schema">Schema</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <footer class="pico container">Deder Plugins | Official Deder Build Tool Plugins</footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/deder-plugins/scripts/code-copy.js"></script>
+ </body>
+</html>

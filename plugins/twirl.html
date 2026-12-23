@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Compile Twirl templates to Scala code">
+  <title>Twirl | Deder Plugins</title>
+  <link rel="canonical" href="https://sake92.github.io/deder-plugins/plugins/twirl.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Twirl">
+  <meta property="og:description" content="Compile Twirl templates to Scala code">
+  <meta property="og:url" content="https://sake92.github.io/deder-plugins/plugins/twirl.html">
+  <meta property="og:site_name" content="Deder Plugins">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Twirl">
+  <meta name="twitter:description" content="Compile Twirl templates to Scala code">
+  <link rel="shortcut icon" href="https://sake92.github.io/deder-plugins/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/deder-plugins/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/deder-plugins/">Deder Plugins</a>
+    <div></div>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="twirl">Twirl<a href="#twirl" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>Compiles <a href="https://github.com/playframework/twirl">Twirl</a> templates to Scala code, like sbt-twirl and Mill's Twirl module do. Twirl is the template engine of Play, and you can also use it on its own, e.g. for HTML pages or emails.</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-twirl/early-access/TwirlPlugin.pkl"</span> <span class="hljs-keyword">as</span> T</span>
+
+<span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> T.<span class="hljs-property">TwirlPlugin</span> {}
+}
+
+<span class="hljs-property">modules</span> {
+  <span class="hljs-keyword">new</span> <span class="hljs-property">ScalaModule</span> {
+    <span class="hljs-property">id</span> = <span class="hljs-string">"web"</span>
+    <span class="hljs-property">scalaVersion</span> = <span class="hljs-string">"3.9.0"</span>
+    <span class="hljs-property">deps</span> {
+      <span class="hljs-string">"org.playframework.twirl::twirl-api:2.0.9"</span>
+    }
+  }
+}
+</code></pre>
+     <p>Put your templates in the module's <code>twirl/</code> directory (<code>src/main/twirl/</code> with the Maven layout). There is nothing to run by hand: <code>compile</code> generates the code first, and generates it again only when a template or the config changes.</p>
+     <p>A template's package comes from its directory and its extension. <code>twirl/views/index.scala.html</code> becomes <code>views.html.index</code>:</p>
+     <pre><code class="language-html hljs language-xml" data-highlighted="yes">@(title: String, items: Seq[String])
+<span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>@title<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">ul</span>&gt;</span>
+@for(item &lt;- items) {
+  <span class="hljs-tag">&lt;<span class="hljs-name">li</span>&gt;</span>@item<span class="hljs-tag">&lt;/<span class="hljs-name">li</span>&gt;</span>
+}
+<span class="hljs-tag">&lt;/<span class="hljs-name">ul</span>&gt;</span>
+</code></pre>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> page: play.twirl.api.<span class="hljs-type">Html</span> = views.html.index(<span class="hljs-string">"Hello"</span>, <span class="hljs-type">Seq</span>(<span class="hljs-string">"one"</span>, <span class="hljs-string">"&lt;two&gt;"</span>))
+println(page.body) <span class="hljs-comment">// &lt;two&gt; is escaped as &amp;lt;two&amp;gt;</span>
+</code></pre>
+     <p>The plugin doesn't add Twirl libraries to your module. Add <code>twirl-api</code>, or Play, which depends on it. The plugin warns when the module has neither.</p>
+     <h2 id="tasks">Tasks<a href="#tasks" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <table>
+      <thead>
+       <tr>
+        <th>Task</th>
+        <th>What it does</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>twirlSourceFiles</code></td>
+        <td>Lists the templates in <code>inputDirs</code>: files named <code>&lt;name&gt;.scala.&lt;extension&gt;</code>, for an extension of <code>formats</code>.</td>
+       </tr>
+       <tr>
+        <td><code>twirlGenerate</code></td>
+        <td>Compiles the templates and adds the generated Scala code to the module's sources. Cached.</td>
+       </tr>
+       <tr>
+        <td><code>twirlConfig</code></td>
+        <td>The module's merged config and Scala version. It exists so that a config change regenerates the code.</td>
+       </tr>
+      </tbody>
+     </table>
+     <p>They exist for Scala and Scala.js modules, and their test modules. Twirl isn't published for Scala Native. Generated files go to <code>.deder/out/&lt;module&gt;/twirlGenerate/</code>.</p>
+     <h2 id="how-it-works">How it works<a href="#how-it-works" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li>The Twirl compiler (<code>twirl-compiler_3</code>, version <code>twirlVersion</code>) runs in the Deder server, in its own classloader. Its JARs never reach your classpath.</li>
+      <li>It generates Scala 3 code for Scala 3 modules, and Scala 2 code for Scala 2.12 and 2.13 modules.</li>
+      <li>Every template gets Twirl's default imports (<code>play.twirl.api.Html</code>, <code>Txt</code>, ... and the Twirl helpers), then the ones in <code>imports</code>.</li>
+      <li>A template error fails the build with its file, line and column, e.g. <code>twirl/views/index.scala.html:3:1: Expected '}' but found 'EOF'</code>.</li>
+     </ul>
+     <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. An override replaces the default. Paths are relative to the module root.</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Field</th>
+        <th>Default</th>
+        <th>Purpose</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>enabled</code></td>
+        <td><code>true</code></td>
+        <td>Compile templates for this module.</td>
+       </tr>
+       <tr>
+        <td><code>twirlVersion</code></td>
+        <td><code>"2.0.9"</code></td>
+        <td>Twirl compiler version. Keep it equal to your <code>twirl-api</code> version.</td>
+       </tr>
+       <tr>
+        <td><code>inputDirs</code></td>
+        <td><code>{}</code></td>
+        <td>Directories with templates. Empty means <code>twirl</code>, or <code>src/main/twirl</code> / <code>src/test/twirl</code> with the Maven layout.</td>
+       </tr>
+       <tr>
+        <td><code>imports</code></td>
+        <td><code>{}</code></td>
+        <td>Imports added to every template. <code>%format%</code> is replaced by the template's extension, e.g. <code>views.%format%._</code>.</td>
+       </tr>
+       <tr>
+        <td><code>formats</code></td>
+        <td><code>{}</code></td>
+        <td>Extensions and their format classes, added to the defaults or replacing them: <code>html</code>, <code>txt</code>, <code>xml</code> and <code>js</code>.</td>
+       </tr>
+       <tr>
+        <td><code>constructorAnnotations</code></td>
+        <td><code>{}</code></td>
+        <td>Annotations on the constructor of templates that declare one with <code>@this(...)</code>, e.g. <code>@javax.inject.Inject()</code>.</td>
+       </tr>
+      </tbody>
+     </table>
+     <h3 id="play">Play<a href="#play" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h3>
+     <p>Play keeps its templates next to the code in <code>app/</code>, and its sbt plugin adds some imports. To compile the templates of a Play app the same way:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> T.<span class="hljs-property">TwirlPlugin</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">defaults</span> {
+        <span class="hljs-property">inputDirs</span> { <span class="hljs-string">"app"</span> }
+        <span class="hljs-property">imports</span> {
+          <span class="hljs-string">"models._"</span>
+          <span class="hljs-string">"controllers._"</span>
+          <span class="hljs-string">"play.api.i18n._"</span>
+          <span class="hljs-string">"views.%format%._"</span>
+          <span class="hljs-string">"play.api.templates.PlayMagic._"</span>
+          <span class="hljs-string">"play.api.mvc._"</span>
+          <span class="hljs-string">"play.api.data._"</span>
+        }
+        <span class="hljs-property">constructorAnnotations</span> { <span class="hljs-string">"@javax.inject.Inject()"</span> }
+      }
+    }
+  }
+}
+</code></pre>
+     <p>That covers the templates only. Running a Play app also needs its routes compiled, which Deder can't do yet.</p>
+     <h3 id="custom-formats">Custom formats<a href="#custom-formats" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h3>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> T.<span class="hljs-property">TwirlPlugin</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">defaults</span> {
+        <span class="hljs-property">formats</span> { [<span class="hljs-string">"csv"</span>] = <span class="hljs-string">"my.formats.CsvFormat"</span> }
+      }
+    }
+  }
+}
+</code></pre>
+     <p><code>report.scala.csv</code> then becomes <code>views.csv.report</code>, built with <code>my.formats.CsvFormat</code>.</p>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#twirl">Twirl</a>
+         <ul>
+          <li><a href="#tasks">Tasks</a></li>
+          <li><a href="#how-it-works">How it works</a></li>
+          <li><a href="#configuration">Configuration</a>
+           <ul>
+            <li><a href="#play">Play</a></li>
+            <li><a href="#custom-formats">Custom formats</a></li>
+           </ul></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <footer class="pico container">Deder Plugins | Official Deder Build Tool Plugins</footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/deder-plugins/scripts/code-copy.js"></script>
+ </body>
+</html>

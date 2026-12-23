@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Find calls to classes and methods missing from the runtime classpath">
+  <title>missinglink | Deder Plugins</title>
+  <link rel="canonical" href="https://sake92.github.io/deder-plugins/plugins/missinglink.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="missinglink">
+  <meta property="og:description" content="Find calls to classes and methods missing from the runtime classpath">
+  <meta property="og:url" content="https://sake92.github.io/deder-plugins/plugins/missinglink.html">
+  <meta property="og:site_name" content="Deder Plugins">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="missinglink">
+  <meta name="twitter:description" content="Find calls to classes and methods missing from the runtime classpath">
+  <link rel="shortcut icon" href="https://sake92.github.io/deder-plugins/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/deder-plugins/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/deder-plugins/">Deder Plugins</a>
+    <div></div>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="missinglink">missinglink<a href="#missinglink" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>Finds calls to classes and methods that are missing from a module's runtime classpath, using <a href="https://github.com/spotify/missinglink">missinglink</a>.</p>
+     <p>Such calls compile fine, then fail at runtime with <code>NoSuchMethodError</code> or <code>NoClassDefFoundError</code>. It usually happens when dependency resolution picks a newer version of a library than the one your code or one of your dependencies was built against, and that version dropped a class or method.</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-missinglink/early-access/MissinglinkPlugin.pkl"</span> <span class="hljs-keyword">as</span> ML</span>
+
+<span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> ML.<span class="hljs-property">MissinglinkPlugin</span> {}
+}
+</code></pre>
+     <p>Run <code>deder exec -t missinglinkCheck</code> for all modules, or add <code>-m &lt;module-id&gt;</code>. The task exists for Java and Scala JVM modules and their test modules. It fails when it finds conflicts and lists them by category, artifact and calling class:</p>
+     <pre><code class="language- hljs language-pkl" data-highlighted="yes"><span class="hljs-property">missinglink</span>: <span class="hljs-type">1 <span class="hljs-type">conflict</span>(<span class="hljs-type">s</span></span>) found <span class="hljs-keyword">in</span> app
+<span class="hljs-property">Category</span>: <span class="hljs-type"><span class="hljs-type">Method</span> <span class="hljs-type">being</span> <span class="hljs-type">called</span> <span class="hljs-type">not</span> <span class="hljs-type">found</span></span>
+  In <span class="hljs-property">artifact</span>: <span class="hljs-type"><span class="hljs-type">classes</span></span>
+    In <span class="hljs-class"><span class="hljs-keyword">class</span>: <span class="hljs-title">app</span>.<span class="hljs-title">Main</span></span>
+      In <span class="hljs-property">method</span>:  <span class="hljs-type"><span class="hljs-type">run</span>(</span>):<span class="hljs-type">3</span>
+      Call <span class="hljs-property">to</span>: <span class="hljs-type"><span class="hljs-type">lib</span>.<span class="hljs-type">Api</span>.<span class="hljs-type">removed</span>(</span>)
+      <span class="hljs-property">Problem</span>: <span class="hljs-type"><span class="hljs-type">Method</span> <span class="hljs-type">not</span> <span class="hljs-type">found</span>: <span class="hljs-type">lib</span>.<span class="hljs-type">Api</span>.<span class="hljs-type">removed</span>(</span>)
+      Found <span class="hljs-property">in</span>: <span class="hljs-type"><span class="hljs-type">lib</span>-2.0.0.<span class="hljs-type">jar</span></span>
+</code></pre>
+     <p>Set <code>failOnConflicts = false</code> to only log them.</p>
+     <h2 id="what-is-checked">What is checked<a href="#what-is-checked" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>By default, only calls made by the module's own classes are checked. Set <code>scanDependencies = true</code> to also check the calls made by every dependency. Dependencies often call optional libraries that are not on your classpath, so expect noise, and narrow it down with the filters below.</p>
+     <p>Only code reachable from the checked classes counts: a dependency's broken method that nothing calls is not reported.</p>
+     <p>JDK classes come from the JDK that runs the Deder server.</p>
+     <h2 id="filters">Filters<a href="#filters" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Package filters match the package of the calling class (<code>source</code>) or the called class (<code>destination</code>). A filter also matches subpackages, unless <code>subpackages = false</code>:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">config</span> {
+  <span class="hljs-property">defaults</span> {
+    <span class="hljs-property">scanDependencies</span> = <span class="hljs-literal">true</span>
+    <span class="hljs-comment">// report only conflicts in Curator's code</span>
+    <span class="hljs-property">targetSourcePackages</span> { <span class="hljs-property">new</span> { <span class="hljs-property">name</span> = <span class="hljs-string">"org.apache.curator"</span> } }
+    <span class="hljs-comment">// never report calls into this package</span>
+    <span class="hljs-property">ignoreDestinationPackages</span> { <span class="hljs-property">new</span> { <span class="hljs-property">name</span> = <span class="hljs-string">"com.example.optional"</span>; <span class="hljs-property">subpackages</span> = <span class="hljs-literal">false</span> } }
+  }
+}
+</code></pre>
+     <p><code>ignoreSourcePackages</code> and <code>targetSourcePackages</code> cannot both be set for the same module, and neither can <code>ignoreDestinationPackages</code> and <code>targetDestinationPackages</code>. The plugin fails to start if they are.</p>
+     <p><code>excludedDependencies</code> leaves dependencies out of the analysis. Their classes are not checked, but they still resolve calls from other code. A dependency is matched by its Maven organization and a prefix of its artifact name, so <code>name = "cats-core"</code> also matches <code>cats-core_3</code>. Leave <code>name</code> empty to match every artifact of the organization:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">excludedDependencies</span> {
+  <span class="hljs-property">new</span> { <span class="hljs-property">organization</span> = <span class="hljs-string">"org.apache.zookeeper"</span> }
+}
+</code></pre>
+     <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. In an override, write a listing as <code>targetSourcePackages = new Listing { new ML.PackageFilter { name = "com.example" } }</code>.</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Field</th>
+        <th>Default</th>
+        <th>Purpose</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>enabled</code></td>
+        <td><code>true</code></td>
+        <td>Enable the check.</td>
+       </tr>
+       <tr>
+        <td><code>failOnConflicts</code></td>
+        <td><code>true</code></td>
+        <td>Fail the task when conflicts are found.</td>
+       </tr>
+       <tr>
+        <td><code>scanDependencies</code></td>
+        <td><code>false</code></td>
+        <td>Also check the calls made by dependencies.</td>
+       </tr>
+       <tr>
+        <td><code>ignoreSourcePackages</code></td>
+        <td>empty</td>
+        <td>Leave out conflicts whose calling class is in these packages.</td>
+       </tr>
+       <tr>
+        <td><code>targetSourcePackages</code></td>
+        <td>empty</td>
+        <td>Report only conflicts whose calling class is in these packages.</td>
+       </tr>
+       <tr>
+        <td><code>ignoreDestinationPackages</code></td>
+        <td>empty</td>
+        <td>Leave out conflicts whose called class is in these packages.</td>
+       </tr>
+       <tr>
+        <td><code>targetDestinationPackages</code></td>
+        <td>empty</td>
+        <td>Report only conflicts whose called class is in these packages.</td>
+       </tr>
+       <tr>
+        <td><code>excludedDependencies</code></td>
+        <td>empty</td>
+        <td>Dependencies whose classes are not checked.</td>
+       </tr>
+      </tbody>
+     </table>
+     <p>missinglink-core 0.2.11 is bundled and runs in-process.</p>
+     <h2 id="schema">Schema<a href="#schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li><a href="../config/deder-missinglink/early-access/MissinglinkPlugin.pkl">early-access</a></li>
+     </ul>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#missinglink">missinglink</a>
+         <ul>
+          <li><a href="#what-is-checked">What is checked</a></li>
+          <li><a href="#filters">Filters</a></li>
+          <li><a href="#configuration">Configuration</a></li>
+          <li><a href="#schema">Schema</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <footer class="pico container">Deder Plugins | Official Deder Build Tool Plugins</footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/deder-plugins/scripts/code-copy.js"></script>
+ </body>
+</html>

@@ -11,6 +11,9 @@ class PackagerPlugin extends P.DederPlugin {
 
 typealias LauncherName = String(matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]*")))
 
+/// A path in the package, `/`-separated, e.g. "conf", or "ext/*" for the JARs of a directory.
+typealias PackagePath = String(matches(Regex("[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9._-]+)*(/\\*)?")))
+
 typealias EnvName = String(matches(Regex("[A-Za-z_][A-Za-z0-9_]*")))
 
 typealias DockerEntrypoint = "launcher" | "java"
@@ -41,6 +44,10 @@ class ModuleDefaults {
   /// Extra files and directories to add: source path, relative to the module root, to the path in the package,
   /// e.g. `["conf/app.conf"] = "conf/app.conf"`.
   mappings: Mapping<String, String> = new {}
+  /// Paths in the package on the classpath before the JARs of `lib/`, e.g. "conf", so files there (like
+  /// `logback.xml`) can be edited after installing and win over the same resources in the JARs. Add the files with
+  /// `mappings`. "dir/*" adds the JARs of a directory.
+  extraClasspath: Listing<PackagePath> = new {}
 
   /// Bundle a Java runtime in `jre/` with only the modules the application needs (found by `jdeps`), made by `jlink`
   /// from the module's `javaHome` or the JDK running Deder. The launchers use it before `JAVA_HOME`. It runs only on
@@ -49,7 +56,8 @@ class ModuleDefaults {
   /// Modules to add to the runtime besides those `jdeps` finds, e.g. ones loaded by reflection ("java.naming").
   jlinkModules: Listing<String> = new {}
   /// Options for `jlink`. `--compress=zip-6` needs JDK 21 or newer; use `--compress=2` on older ones.
-  jlinkOptions: Listing<String> = new { "--strip-debug"; "--no-header-files"; "--no-man-pages"; "--compress=zip-6" }
+  /// `--strip-debug` also strips native symbols on Linux, which needs `objcopy` (binutils) installed.
+  jlinkOptions: Listing<String> = new { "--strip-java-debug-attributes"; "--no-header-files"; "--no-man-pages"; "--compress=zip-6" }
 
   /// Maintainer of the `.deb` package, e.g. "Jane Doe <jane@example.com>". Needed by `debianPackage`.
   debianMaintainer: String(!isEmpty)? = null
@@ -102,6 +110,7 @@ class ModuleOverride {
   mainClass: String(!isEmpty)? = null
   jvmOptions: Listing<String>? = null
   mappings: Mapping<String, String>? = null
+  extraClasspath: Listing<PackagePath>? = null
   extraLaunchers: Mapping<LauncherName, String(!isEmpty)>? = null
   launcherEnv: Mapping<EnvName, String>? = null
   jlink: Boolean? = null

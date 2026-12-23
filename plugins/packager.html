@@ -78,7 +78,7 @@ deder <span class="hljs-built_in">exec</span> -t universalStage -m app <span cla
      <h2 id="launchers">Launchers<a href="#launchers" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <ul>
       <li><code>bin/&lt;name&gt;</code> is a POSIX <code>sh</code> script. It finds the package directory (following symlinks, so you can link it from a directory on <code>PATH</code>), uses <code>$JAVA_HOME/bin/java</code> if <code>JAVA_HOME</code> is set and <code>java</code> otherwise, and runs the main class with the JARs of <code>lib/</code> in classpath order.</li>
-      <li><code>bin/&lt;name&gt;.bat</code> does the same on Windows, with a <code>lib\*</code> classpath wildcard to stay under cmd.exe's command length limit.</li>
+      <li><code>bin/&lt;name&gt;.bat</code> does the same on Windows. It writes the classpath to an argument file in <code>%TEMP%</code>, one entry per line, and runs <code>java @&lt;file&gt;</code>, which stays under cmd.exe's command length limit and keeps the classpath order. It deletes the file when Java exits. Argument files need Java 9 or newer.</li>
      </ul>
      <p>Both launchers handle these arguments, like sbt-native-packager's, and pass everything else to the application:</p>
      <table>
@@ -125,6 +125,21 @@ deder <span class="hljs-built_in">exec</span> -t universalStage -m app <span cla
 -Dconfig.<span class="hljs-keyword">file</span>=<span class="hljs-keyword">conf</span>/<span class="hljs-keyword">app</span>.<span class="hljs-keyword">conf</span>
 </code></pre>
      <p>Java is the one given with <code>-java-home</code>, else the bundled runtime in <code>jre/</code> (see jlink below), else <code>$JAVA_HOME/bin/java</code>, else <code>java</code>. JVM options come in this order, so later ones win: the configured <code>jvmOptions</code>, the <code>JAVA_OPTS</code> environment variable, the application's own variable (<code>&lt;NAME&gt;_OPTS</code>, e.g. <code>GREETER_OPTS</code>), <code>conf/application.ini</code>, the command line.</p>
+     <h2 id="classpath">Classpath<a href="#classpath" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Like sbt-pack, and unlike an assembly (fat JAR), the package keeps every JAR as it is in <code>lib/</code>: nothing is merged, so there are no conflicting <code>META-INF/services</code> files, <code>reference.conf</code> files or signatures to resolve. The classpath is, in order:</p>
+     <ol>
+      <li>the <code>extraClasspath</code> paths, e.g. <code>conf</code>,</li>
+      <li>the JAR of the module, then those of the modules it depends on,</li>
+      <li>the dependency JARs, in the order of the module's runtime classpath (coursier has already picked one version of each library).</li>
+     </ol>
+     <p>The launchers list the JARs one by one, never as a <code>lib/*</code> wildcard, whose order is up to the JVM.</p>
+     <p><code>extraClasspath</code> puts directories of the package first, so files there win over the same resources in the JARs and can be edited after installing, e.g. a <code>logback.xml</code> or an <code>application.conf</code>. Add the files with <code>mappings</code>; the paths must be in the package. <code>"dir/*"</code> adds the JARs of a directory.</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">mappings</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Mapping</span> { [<span class="hljs-string">"conf/logback.xml"</span>] = <span class="hljs-string">"conf/logback.xml"</span> }
+<span class="hljs-property">extraClasspath</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Listing</span> { <span class="hljs-string">"conf"</span> }
+</code></pre>
+     <p>JARs keep their file names in <code>lib/</code>. When two have the same name (the same artifact and version from two groups), both get the names of the directories above them, from the group in the coursier cache: <code>org.typelevel-cats-core-2.0.jar</code>.</p>
+     <p>To see the exact classpath, run a launcher with <code>-v</code>. The Windows launcher also prints its argument file.</p>
+     <h2 id="more-launchers">More launchers<a href="#more-launchers" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p><code>extraLaunchers</code> adds launchers for other main classes, with the same classpath and options, e.g. <code>extraLaunchers = new Mapping { ["greeter-admin"] = "example.Admin" }</code> adds <code>bin/greeter-admin</code>. <code>launcherEnv</code> sets environment variables in all launchers, unless they are set already, e.g. <code>launcherEnv = new Mapping { ["APP_ENV"] = "production" }</code>.</p>
      <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. In an override, write lists and maps with their type, e.g. <code>jvmOptions = new Listing { ... }</code> and <code>mappings = new Mapping { ... }</code>.</p>
@@ -163,6 +178,11 @@ deder <span class="hljs-built_in">exec</span> -t universalStage -m app <span cla
         <td>Extra files and directories: path relative to the module root, to path in the package.</td>
        </tr>
        <tr>
+        <td><code>extraClasspath</code></td>
+        <td><code>{}</code></td>
+        <td>Paths in the package on the classpath before the JARs, e.g. <code>"conf"</code>. See <a href="#classpath">Classpath</a>.</td>
+       </tr>
+       <tr>
         <td><code>extraLaunchers</code></td>
         <td><code>{}</code></td>
         <td>More launchers: name to main class.</td>
@@ -184,8 +204,8 @@ deder <span class="hljs-built_in">exec</span> -t universalStage -m app <span cla
        </tr>
        <tr>
         <td><code>jlinkOptions</code></td>
-        <td><code>--strip-debug</code>, <code>--no-header-files</code>, <code>--no-man-pages</code>, <code>--compress=zip-6</code></td>
-        <td>Options for <code>jlink</code>. Use <code>--compress=2</code> instead on JDKs older than 21.</td>
+        <td><code>--strip-java-debug-attributes</code>, <code>--no-header-files</code>, <code>--no-man-pages</code>, <code>--compress=zip-6</code></td>
+        <td>Options for <code>jlink</code>. Use <code>--compress=2</code> instead on JDKs older than 21. Avoid <code>--strip-debug</code> on Linux unless binutils is installed: there it also strips native symbols with <code>objcopy</code>.</td>
        </tr>
       </tbody>
      </table>
@@ -216,7 +236,7 @@ deder <span class="hljs-built_in">exec</span> -t universalStage -m app <span cla
      <p>With <code>serverApp = true</code>, the application is installed as a systemd service, like sbt-native-packager's Java server archetype:</p>
      <ul>
       <li>a system user and group (<code>serverUser</code>, default the package name), created on install,</li>
-      <li><code>/lib/systemd/system/&lt;name&gt;.service</code>, which runs the launcher as that user in <code>/usr/share/&lt;name&gt;</code>, restarts it on failure and reads its environment from <code>/etc/default/&lt;name&gt;</code> (a conffile, e.g. for <code>JAVA_OPTS</code>),</li>
+      <li><code>/usr/lib/systemd/system/&lt;name&gt;.service</code>, which runs the launcher as that user in <code>/usr/share/&lt;name&gt;</code>, restarts it on failure and reads its environment from <code>/etc/default/&lt;name&gt;</code> (a conffile, e.g. for <code>JAVA_OPTS</code>),</li>
       <li><code>/var/log/&lt;name&gt;</code>, owned by the user and linked from <code>/usr/share/&lt;name&gt;/logs</code>.</li>
      </ul>
      <p>On install the service is enabled and (re)started, and on removal stopped and disabled, when systemd is running (not in most containers). Purging the package also deletes the log directory, the user and the group.</p>
@@ -324,7 +344,7 @@ docker run --<span class="hljs-built_in">rm</span> greeter:1.0.0
      <p>The image is the base image plus the staged package in <code>/opt/&lt;name&gt;</code>, which is also the working directory, without the bundled <code>jre/</code>. What it runs depends on <code>dockerEntrypoint</code>:</p>
      <ul>
       <li><code>"launcher"</code> (the default) runs <code>/opt/&lt;name&gt;/bin/&lt;name&gt;</code>, so <code>docker run</code> arguments go to the launcher: <code>-D</code>, <code>-J</code> and <code>-jvm-debug</code> work, and <code>conf/application.ini</code> is read. The base image needs a JRE and <code>/bin/sh</code> (the default, <code>eclipse-temurin:21-jre</code>, has both).</li>
-      <li><code>"java"</code> runs <code>java</code> from the base image's <code>PATH</code> with the launcher's classpath and the configured <code>jvmOptions</code>, so it works on images without a shell, like <code>gcr.io/distroless/java21-debian12</code>. Launcher arguments and <code>conf/application.ini</code> don't apply; set JVM options with the <code>JAVA_TOOL_OPTIONS</code> environment variable.</li>
+      <li><code>"java"</code> runs <code>java @/opt/&lt;name&gt;/java.args</code> from the base image's <code>PATH</code>, so it works on images without a shell, like <code>gcr.io/distroless/java21-debian12</code>. The argument file holds the configured <code>jvmOptions</code>, the launcher's classpath (one entry per line) and the main class: <code>docker run --rm --entrypoint cat &lt;image&gt; /opt/&lt;name&gt;/java.args</code> shows them, on images that have <code>cat</code>. Launcher arguments and <code>conf/application.ini</code> don't apply; set JVM options with the <code>JAVA_TOOL_OPTIONS</code> environment variable.</li>
      </ul>
      <p><code>dockerCmd</code> gives default arguments, used when <code>docker run</code> gets none.</p>
      <p>The package is split into three layers, so a rebuild only replaces what changed: the dependency JARs, the JARs of the module and the modules it depends on, then the launchers and extra files.</p>
@@ -409,6 +429,8 @@ docker run --<span class="hljs-built_in">rm</span> greeter:1.0.0
         <li><a href="#packager">Packager</a>
          <ul>
           <li><a href="#launchers">Launchers</a></li>
+          <li><a href="#classpath">Classpath</a></li>
+          <li><a href="#more-launchers">More launchers</a></li>
           <li><a href="#configuration">Configuration</a></li>
           <li><a href="#bundled-java-runtime-jlink">Bundled Java runtime (jlink)</a></li>
           <li><a href="#debian-packages">Debian packages</a>
