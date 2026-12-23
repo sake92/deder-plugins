@@ -23,6 +23,7 @@ See the [docs website](https://sake92.github.io/deder-plugins/) for setup and us
 | [JaCoCo](https://sake92.github.io/deder-plugins/plugins/jacoco.html) | Measures line, branch and instruction coverage of Java and Scala code. | [deder-jacoco](deder-jacoco) |
 | [Scoverage](https://sake92.github.io/deder-plugins/plugins/scoverage.html) | Measures statement and branch coverage of Scala code. | [deder-scoverage](deder-scoverage) |
 | [Microbench](https://sake92.github.io/deder-plugins/plugins/microbench.html) | Runs benchmarks on the JVM, Scala Native and Scala.js. | [deder-microbench](deder-microbench) |
+| [Smithy4s](https://sake92.github.io/deder-plugins/plugins/smithy4s.html) | Generates Scala code and OpenAPI specs from Smithy models. | [deder-smithy4s](deder-smithy4s) |
 
 ## License
 

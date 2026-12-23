@@ -65,3 +65,5 @@ Each plugin also has an `examples/` folder in this GitHub repository.
 | Measures statement and branch coverage of Scala code. | |
 | **[Microbench](plugins/microbench.html)** | [early-access](config/deder-microbench/early-access/MicrobenchPlugin.pkl) |
 | Runs benchmarks on the JVM, Scala Native and Scala.js. | |
+| **[Smithy4s](plugins/smithy4s.html)** | [early-access](config/deder-smithy4s/early-access/Smithy4sPlugin.pkl) |
+| Generates Scala code and OpenAPI specs from Smithy models. | |
