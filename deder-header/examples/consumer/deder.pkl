@@ -1,0 +1,31 @@
+amends "https://sake92.github.io/deder/config/v0.25.0/DederProject.pkl"
+
+import "../../resources/HeaderPlugin.pkl" as H
+
+// Try it out:
+//   deder exec -t headerCheck    (fails: Main.scala has no header)
+//   deder exec -t headerCreate   (adds it)
+//   deder exec -t headerCheck    (passes)
+repositories {
+  new MavenRepository { url = "file://\(read("env:HOME"))/.m2/repository" }
+}
+
+plugins {
+  new H.HeaderPlugin {
+    config {
+      defaults {
+        license = "Apache-2.0"
+        copyrightOwner = "Example Corp"
+        copyrightYear = "2026"
+      }
+    }
+  }
+}
+
+modules {
+  new ScalaModule {
+    id = "example"
+    root = "."
+    scalaVersion = "3.9.0"
+  }
+}
