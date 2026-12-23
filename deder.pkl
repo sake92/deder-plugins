@@ -15,6 +15,9 @@ local const versions = new {
   springBootLoaderTools = "3.5.16"
   flyway = "11.20.3"
   mima = "1.2.1"
+  missinglink = "0.2.11"
+  // missinglink-core brings ASM 9.6, which cannot read class files of JDK 23+
+  asm = "9.11.1"
   // Must match the Pkl version of dederPluginApi: deder-pkl tests run this code generator
   pkl = "0.32.2"
 }
@@ -457,6 +460,32 @@ local const smithy4sModules =
     }
   }.get
 
+local const missinglinkModules =
+  new CreateScalaModules {
+    root = "deder-missinglink"
+    id = "deder-missinglink"
+    layout = "default"
+    template = (pluginModuleBase) {
+      deps {
+        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
+        "com.spotify:missinglink-core:\(versions.missinglink)"
+        "org.ow2.asm:asm:\(versions.asm)"
+        "org.ow2.asm:asm-tree:\(versions.asm)"
+      }
+      pomSettings =
+        pom(
+          "deder-missinglink",
+          "Deder missinglink Plugin",
+          "Deder plugin for finding runtime linkage conflicts with missinglink",
+        )
+      publish = true
+      publishTo = publishRepo
+    }
+    testTemplate = (template.asTest()) {
+      deps { "org.scalameta::munit:\(versions.munit)" }
+    }
+  }.get
+
 modules {
   ...owaspModules.all
   ...pluginModules.all
@@ -476,4 +505,5 @@ modules {
   ...headerModules.all
   ...mdocModules.all
   ...smithy4sModules.all
+  ...missinglinkModules.all
 }
