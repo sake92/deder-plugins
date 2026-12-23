@@ -1,0 +1,14 @@
+@(title: String, items: Seq[String])
+<!DOCTYPE html>
+<html>
+  <head><title>@title</title></head>
+  <body>
+    <h1>@title</h1>
+    <ul>
+    @for(item <- items) {
+      <li>@item</li>
+    }
+    </ul>
+    @footer()
+  </body>
+</html>

@@ -16,6 +16,7 @@ local const versions = new {
   flyway = "11.20.3"
   mima = "1.2.1"
   missinglink = "0.2.11"
+  twirl = "2.0.9"
   // missinglink-core brings ASM 9.6, which cannot read class files of JDK 23+
   asm = "9.11.1"
   // Must match the Pkl version of dederPluginApi: deder-pkl tests run this code generator
@@ -486,6 +487,28 @@ local const missinglinkModules =
     }
   }.get
 
+local const twirlModules =
+  new CreateScalaModules {
+    root = "deder-twirl"
+    id = "deder-twirl"
+    layout = "default"
+    template = (pluginModuleBase) {
+      deps {
+        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
+      }
+      pomSettings = pom("deder-twirl", "Deder Twirl Plugin", "Deder plugin for Twirl template compilation")
+      publish = true
+      publishTo = publishRepo
+    }
+    testTemplate = (template.asTest()) {
+      deps {
+        "org.scalameta::munit:\(versions.munit)"
+        // The tests run the Twirl compiler from the test classpath
+        "org.playframework.twirl::twirl-compiler:\(versions.twirl)"
+      }
+    }
+  }.get
+
 modules {
   ...owaspModules.all
   ...pluginModules.all
@@ -506,4 +529,5 @@ modules {
   ...mdocModules.all
   ...smithy4sModules.all
   ...missinglinkModules.all
+  ...twirlModules.all
 }

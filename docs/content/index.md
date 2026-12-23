@@ -73,3 +73,5 @@ Each plugin also has an `examples/` folder in this GitHub repository.
 | Generates Scala code and OpenAPI specs from Smithy models. | |
 | **[missinglink](plugins/missinglink.html)** | [early-access](config/deder-missinglink/early-access/MissinglinkPlugin.pkl) |
 | Finds calls to classes and methods missing from the runtime classpath. | |
+| **[Twirl](plugins/twirl.html)** | [early-access](config/deder-twirl/early-access/TwirlPlugin.pkl) |
+| Compiles Twirl templates (HTML, text, XML, JavaScript) to Scala code. | |
