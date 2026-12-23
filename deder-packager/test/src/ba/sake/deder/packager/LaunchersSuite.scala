@@ -31,7 +31,9 @@ class LaunchersSuite extends munit.FunSuite {
         env = Map("JAVA_HOME" -> (dir / "jdk").toString, "JAVA_OPTS" -> javaOpts) ++ env,
         mergeErrIntoOut = stderr
       )
-      result.out.lines().map(_.replace(home.toString, "$HOME").replace(dir.toString, "$DIR"))
+      // JAVA_HOME first: on Linux home and dir are the same path (on macOS home is under /private)
+      result.out.lines().map(_.replace((dir / "jdk").toString, "$DIR/jdk").replace(home.toString, "$HOME")
+        .replace(dir.toString, "$DIR"))
     } finally os.remove.all(dir)
   }
 
