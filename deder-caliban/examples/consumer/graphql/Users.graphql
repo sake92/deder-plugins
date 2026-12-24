@@ -1,0 +1,12 @@
+scalar DateTime
+
+type Query {
+  user(id: ID!): User
+  users(first: Int = 10): [User!]!
+}
+
+type User {
+  id: ID!
+  name: String!
+  createdAt: DateTime
+}

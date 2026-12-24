@@ -75,3 +75,5 @@ Each plugin also has an `examples/` folder in this GitHub repository.
 | Finds calls to classes and methods missing from the runtime classpath. | |
 | **[Twirl](plugins/twirl.html)** | [early-access](config/deder-twirl/early-access/TwirlPlugin.pkl) |
 | Compiles Twirl templates (HTML, text, XML, JavaScript) to Scala code. | |
+| **[Caliban](plugins/caliban.html)** | [early-access](config/deder-caliban/early-access/CalibanPlugin.pkl) |
+| Generates Caliban GraphQL clients and server types from GraphQL schemas. | |
