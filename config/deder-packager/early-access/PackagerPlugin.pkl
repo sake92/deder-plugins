@@ -16,6 +16,12 @@ typealias PackagePath = String(matches(Regex("[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Z
 
 typealias EnvName = String(matches(Regex("[A-Za-z_][A-Za-z0-9_]*")))
 
+/// OS a jpackage setting is for.
+typealias JpackageOs = "linux" | "macos" | "windows"
+
+/// What jpackage makes: an application directory ("app-image") or an installer.
+typealias JpackageType = "app-image" | "deb" | "rpm" | "dmg" | "pkg" | "exe" | "msi"
+
 typealias DockerEntrypoint = "launcher" | "java"
 
 /// `<os>/<architecture>`, e.g. "linux/amd64".
@@ -58,6 +64,19 @@ class ModuleDefaults {
   /// Options for `jlink`. `--compress=zip-6` needs JDK 21 or newer; use `--compress=2` on older ones.
   /// `--strip-debug` also strips native symbols on Linux, which needs `objcopy` (binutils) installed.
   jlinkOptions: Listing<String> = new { "--strip-java-debug-attributes"; "--no-header-files"; "--no-man-pages"; "--compress=zip-6" }
+
+  /// What the `jpackage` task makes on each OS, e.g. `["linux"] = "deb"; ["macos"] = "pkg"; ["windows"] = "msi"`.
+  /// An OS not listed gets an "app-image". jpackage makes installers only for the OS it runs on.
+  jpackageTypes: Mapping<JpackageOs, JpackageType> = new {}
+  /// Version of the installer, numbers and dots only. Unset means the numeric start of `version`
+  /// (e.g. "1.2.3" of "1.2.3-SNAPSHOT"). macOS needs a first number of 1 or more.
+  jpackageAppVersion: String(matches(Regex("[0-9]+(\\.[0-9]+)*")))? = null
+  /// More options for `jpackage` on every OS, e.g. "--vendor", "Acme". Relative paths start at the module root.
+  /// They win over the app version and the runtime image the plugin passes.
+  jpackageOptions: Listing<String> = new {}
+  /// More options for `jpackage` on one OS, after `jpackageOptions`,
+  /// e.g. `["windows"] { "--win-console"; "--win-upgrade-uuid"; "..." }`.
+  jpackageOsOptions: Mapping<JpackageOs, Listing<String>> = new {}
 
   /// Maintainer of the `.deb` package, e.g. "Jane Doe <jane@example.com>". Needed by `debianPackage`.
   debianMaintainer: String(!isEmpty)? = null
@@ -116,6 +135,10 @@ class ModuleOverride {
   jlink: Boolean? = null
   jlinkModules: Listing<String>? = null
   jlinkOptions: Listing<String>? = null
+  jpackageTypes: Mapping<JpackageOs, JpackageType>? = null
+  jpackageAppVersion: String(matches(Regex("[0-9]+(\\.[0-9]+)*")))? = null
+  jpackageOptions: Listing<String>? = null
+  jpackageOsOptions: Mapping<JpackageOs, Listing<String>>? = null
   debianMaintainer: String(!isEmpty)? = null
   debianSummary: String(!isEmpty)? = null
   debianDescription: String? = null

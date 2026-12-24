@@ -4,18 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Package applications as zip, tar.gz, .deb and container images with launcher scripts">
+  <meta name="description" content="Package applications as zip, tar.gz, .deb, container images and native installers (jpackage)">
   <title>Packager | Deder Plugins</title>
   <link rel="canonical" href="https://sake92.github.io/deder-plugins/plugins/packager.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Packager">
-  <meta property="og:description" content="Package applications as zip, tar.gz, .deb and container images with launcher scripts">
+  <meta property="og:description" content="Package applications as zip, tar.gz, .deb, container images and native installers (jpackage)">
   <meta property="og:url" content="https://sake92.github.io/deder-plugins/plugins/packager.html">
   <meta property="og:site_name" content="Deder Plugins">
   <meta property="og:locale" content="en">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Packager">
-  <meta name="twitter:description" content="Package applications as zip, tar.gz, .deb and container images with launcher scripts">
+  <meta name="twitter:description" content="Package applications as zip, tar.gz, .deb, container images and native installers (jpackage)">
   <link rel="shortcut icon" href="https://sake92.github.io/deder-plugins/images/favicon.png" type="image/png">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
@@ -44,7 +44,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
    <div>
     <div class="content">
      <h1 id="packager">Packager<a href="#packager" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
-     <p>Packages a Java or Scala application as a directory, zip, tar.gz, <code>.deb</code> or container image, with launcher scripts, like the universal format of <a href="https://www.scala-sbt.org/sbt-native-packager/formats/universal.html">sbt-native-packager</a>:</p>
+     <p>Packages a Java or Scala application as a directory, zip, tar.gz, <code>.deb</code> or container image, with launcher scripts, or as a native installer made by <a href="#native-installers-jpackage">jpackage</a>, like the universal format of <a href="https://www.scala-sbt.org/sbt-native-packager/formats/universal.html">sbt-native-packager</a>:</p>
      <pre><code class="language- hljs language-nix" data-highlighted="yes">greeter-<span class="hljs-number">1.0</span>.<span class="hljs-number">0</span><span class="hljs-symbol">/</span>
   bin<span class="hljs-symbol">/greeter</span>        <span class="hljs-comment"># POSIX shell launcher</span>
   bin<span class="hljs-symbol">/greeter.bat</span>    <span class="hljs-comment"># Windows launcher</span>
@@ -53,7 +53,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
   lib<span class="hljs-symbol">/os-lib_3-0.11.4.jar</span>
   conf<span class="hljs-symbol">/app.conf</span>      <span class="hljs-comment"># extra files from `mappings`</span>
 </code></pre>
-     <p>Needs a Deder server newer than 0.25.0: use the early-access server, e.g. <code>amends "https://sake92.github.io/deder/config/early-access/DederProject.pkl"</code>.</p>
+     <p>Needs Deder 0.26.0 or newer, e.g. <code>amends "https://sake92.github.io/deder/config/v0.26.0/DederProject.pkl"</code>.</p>
      <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-packager/early-access/PackagerPlugin.pkl"</span> <span class="hljs-keyword">as</span> Packager</span>
 
 <span class="hljs-property">plugins</span> {
@@ -320,6 +320,10 @@ deder <span class="hljs-built_in">exec</span> -t universalStage -m app <span cla
         <td>Packages the staged directory as a <code>.deb</code>, see above.</td>
        </tr>
        <tr>
+        <td><code>jpackage</code></td>
+        <td>Makes an app image or a native installer with <code>jpackage</code>, see below.</td>
+       </tr>
+       <tr>
         <td><code>dockerImageTar</code></td>
         <td>Builds a container image into <code>.deder/out/&lt;module&gt;/dockerImageTar/image.tar</code>, for <code>docker load -i</code>.</td>
        </tr>
@@ -334,6 +338,57 @@ deder <span class="hljs-built_in">exec</span> -t universalStage -m app <span cla
       </tbody>
      </table>
      <p>All of them exist for Java and Scala (JVM) modules.</p>
+     <h2 id="native-installers-jpackage">Native installers (jpackage)<a href="#native-installers-jpackage" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p><code>deder exec -t jpackage -m app</code> runs the JDK's <a href="https://docs.oracle.com/en/java/javase/21/jpackage/"><code>jpackage</code></a> and returns what it made in <code>.deder/out/app/jpackage/dist/</code>: an app image (a directory with a native launcher and a Java runtime, <code>greeter.app</code> on macOS) or an installer. jpackage makes them only for the OS it runs on, so build each one on its own OS, e.g. in a CI matrix. The same config serves them all:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes">[<span class="hljs-string">"cli"</span>] {
+  <span class="hljs-property">name</span> = <span class="hljs-string">"flatmark"</span>
+  <span class="hljs-property">jpackageTypes</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Mapping</span> { [<span class="hljs-string">"linux"</span>] = <span class="hljs-string">"deb"</span>; [<span class="hljs-string">"macos"</span>] = <span class="hljs-string">"pkg"</span>; [<span class="hljs-string">"windows"</span>] = <span class="hljs-string">"msi"</span> }
+  <span class="hljs-property">jpackageOsOptions</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Mapping</span> {
+    [<span class="hljs-string">"linux"</span>] { <span class="hljs-string">"--resource-dir"</span>; <span class="hljs-string">"resources/jpackage/ubuntu"</span>; <span class="hljs-string">"--linux-deb-maintainer"</span>; <span class="hljs-string">"jane@example.com"</span> }
+    [<span class="hljs-string">"macos"</span>] { <span class="hljs-string">"--app-version"</span>; <span class="hljs-string">"1.0.0"</span>; <span class="hljs-string">"--mac-package-identifier"</span>; <span class="hljs-string">"com.example.flatmark"</span> }
+    [<span class="hljs-string">"windows"</span>] { <span class="hljs-string">"--win-console"</span>; <span class="hljs-string">"--win-dir-chooser"</span>; <span class="hljs-string">"--win-upgrade-uuid"</span>; <span class="hljs-string">"1e8c20e9-f7d8-45da-ba93-22110813ad93"</span> }
+  }
+}
+</code></pre>
+     <ul>
+      <li>The input is the module's JARs and the runtime classpath's JARs, numbered (<code>001-app.jar</code>, ...) to keep the classpath order. <code>jvmOptions</code> become <code>--java-options</code> (<code>$APPDIR</code> is the JAR directory), <code>extraLaunchers</code> become more launchers (<code>--add-launcher</code>).</li>
+      <li>The runtime is the bundled one when <code>jlink</code> is on (<code>--runtime-image</code>), else jpackage makes one with its default modules.</li>
+      <li>The app version is <code>jpackageAppVersion</code>, else the numeric start of the version (<code>1.2.3</code> of <code>1.2.3-SNAPSHOT</code>). macOS needs a first number of 1 or more, and Windows installers have their own limits: when the version does not fit, set it for that OS in <code>jpackageOsOptions</code> (<code>--app-version</code> there wins).</li>
+      <li>Options run from the module root, so relative paths like <code>--resource-dir</code> start there. They win over the app version and the runtime image the plugin passes.</li>
+      <li><code>mappings</code>, <code>extraClasspath</code>, <code>launcherEnv</code> and <code>bin/</code> scripts don't apply. Add files with <code>--app-content</code> (JDK 18 or newer).</li>
+      <li>Installers need the OS's tools: <code>dpkg-deb</code> and <code>fakeroot</code> for <code>deb</code>, <code>rpmbuild</code> for <code>rpm</code>, the WiX toolset for <code>exe</code> and <code>msi</code>.</li>
+     </ul>
+     <table>
+      <thead>
+       <tr>
+        <th>Field</th>
+        <th>Default</th>
+        <th>Purpose</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>jpackageTypes</code></td>
+        <td><code>{}</code></td>
+        <td>What to make on each OS (<code>linux</code>, <code>macos</code>, <code>windows</code>): <code>app-image</code>, <code>deb</code>, <code>rpm</code>, <code>dmg</code>, <code>pkg</code>, <code>exe</code> or <code>msi</code>. An OS not listed gets an <code>app-image</code>.</td>
+       </tr>
+       <tr>
+        <td><code>jpackageAppVersion</code></td>
+        <td>numeric start of the version</td>
+        <td>Installer version, numbers and dots only.</td>
+       </tr>
+       <tr>
+        <td><code>jpackageOptions</code></td>
+        <td><code>{}</code></td>
+        <td>More <code>jpackage</code> options on every OS, e.g. <code>"--vendor"; "Acme"</code>.</td>
+       </tr>
+       <tr>
+        <td><code>jpackageOsOptions</code></td>
+        <td><code>{}</code></td>
+        <td>More <code>jpackage</code> options on one OS, after <code>jpackageOptions</code>.</td>
+       </tr>
+      </tbody>
+     </table>
      <h2 id="container-images">Container images<a href="#container-images" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>The <code>docker*</code> tasks build an image with <a href="https://github.com/GoogleContainerTools/jib">Jib</a>: no Dockerfile, and no Docker daemon, except for <code>dockerImageBuild</code>, which loads the image into one.</p>
      <pre><code class="language-sh hljs language-bash" data-highlighted="yes">deder <span class="hljs-built_in">exec</span> -t dockerImageTar -m app &amp;&amp; docker load -i .deder/out/app/dockerImageTar/image.tar
@@ -438,6 +493,7 @@ docker run --<span class="hljs-built_in">rm</span> greeter:1.0.0
             <li><a href="#server-applications">Server applications</a></li>
            </ul></li>
           <li><a href="#tasks">Tasks</a></li>
+          <li><a href="#native-installers-jpackage">Native installers (jpackage)</a></li>
           <li><a href="#container-images">Container images</a></li>
          </ul></li>
        </ul>

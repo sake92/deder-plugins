@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Generate Caliban GraphQL clients and server types from GraphQL schemas">
+  <title>Caliban | Deder Plugins</title>
+  <link rel="canonical" href="https://sake92.github.io/deder-plugins/plugins/caliban.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Caliban">
+  <meta property="og:description" content="Generate Caliban GraphQL clients and server types from GraphQL schemas">
+  <meta property="og:url" content="https://sake92.github.io/deder-plugins/plugins/caliban.html">
+  <meta property="og:site_name" content="Deder Plugins">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Caliban">
+  <meta name="twitter:description" content="Generate Caliban GraphQL clients and server types from GraphQL schemas">
+  <link rel="shortcut icon" href="https://sake92.github.io/deder-plugins/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/deder-plugins/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/deder-plugins/">Deder Plugins</a>
+    <div></div>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="caliban">Caliban<a href="#caliban" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>Generates Scala code from GraphQL schemas with <a href="https://ghostdogpr.github.io/caliban/">Caliban</a>'s code generator, like the official sbt plugin does: type-safe clients (the default), or the Scala types of a schema for a Caliban server.</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-caliban/early-access/CalibanPlugin.pkl"</span> <span class="hljs-keyword">as</span> C</span>
+
+<span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> C.<span class="hljs-property">CalibanPlugin</span> {}
+}
+
+<span class="hljs-property">modules</span> {
+  <span class="hljs-keyword">new</span> <span class="hljs-property">ScalaModule</span> {
+    <span class="hljs-property">id</span> = <span class="hljs-string">"app"</span>
+    <span class="hljs-property">scalaVersion</span> = <span class="hljs-string">"3.9.0"</span>
+    <span class="hljs-property">deps</span> {
+      <span class="hljs-string">"com.github.ghostdogpr::caliban-client:3.2.1"</span>
+    }
+  }
+}
+</code></pre>
+     <p>Put your <code>.graphql</code> files in the module's <code>graphql/</code> directory (<code>src/main/graphql/</code> with the Maven layout). There is nothing to run by hand: <code>compile</code> generates the code first, and generates it again only when a schema or the config changes.</p>
+     <p>Each schema becomes a client object in package <code>caliban</code>, named after the file: <code>graphql/Github.graphql</code> becomes <code>caliban.Github</code>.</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> caliban.<span class="hljs-type">Github</span>.*
+
+<span class="hljs-keyword">val</span> query = <span class="hljs-type">Query</span>.user(<span class="hljs-string">"42"</span>)(<span class="hljs-type">User</span>.id ~ <span class="hljs-type">User</span>.name)
+println(query.toGraphQL().query) <span class="hljs-comment">// query{user(id:"42"){id name}}</span>
+</code></pre>
+     <p>The plugin doesn't add Caliban libraries to your module. Clients need <code>caliban-client</code>, server types need <code>caliban</code> (or a Caliban adapter, e.g. <code>caliban-quick</code>), at the version of <code>calibanVersion</code>. The plugin warns when one is missing or has a different version.</p>
+     <h2 id="tasks">Tasks<a href="#tasks" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <table>
+      <thead>
+       <tr>
+        <th>Task</th>
+        <th>What it does</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>calibanSourceFiles</code></td>
+        <td>Lists the <code>.graphql</code> files in <code>inputDirs</code>.</td>
+       </tr>
+       <tr>
+        <td><code>calibanGenerate</code></td>
+        <td>Runs Caliban's code generator and adds the generated Scala code to the module's sources. Cached.</td>
+       </tr>
+       <tr>
+        <td><code>calibanConfig</code></td>
+        <td>The module's merged config (and the project's <code>.scalafmt.conf</code>). It exists so that a config change regenerates the code.</td>
+       </tr>
+      </tbody>
+     </table>
+     <p>They exist for Scala and Scala.js modules, and their test modules. Generated files go to <code>.deder/out/&lt;module&gt;/calibanGenerate/</code>.</p>
+     <h2 id="server-types">Server types<a href="#server-types" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>With <code>genType = "schema"</code>, Caliban generates the types of a schema instead of a client, for you to implement with Caliban. They go to the objects <code>Types</code> (the object and input types) and <code>Operations</code> (<code>Query</code>, <code>Mutation</code>, <code>Subscription</code>) in <code>packageName</code>:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> C.<span class="hljs-property">CalibanPlugin</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">defaults</span> {
+        <span class="hljs-property">genType</span> = <span class="hljs-string">"schema"</span>
+        <span class="hljs-property">packageName</span> = <span class="hljs-string">"com.example.api"</span>
+        <span class="hljs-comment">// Scala 3: `derives` clauses for Caliban's schema derivation</span>
+        <span class="hljs-property">addDerives</span> = <span class="hljs-literal">true</span>
+      }
+    }
+  }
+}
+</code></pre>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> com.example.api.<span class="hljs-type">Operations</span>.<span class="hljs-type">Query</span>
+<span class="hljs-keyword">import</span> com.example.api.<span class="hljs-type">Types</span>.*
+
+<span class="hljs-keyword">val</span> api = graphQL(<span class="hljs-type">RootResolver</span>(<span class="hljs-type">Query</span>(books = <span class="hljs-type">ZIO</span>.succeed(<span class="hljs-type">List</span>(<span class="hljs-type">Book</span>(<span class="hljs-string">"978-0"</span>, <span class="hljs-string">"Deder in Action"</span>))))))
+</code></pre>
+     <p>Since these objects have fixed names, generate server types from at most one schema per package.</p>
+     <h2 id="schemas-with-their-own-settings-and-urls">Schemas with their own settings, and URLs<a href="#schemas-with-their-own-settings-and-urls" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p><code>schemas</code> gives a schema file settings of its own, or reads a schema from a running GraphQL server with introspection. Each codegen field set in an entry replaces the module's:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> C.<span class="hljs-property">CalibanPlugin</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">defaults</span> {
+        <span class="hljs-property">packageName</span> = <span class="hljs-string">"com.example.gql"</span>
+        <span class="hljs-property">scalarMappings</span> { [<span class="hljs-string">"DateTime"</span>] = <span class="hljs-string">"java.time.OffsetDateTime"</span> }
+        <span class="hljs-property">schemas</span> {
+          <span class="hljs-comment">// The server's own schema: types to implement, not a client</span>
+          <span class="hljs-property">new</span> { <span class="hljs-property">file</span> = <span class="hljs-string">"graphql/Api.graphql"</span>; <span class="hljs-property">genType</span> = <span class="hljs-string">"schema"</span> }
+          <span class="hljs-comment">// A client for another service, from its running server</span>
+          <span class="hljs-property">new</span> {
+            <span class="hljs-property">url</span> = <span class="hljs-string">"https://api.example.com/graphql"</span>
+            <span class="hljs-property">headers</span> { [<span class="hljs-string">"Authorization"</span>] = <span class="hljs-string">"Bearer <span class="hljs-subst">\(read("env:API_TOKEN")</span>)"</span> }
+            <span class="hljs-property">clientName</span> = <span class="hljs-string">"ExampleApi"</span>
+          }
+        }
+      }
+    }
+  }
+}
+</code></pre>
+     <p>A schema from a URL is read again only when the config changes. To pick up a changed remote schema, run <code>deder clean</code> on the module.</p>
+     <h2 id="how-it-works">How it works<a href="#how-it-works" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li>Caliban's code generator (<code>caliban-codegen</code>, version <code>calibanVersion</code>) runs in its own JVM. Its JARs never reach your classpath.</li>
+      <li>The generated code is formatted with scalafmt, using <code>.scalafmt.conf</code> in the project root if there is one, else Caliban's own config. The first run downloads scalafmt. Set <code>enableFmt = false</code> to skip formatting.</li>
+      <li>A schema that doesn't parse fails the build with its path and the position of the error.</li>
+     </ul>
+     <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. An override replaces the default. Paths are relative to the module root.</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Field</th>
+        <th>Default</th>
+        <th>Purpose</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>enabled</code></td>
+        <td><code>true</code></td>
+        <td>Generate code for this module.</td>
+       </tr>
+       <tr>
+        <td><code>calibanVersion</code></td>
+        <td><code>"3.2.1"</code></td>
+        <td>Codegen version. Keep it equal to your Caliban libraries' version (3.x).</td>
+       </tr>
+       <tr>
+        <td><code>inputDirs</code></td>
+        <td><code>{}</code></td>
+        <td>Directories with schemas. Empty means <code>graphql</code>, or <code>src/main/graphql</code> / <code>src/test/graphql</code> with the Maven layout.</td>
+       </tr>
+       <tr>
+        <td><code>schemas</code></td>
+        <td><code>{}</code></td>
+        <td>Schema files with their own settings, and schemas from URLs (see above).</td>
+       </tr>
+      </tbody>
+     </table>
+     <p>The codegen fields apply to every schema. An entry in <code>schemas</code> can override each of them for its schema.</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Field</th>
+        <th>Default</th>
+        <th>Purpose</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>genType</code></td>
+        <td><code>"client"</code></td>
+        <td><code>client</code> for a Caliban client, <code>schema</code> for server types.</td>
+       </tr>
+       <tr>
+        <td><code>packageName</code></td>
+        <td><code>"caliban"</code></td>
+        <td>Package of the generated code.</td>
+       </tr>
+       <tr>
+        <td><code>clientName</code></td>
+        <td><code>null</code></td>
+        <td>Name of the client object and of the file. Unset means the schema's file name.</td>
+       </tr>
+       <tr>
+        <td><code>scalarMappings</code></td>
+        <td><code>{}</code></td>
+        <td>Scala types of custom scalars, e.g. <code>["DateTime"] = "java.time.OffsetDateTime"</code>.</td>
+       </tr>
+       <tr>
+        <td><code>imports</code></td>
+        <td><code>{}</code></td>
+        <td>Imports added to the generated code.</td>
+       </tr>
+       <tr>
+        <td><code>genView</code></td>
+        <td><code>false</code></td>
+        <td>Client: a case class and a selection for each object type.</td>
+       </tr>
+       <tr>
+        <td><code>splitFiles</code></td>
+        <td><code>false</code></td>
+        <td>Client: each type in its own file.</td>
+       </tr>
+       <tr>
+        <td><code>extensibleEnums</code></td>
+        <td><code>false</code></td>
+        <td>Client: an <code>__Unknown</code> case in enums, for values added to the schema later.</td>
+       </tr>
+       <tr>
+        <td><code>excludeDeprecated</code></td>
+        <td><code>false</code></td>
+        <td>Client: leave out deprecated fields.</td>
+       </tr>
+       <tr>
+        <td><code>effect</code></td>
+        <td><code>null</code></td>
+        <td>Server: effect type of the fields. Unset means <code>zio.UIO</code>, or <code>F</code> with <code>abstractEffectType</code>.</td>
+       </tr>
+       <tr>
+        <td><code>abstractEffectType</code></td>
+        <td><code>false</code></td>
+        <td>Server: the effect as a type parameter <code>F[_]</code>.</td>
+       </tr>
+       <tr>
+        <td><code>preserveInputNames</code></td>
+        <td><code>false</code></td>
+        <td>Server: keep input type names, without an <code>Input</code> suffix.</td>
+       </tr>
+       <tr>
+        <td><code>addDerives</code></td>
+        <td><code>false</code></td>
+        <td>Server, Scala 3: <code>derives</code> clauses for Caliban's schema derivation.</td>
+       </tr>
+       <tr>
+        <td><code>envForDerives</code></td>
+        <td><code>null</code></td>
+        <td>Server: environment type of the <code>derives</code> clauses.</td>
+       </tr>
+       <tr>
+        <td><code>enableFmt</code></td>
+        <td><code>true</code></td>
+        <td>Format the generated code with scalafmt.</td>
+       </tr>
+       <tr>
+        <td><code>scalafmtPath</code></td>
+        <td><code>null</code></td>
+        <td>scalafmt config, relative to the project root.</td>
+       </tr>
+      </tbody>
+     </table>
+     <p>Entries in <code>schemas</code> also have <code>file</code> or <code>url</code> (exactly one), <code>headers</code> for the introspection query, and <code>supportIsRepeatable</code> / <code>supportDeprecatedArgs</code>, which choose the fields that query asks for.</p>
+     <h2 id="limitations">Limitations<a href="#limitations" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li>Caliban's compile-time code generation (<code>caliban-codegen-sbt</code>'s <code>CompileTimeCalibanServerPlugin</code>, a client generated from a Caliban API in another module) is not supported.</li>
+     </ul>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#caliban">Caliban</a>
+         <ul>
+          <li><a href="#tasks">Tasks</a></li>
+          <li><a href="#server-types">Server types</a></li>
+          <li><a href="#schemas-with-their-own-settings-and-urls">Schemas with their own settings, and URLs</a></li>
+          <li><a href="#how-it-works">How it works</a></li>
+          <li><a href="#configuration">Configuration</a></li>
+          <li><a href="#limitations">Limitations</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <footer class="pico container">Deder Plugins | Official Deder Build Tool Plugins</footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/deder-plugins/scripts/code-copy.js"></script>
+ </body>
+</html>
