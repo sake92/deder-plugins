@@ -42,7 +42,7 @@ fi
 
 # A README generated from a template, checked by mdocCheck; a Scala 2.13 module
 cat >deder.pkl <<'EOF'
-amends "https://sake92.github.io/deder/config/v0.25.0/DederProject.pkl"
+amends "https://sake92.github.io/deder/config/v0.26.0/DederProject.pkl"
 import "../../resources/MdocPlugin.pkl" as Mdoc
 
 plugins {

@@ -39,7 +39,7 @@ private[smithy4s] object Smithy4sTasks {
       }
 
   /** Everything besides the models and the dependencies that changes the generated code, so the cached generator runs
-    * again when it changes. A String: derived JSON codecs in plugins need a Deder server newer than 0.25.0.
+    * again when it changes. A String: derived JSON codecs in plugins need Deder 0.26.0 or newer.
     */
   def configTask(config: Smithy4s.Smithy4sPluginConfig): PluginTask[String] =
     TaskBuilder[String]("smithy4sConfig")
