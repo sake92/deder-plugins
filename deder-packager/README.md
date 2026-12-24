@@ -1,6 +1,6 @@
 # Deder Packager plugin
 
-Packages Java and Scala applications as a directory, zip, tar.gz, `.deb` (optionally a systemd service) or container image (built with Jib, no Docker daemon needed), with `bin/` launcher scripts and `lib/` JARs, like sbt-native-packager.
+Packages Java and Scala applications as a directory, zip, tar.gz, `.deb` (optionally a systemd service), container image (built with Jib, no Docker daemon needed) or native installer (jpackage), with `bin/` launcher scripts and `lib/` JARs, like sbt-native-packager.
 
 ```sh
 deder exec -t universalZip -m app

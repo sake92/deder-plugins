@@ -78,6 +78,18 @@ echo "jlink: $out ($(du -sh "$app/jre" | cut -f1) runtime)"
 [[ "$out" == "Hello, Deder! (from app.conf)" ]]
 rm -rf "$dir"
 
+# jpackage: an app image for this OS, with the jlinked runtime and both launchers
+deder exec --no-color -t jpackage -m app
+case "$(uname -s)" in
+  Darwin) bin=.deder/out/app/jpackage/dist/greeter.app/Contents/MacOS ;;
+  *) bin=.deder/out/app/jpackage/dist/greeter/bin ;;
+esac
+out="$(APP_CONF="$PWD/app/conf/app.conf" JAVA_HOME=/nonexistent PATH=/usr/bin:/bin "$bin/greeter" Deder)"
+echo "jpackage: $out"
+[[ "$out" == "Hello, Deder! (from app.conf)" ]]
+out="$("$bin/greeter-upper" Deder)"
+[[ "$out" == "HELLO, DEDER! (from the JAR)" ]]
+
 # A .deb package with a systemd service (the bundled runtime is left out when not built on Linux)
 deder exec --no-color -t debianPackage -m app
 deb=.deder/out/app/debianPackage/greeter_1.0.0_all.deb

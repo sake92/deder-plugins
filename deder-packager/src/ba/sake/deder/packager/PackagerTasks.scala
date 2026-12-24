@@ -22,6 +22,7 @@ object PackagerTasks {
       zipTask(stage),
       tgzTask(stage),
       debianTask(config, stage, core),
+      jpackageTask(config, moduleJars, jlink, core),
       docker("dockerImageTar", "Build a container image into a tar file, for `docker load -i`", ctx =>
         DockerImage.Target.Tar(ctx.out / "image.tar")),
       docker("dockerImageBuild", "Build a container image into the local Docker daemon", _ => DockerImage.Target.Daemon),
@@ -209,6 +210,63 @@ object PackagerTasks {
         val deb = Debian.write(settings, entries, ctx.out / s"${name}_${version}_${settings.architecture}.deb")
         ctx.log.info(s"Packaged ${deb.relativeTo(ctx.projectRoot)}")
         deb
+      }
+
+  /** Makes an app image or a native installer with `jpackage`, for the OS Deder runs on. */
+  def jpackageTask(
+      config: Packager.PackagerPluginConfig,
+      moduleJars: PluginTask[Seq[os.Path]],
+      jlink: PluginTask[Option[os.Path]],
+      core: CoreTasks
+  ): PluginTask[os.Path] =
+    TaskBuilder[os.Path]("jpackage")
+      .withDescription("Make an app image or a native installer (deb, rpm, dmg, pkg, exe, msi) with jpackage")
+      .withCategory(Category)
+      .withSupportedModuleTypes(ModuleTypes)
+      .dependsOn(moduleJars)
+      .dependsOn(core.runClasspath)
+      .dependsOn(core.mainClass)
+      .dependsOn(core.publishCoordinates)
+      .dependsOn(core.javaHome)
+      .dependsOn(jlink)
+      .build { ctx =>
+        val (jars, runClasspath, discoveredMainClass, coordinates, javaHome, runtime) = ctx.depResults
+        val moduleConfig = PackagerConfigNormalizer.normalize(ctx.module.id, config)
+        val jpackage = moduleConfig.jpackage
+        val name = moduleConfig.name.getOrElse(ctx.module.id)
+        val hostOs = Jpackage.hostOs
+        os.remove.all(ctx.out)
+        val input = ctx.out / "input"
+        val lib = libLayout(jars, runClasspath).zipWithIndex.map { case ((jar, fileName), i) =>
+          val target = input / Jpackage.inputName(i, fileName)
+          os.copy(jar, target, createFolders = true)
+          target
+        }
+        val launchers = moduleConfig.extraLaunchers.map { (launcher, mainClass) =>
+          val props = ctx.out / "launchers" / s"$launcher.properties"
+          os.write(props, s"main-class=${mainClass.replace("\\", "\\\\")}\n", createFolders = true)
+          launcher -> props
+        }
+        val settings = Jpackage.Settings(
+          packageType = jpackage.packageType(hostOs),
+          name = name,
+          mainJar = lib.head.last,
+          mainClass = resolveMainClass(ctx.module.id, moduleConfig, discoveredMainClass),
+          appVersion = jpackage.appVersion.orElse(
+            moduleConfig.version.orElse(coordinates.map(_.version)).flatMap(Jpackage.appVersion)
+          ),
+          jvmOptions = moduleConfig.jvmOptions,
+          runtimeImage = runtime,
+          extraLaunchers = launchers,
+          options = jpackage.optionsFor(hostOs)
+        )
+        val dest = ctx.out / "dist"
+        os.makeDir.all(dest)
+        ctx.log.info(s"Running jpackage: ${settings.packageType} on $hostOs")
+        val made = Jpackage.run(Jlink.jdkHome(javaHome), settings, input, dest,
+          cwd = ctx.projectRoot / os.RelPath(ctx.module.root))
+        ctx.log.info(s"Packaged ${made.relativeTo(ctx.projectRoot)}")
+        made
       }
 
   def zipTask(stage: PluginTask[os.Path]): PluginTask[os.Path] =

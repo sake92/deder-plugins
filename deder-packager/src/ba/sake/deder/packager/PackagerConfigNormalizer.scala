@@ -20,6 +20,20 @@ final case class ResolvedDockerConfig(
 
 final case class ResolvedJlinkConfig(enabled: Boolean, modules: Seq[String], options: Seq[String])
 
+final case class ResolvedJpackageConfig(
+    types: Map[String, String],
+    appVersion: Option[String],
+    options: Seq[String],
+    osOptions: Map[String, Seq[String]]
+) {
+
+  /** What jpackage makes on `os`. */
+  def packageType(os: String): String = types.getOrElse(os, "app-image")
+
+  /** Options on `os`: those for every OS, then the OS's own. */
+  def optionsFor(os: String): Seq[String] = options ++ osOptions.getOrElse(os, Seq.empty)
+}
+
 final case class ResolvedDebianConfig(
     maintainer: Option[String],
     summary: Option[String],
@@ -40,6 +54,7 @@ final case class ResolvedPackagerConfig(
     extraLaunchers: Seq[(String, String)],
     launcherEnv: Seq[(String, String)],
     jlink: ResolvedJlinkConfig,
+    jpackage: ResolvedJpackageConfig,
     debian: ResolvedDebianConfig,
     docker: ResolvedDockerConfig
 )
@@ -71,6 +86,14 @@ object PackagerConfigNormalizer {
         enabled = pick(_.jlink, java.lang.Boolean.valueOf(defaults.jlink)).get.booleanValue,
         modules = list(_.jlinkModules, defaults.jlinkModules),
         options = list(_.jlinkOptions, defaults.jlinkOptions)
+      ),
+      jpackage = ResolvedJpackageConfig(
+        types = pick(_.jpackageTypes, defaults.jpackageTypes).map(_.asScala.toMap).getOrElse(Map.empty)
+          .map((os, t) => os.toString -> t.toString),
+        appVersion = pick(_.jpackageAppVersion, defaults.jpackageAppVersion),
+        options = list(_.jpackageOptions, defaults.jpackageOptions),
+        osOptions = pick(_.jpackageOsOptions, defaults.jpackageOsOptions).map(_.asScala.toMap).getOrElse(Map.empty)
+          .map((os, opts) => os.toString -> opts.asScala.toSeq)
       ),
       debian = ResolvedDebianConfig(
         maintainer = pick(_.debianMaintainer, defaults.debianMaintainer),
