@@ -1,0 +1,31 @@
+amends "https://sake92.github.io/deder/config/v0.26.0/DederProject.pkl"
+
+import "../../resources/CalibanPlugin.pkl" as C
+
+plugins {
+  new C.CalibanPlugin {
+    config {
+      defaults {
+        packageName = "example.gql"
+        scalarMappings { ["DateTime"] = "java.time.OffsetDateTime" }
+        schemas {
+          // Scala types for a Caliban server, instead of a client
+          new { file = "graphql/Books.graphql"; genType = "schema"; addDerives = true }
+        }
+      }
+    }
+  }
+}
+
+modules {
+  new ScalaModule {
+    id = "example"
+    root = "."
+    scalaVersion = "3.9.0"
+    mainClass = "example.Main"
+    deps {
+      "com.github.ghostdogpr::caliban-client:3.2.1"
+      "com.github.ghostdogpr::caliban:3.2.1"
+    }
+  }
+}

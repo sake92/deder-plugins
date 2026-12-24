@@ -28,6 +28,7 @@ See the [docs website](https://sake92.github.io/deder-plugins/) for setup and us
 | [Smithy4s](https://sake92.github.io/deder-plugins/plugins/smithy4s.html) | Generates Scala code and OpenAPI specs from Smithy models. | [deder-smithy4s](deder-smithy4s) |
 | [missinglink](https://sake92.github.io/deder-plugins/plugins/missinglink.html) | Finds calls to classes and methods missing from the runtime classpath. | [deder-missinglink](deder-missinglink) |
 | [Twirl](https://sake92.github.io/deder-plugins/plugins/twirl.html) | Compiles Twirl templates (HTML, text, XML, JavaScript) to Scala code. | [deder-twirl](deder-twirl) |
+| [Caliban](https://sake92.github.io/deder-plugins/plugins/caliban.html) | Generates Caliban GraphQL clients and server types from GraphQL schemas. | [deder-caliban](deder-caliban) |
 
 ## License
 

@@ -15,6 +15,7 @@ local const versions = new {
   mima = "1.2.1"
   missinglink = "0.2.11"
   twirl = "2.0.9"
+  caliban = "3.2.1"
   // missinglink-core brings ASM 9.6, which cannot read class files of JDK 23+
   asm = "9.11.1"
   // Must match the Pkl version of dederPluginApi: deder-pkl tests run this code generator
@@ -507,6 +508,29 @@ local const twirlModules =
     }
   }.get
 
+local const calibanModules =
+  new CreateScalaModules {
+    root = "deder-caliban"
+    id = "deder-caliban"
+    layout = "default"
+    template = (pluginModuleBase) {
+      deps {
+        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
+        // Only for CalibanWorker, which runs in its own JVM with caliban-codegen of the module's calibanVersion.
+        // Not in compileOnlyDeps: javadocJar (Deder 0.26.0) runs scaladoc without them, and it fails on the worker.
+        "com.github.ghostdogpr::caliban-codegen:\(versions.caliban)"
+      }
+      pomSettings = pom("deder-caliban", "Deder Caliban Plugin", "Deder plugin for Caliban GraphQL code generation")
+      publish = true
+      publishTo = publishRepo
+    }
+    testTemplate = (template.asTest()) {
+      deps {
+        "org.scalameta::munit:\(versions.munit)"
+      }
+    }
+  }.get
+
 modules {
   ...owaspModules.all
   ...pluginModules.all
@@ -528,4 +552,5 @@ modules {
   ...smithy4sModules.all
   ...missinglinkModules.all
   ...twirlModules.all
+  ...calibanModules.all
 }
