@@ -7,9 +7,8 @@ import scala.jdk.CollectionConverters.*
 
 /** Compiles Twirl templates to Scala sources.
   *
-  * The Twirl compiler runs in its own classloader: the Deder server shares all `scala.` packages with plugins,
-  * including its older scala-parser-combinators, which the Twirl compiler cannot run with. That also lets the module
-  * pick its Twirl version.
+  * The Twirl compiler runs in its own classloader, so each module can pick its Twirl version (`twirlVersion`) to match
+  * the twirl-api it depends on, instead of the one this plugin was built with.
   */
 private[twirl] object TwirlCodegen {
 
