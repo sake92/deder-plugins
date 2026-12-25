@@ -80,4 +80,12 @@ jobs:
         run: |
           brew install sake92/tap/deder
       - name: Publish snapshots
-        run: deder exec -t publish
+        run: |
+          # A release tag pushed after the test job started changes the version to a release one
+          version=$(deder exec -t version -m deder-pkl)
+          echo "$version"
+          if ! grep -qE '[0-9]+\.[0-9]+\.[0-9]+-SNAPSHOT' <<< "$version"; then
+            echo "::notice::Not a snapshot version anymore, skipping"
+            exit 0
+          fi
+          deder exec -t publish
