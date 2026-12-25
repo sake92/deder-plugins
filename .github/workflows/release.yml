@@ -29,5 +29,17 @@ jobs:
       - name: Install deder
         run: |
           brew install sake92/tap/deder
+      # Maven Central limits releases per month, and every plugin counts as one.
+      # Only the plugins used in sake92 projects are released, the others are published only as snapshots (see ci.yml).
+      # Keep in sync with the "Snapshot-only plugins" list in docs/content/index.md
       - name: Publish
-        run: deder exec -t publish
+        run: |
+          deder exec -t publish \
+            -m deder-build-info \
+            -m deder-flyway \
+            -m deder-microbench \
+            -m deder-mima \
+            -m deder-openapi4s \
+            -m deder-packager \
+            -m deder-pkl \
+            -m deder-squery

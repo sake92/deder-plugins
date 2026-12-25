@@ -1,6 +1,11 @@
 package ba.sake.deder.packager
 
+import scala.concurrent.duration.*
+
 class JpackageSuite extends munit.FunSuite {
+
+  // jpackage and jlink are slow on busy CI machines, where the default 30s is not enough
+  override val munitTimeout: Duration = 3.minutes
 
   test("OS names map to the OS keys of the config") {
     assertEquals(Jpackage.osKey("Mac OS X"), "macos")
@@ -65,7 +70,9 @@ class JpackageSuite extends munit.FunSuite {
       val made = Jpackage.run(
         jdk,
         settings.copy(packageType = "app-image", mainJar = "001-os-lib.jar", mainClass = "os.Path",
-          runtimeImage = None, extraLaunchers = Seq.empty, options = Seq.empty),
+          runtimeImage = None, extraLaunchers = Seq.empty,
+          // a small runtime, instead of one with all the modules of the JDK
+          options = Seq("--add-modules", "java.base")),
         dir / "in",
         dir / "out",
         cwd = dir

@@ -31,6 +31,20 @@ Versioned schemas are published automatically for every git tag.
 
 Each plugin also has an `examples/` folder in this GitHub repository.
 
+### Snapshot-only plugins
+
+Only the most used plugins are released to Maven Central.
+These are published only as snapshots:
+Caliban, Header, JaCoCo, JMH, mdoc, missinglink, OWASP Dependency-Check, Protobuf, Scoverage, Smithy4s, Sourcegen, Spring Boot and Twirl.
+
+To use a snapshot, add the Sonatype snapshots repository to your `deder.pkl`:
+
+```pkl
+repositories {
+  new MavenRepository { url = "https://central.sonatype.com/repository/maven-snapshots/" }
+}
+```
+
 ## Available Plugins
 
 | Plugin | Schema |
