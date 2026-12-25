@@ -1,0 +1,51 @@
+module ba.sake.deder.plugins.mdoc
+
+import "https://sake92.github.io/deder/config-api/DederPlugins.pkl" as P
+
+class MdocPlugin extends P.DederPlugin {
+  id = "mdoc"
+  version: String = "0.7.1-SNAPSHOT"
+  deps { "ba.sake::deder-mdoc:\(version)" }
+  config: MdocPluginConfig = new {}
+}
+
+class MdocPluginConfig {
+  defaults: ModuleDefaults = new {}
+  modules: Mapping<String, ModuleOverride>
+}
+
+class ModuleDefaults {
+  /// Add the mdoc tasks to Scala modules. Usually enabled for one docs module only, with `modules`.
+  enabled: Boolean = false
+  /// Version of mdoc (org.scalameta::mdoc). Its Scala compiler is aligned with the module's `scalaVersion`.
+  mdocVersion: String(!isEmpty) = "2.10.0"
+  /// Markdown directory or file mdoc reads, relative to the project root.
+  /// Markdown files are processed, other files are copied as they are.
+  input: String(!isEmpty) = "docs"
+  /// Directory or file mdoc writes, relative to the project root, e.g. "README.md" for an `input` of
+  /// "docs/README.md". A directory when `input` is one.
+  /// Null: `.deder/out/<module>/mdoc/site/`, which `mdoc` empties first.
+  output: String(!isEmpty)? = null
+  /// Replaces `@NAME@` in the Markdown, e.g. `["VERSION"] = "1.2.3"`.
+  variables: Mapping<String, String> = new Mapping {}
+  /// Scala compiler options for the code fences, after the module's own `scalacOptions`.
+  scalacOptions: Listing<String> = new Listing {}
+  /// JVM options for the mdoc process, e.g. "-Xmx2g".
+  jvmOptions: Listing<String> = new Listing {}
+  /// More mdoc command line options, e.g. "--check-link-hygiene" or "--exclude", "drafts/**".
+  extraArgs: Listing<String> = new Listing {}
+}
+
+class ModuleOverride {
+  enabled: Boolean? = null
+  mdocVersion: String(!isEmpty)? = null
+  input: String(!isEmpty)? = null
+  output: String(!isEmpty)? = null
+  // Collections are added to the defaults' ones; a variable set here wins.
+  variables: Mapping<String, String> = new Mapping {}
+  scalacOptions: Listing<String> = new Listing {}
+  jvmOptions: Listing<String> = new Listing {}
+  extraArgs: Listing<String> = new Listing {}
+}
+
+config: MdocPluginConfig = new {}
