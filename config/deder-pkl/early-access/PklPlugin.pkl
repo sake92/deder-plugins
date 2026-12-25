@@ -4,7 +4,7 @@ import "https://sake92.github.io/deder/config-api/DederPlugins.pkl" as P
 
 class PklPlugin extends P.DederPlugin {
   id = "pkl"
-  version: String = "0.7.1-SNAPSHOT"
+  version: String = "0.8.0"
   deps {
     "ba.sake::deder-pkl:\(version)"
   }

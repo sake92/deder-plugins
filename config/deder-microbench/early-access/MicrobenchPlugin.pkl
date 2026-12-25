@@ -4,7 +4,7 @@ import "https://sake92.github.io/deder/config-api/DederPlugins.pkl" as P
 
 class MicrobenchPlugin extends P.DederPlugin {
   id = "microbench"
-  version: String = "0.7.1-SNAPSHOT"
+  version: String = "0.8.0"
   deps { "ba.sake::deder-microbench:\(version)" }
   config: MicrobenchPluginConfig = new {}
 
