@@ -1,0 +1,20 @@
+{
+  "name": "owasp-dependency-check",
+  "packageUri": "package://sake92.github.io/deder-plugins/pkl/owasp-dependency-check@0.9.0",
+  "version": "0.9.0",
+  "packageZipUrl": "https://github.com/sake92/deder-plugins/releases/download/v0.9.0/owasp-dependency-check@0.9.0.zip",
+  "packageZipChecksums": {
+    "sha256": "dbf1543ec2e7e11933e745db23de90254fa6153d1cfe59ede6f605b7acdddaa4"
+  },
+  "dependencies": {
+    "deder": {
+      "uri": "package://sake92.github.io/deder/pkl/config@0.28.0",
+      "checksums": {
+        "sha256": "c3ff6d7690e14bb13f070247d32e54f16f9151090318eac7d5583a8e9b8e88b1"
+      }
+    }
+  },
+  "sourceCode": "https://github.com/sake92/deder-plugins",
+  "license": "Apache-2.0",
+  "authors": []
+}
