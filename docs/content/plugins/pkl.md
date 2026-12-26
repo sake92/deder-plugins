@@ -87,6 +87,10 @@ plugins {
   and files are rewritten only when their content changes, so unchanged classes are not recompiled.
 - The task runs again when a source module or a `.pkl` file next to one changes.
   Changes to remote imports (`https://...`) are not tracked.
+- Source modules in a [Pkl project](https://sake92.github.io/deder/reference/pkl-project.html) (a directory with a
+  `PklProject`, e.g. a plugin schema that imports `@deder/DederPlugins.pkl`) are generated within it: commit its
+  `PklProject.deps.json` (`pkl project resolve`). All source modules of a module must be in the same project.
+  Packages are cached in `pkl/` of Deder's global cache directory, shared with the Deder server.
 
 ## Schema
 

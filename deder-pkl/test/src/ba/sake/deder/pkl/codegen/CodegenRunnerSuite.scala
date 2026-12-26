@@ -73,4 +73,53 @@ class CodegenRunnerSuite extends munit.FunSuite {
     assert(error.getMessage.contains("pkl-codegen-java failed"), error.getMessage)
     assert(error.getMessage.contains("NoSuchType"), error.getMessage)
   }
+
+  dirs.test("a module in a Pkl project imports its dependencies as @name") { dir =>
+    // a local dependency, so the test needs no network
+    os.write(
+      dir / "lib" / "PklProject",
+      """amends "pkl:Project"
+        |package {
+        |  name = "lib"
+        |  baseUri = "package://example.com/lib"
+        |  version = "1.0.0"
+        |  packageZipUrl = "https://example.com/lib@1.0.0.zip"
+        |}
+        |""".stripMargin,
+      createFolders = true
+    )
+    os.write(dir / "lib" / "Base.pkl", "module example.Base\n\nopen class Plugin { id: String }\n")
+    os.write(
+      dir / "schema" / "PklProject",
+      """amends "pkl:Project"
+        |dependencies { ["lib"] = import("../lib/PklProject") }
+        |""".stripMargin,
+      createFolders = true
+    )
+    os.write(
+      dir / "schema" / "PklProject.deps.json",
+      """{
+        |  "schemaVersion": 1,
+        |  "resolvedDependencies": {
+        |    "package://example.com/lib@1": { "type": "local", "uri": "projectpackage://example.com/lib@1.0.0", "path": "../lib" }
+        |  }
+        |}
+        |""".stripMargin
+    )
+    val module = dir / "schema" / "MyPlugin.pkl"
+    os.write(
+      module,
+      """module example.MyPlugin
+        |
+        |import "@lib/Base.pkl"
+        |
+        |class MyPlugin extends Base.Plugin { id = "my" }
+        |""".stripMargin
+    )
+
+    val output = CodegenRunner.run(CodegenRunner.javaExecutable(None), testClasspath, config, Seq(module), dir / "work", dir)
+
+    val generated = output.javaDir / "com" / "example" / "MyPlugin.java"
+    assert(os.isFile(generated), os.walk(dir / "work").mkString("\n"))
+  }
 }
