@@ -4,7 +4,7 @@ import "@deder/DederPlugins.pkl" as P
 
 class FlywayPlugin extends P.DederPlugin {
   id = "flyway"
-  version: String = "0.8.0"
+  version: String = "0.9.0"
   deps {
     "ba.sake::deder-flyway:\(version)"
   }

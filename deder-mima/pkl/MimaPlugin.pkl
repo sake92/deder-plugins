@@ -10,7 +10,7 @@ typealias CheckDirection = "backward" | "forward" | "both"
 
 class MimaPlugin extends P.DederPlugin {
   id = "mima"
-  version: String = "0.8.0"
+  version: String = "0.9.0"
   deps { "ba.sake::deder-mima:\(version)" }
   config: MimaPluginConfig = new {}
 }
