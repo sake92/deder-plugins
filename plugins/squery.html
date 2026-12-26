@@ -46,7 +46,13 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <h1 id="squery">Squery<a href="#squery" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <p>Generate Scala row models and DAOs from a JDBC database before compilation.</p>
      <p>Add the plugin to <code>deder.pkl</code>:</p>
-     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-squery/early-access/SqueryPlugin.pkl"</span> <span class="hljs-keyword">as</span> SQ</span>
+     <p>Add the plugin's package to your project's <code>PklProject</code>, next to Deder's (see <a href="https://sake92.github.io/deder/reference/pkl-project.html">Pkl packages</a>):</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">dependencies</span> {
+  [<span class="hljs-string">"deder"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder/pkl/config@0.28.0"</span> }
+  [<span class="hljs-string">"squery"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder-plugins/pkl/squery@0.9.0"</span> }
+}
+</code></pre>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"@squery/SqueryPlugin.pkl"</span> <span class="hljs-keyword">as</span> SQ</span>
 
 <span class="hljs-property">plugins</span> {
   <span class="hljs-keyword">new</span> SQ.<span class="hljs-property">SqueryPlugin</span> {
@@ -138,7 +144,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>Generated files are written to Deder's <code>squeryGenerate/sources</code> output.</p>
      <h2 id="schema">Schema<a href="#schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <ul>
-      <li><a href="../config/deder-squery/early-access/SqueryPlugin.pkl">early-access</a></li>
+      <li><a href="https://github.com/sake92/deder-plugins/blob/main/deder-squery/pkl/SqueryPlugin.pkl">source</a>, published as the Pkl package <code>package://sake92.github.io/deder-plugins/pkl/squery@&lt;version&gt;</code></li>
      </ul>
     </div>
     <aside aria-label="On this page">

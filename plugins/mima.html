@@ -45,7 +45,13 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
     <div class="content">
      <h1 id="mima">MiMa<a href="#mima" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <p>Checks binary compatibility of Java and Scala modules (JVM, Scala.js, Scala Native) against previously published versions, using <a href="https://github.com/lightbend-labs/mima">MiMa</a>. Test modules are not supported.</p>
-     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-mima/early-access/MimaPlugin.pkl"</span> <span class="hljs-keyword">as</span> MiMa</span>
+     <p>Add the plugin's package to your project's <code>PklProject</code>, next to Deder's (see <a href="https://sake92.github.io/deder/reference/pkl-project.html">Pkl packages</a>):</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">dependencies</span> {
+  [<span class="hljs-string">"deder"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder/pkl/config@0.28.0"</span> }
+  [<span class="hljs-string">"mima"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder-plugins/pkl/mima@0.9.0"</span> }
+}
+</code></pre>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"@mima/MimaPlugin.pkl"</span> <span class="hljs-keyword">as</span> MiMa</span>
 
 <span class="hljs-property">plugins</span> {
   <span class="hljs-keyword">new</span> MiMa.<span class="hljs-property">MimaPlugin</span> {
@@ -135,7 +141,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>MiMa core 1.2.1 is bundled and runs in-process.</p>
      <h2 id="schema">Schema<a href="#schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <ul>
-      <li><a href="../config/deder-mima/early-access/MimaPlugin.pkl">early-access</a></li>
+      <li><a href="https://github.com/sake92/deder-plugins/blob/main/deder-mima/pkl/MimaPlugin.pkl">source</a>, published as the Pkl package <code>package://sake92.github.io/deder-plugins/pkl/mima@&lt;version&gt;</code></li>
      </ul>
     </div>
     <aside aria-label="On this page">

@@ -45,7 +45,13 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
     <div class="content">
      <h1 id="owasp-dependency-check">OWASP Dependency-Check<a href="#owasp-dependency-check" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <p>Scans runtime dependency JARs of Java and Scala modules using <a href="https://dependency-check.github.io/DependencyCheck/">OWASP Dependency-Check</a>. Test modules and aggregate reports are not supported.</p>
-     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-owasp-dependency-check/early-access/OwaspPlugin.pkl"</span> <span class="hljs-keyword">as</span> OWASP</span>
+     <p>Add the plugin's package to your project's <code>PklProject</code>, next to Deder's (see <a href="https://sake92.github.io/deder/reference/pkl-project.html">Pkl packages</a>):</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">dependencies</span> {
+  [<span class="hljs-string">"deder"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder/pkl/config@0.28.0"</span> }
+  [<span class="hljs-string">"owasp-dependency-check"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder-plugins/pkl/owasp-dependency-check@0.9.0"</span> }
+}
+</code></pre>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"@owasp-dependency-check/OwaspPlugin.pkl"</span> <span class="hljs-keyword">as</span> OWASP</span>
 
 <span class="hljs-property">plugins</span> {
   <span class="hljs-keyword">new</span> OWASP.<span class="hljs-property">OwaspPlugin</span> {
@@ -111,7 +117,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>Scans sharing a data directory are serialized with a file lock.</p>
      <h2 id="schema">Schema<a href="#schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <ul>
-      <li><a href="../config/deder-owasp-dependency-check/early-access/OwaspPlugin.pkl">early-access</a></li>
+      <li><a href="https://github.com/sake92/deder-plugins/blob/main/deder-owasp-dependency-check/pkl/OwaspPlugin.pkl">source</a>, published as the Pkl package <code>package://sake92.github.io/deder-plugins/pkl/owasp-dependency-check@&lt;version&gt;</code></li>
      </ul>
     </div>
     <aside aria-label="On this page">

@@ -45,7 +45,13 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
     <div class="content">
      <h1 id="jmh">JMH<a href="#jmh" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <p>Runs Java and Scala microbenchmarks with <a href="https://openjdk.org/projects/code-tools/jmh/">JMH</a>. Enable the plugin for a dedicated benchmark module and add <code>org.openjdk.jmh:jmh-core</code> at the same version as <code>jmhVersion</code> to that module's dependencies.</p>
-     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-jmh/early-access/JmhPlugin.pkl"</span> <span class="hljs-keyword">as</span> Jmh</span>
+     <p>Add the plugin's package to your project's <code>PklProject</code>, next to Deder's (see <a href="https://sake92.github.io/deder/reference/pkl-project.html">Pkl packages</a>):</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">dependencies</span> {
+  [<span class="hljs-string">"deder"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder/pkl/config@0.28.0"</span> }
+  [<span class="hljs-string">"jmh"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder-plugins/pkl/jmh@0.9.0"</span> }
+}
+</code></pre>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"@jmh/JmhPlugin.pkl"</span> <span class="hljs-keyword">as</span> Jmh</span>
 
 <span class="hljs-property">plugins</span> {
   <span class="hljs-keyword">new</span> Jmh.<span class="hljs-property">JmhPlugin</span> {
@@ -87,7 +93,7 @@ deder <span class="hljs-built_in">exec</span> -t jmhRun -m benchmarks -- -wi 3 -
      </table>
      <h2 id="schema">Schema<a href="#schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <ul>
-      <li><a href="../config/deder-jmh/early-access/JmhPlugin.pkl">early-access</a></li>
+      <li><a href="https://github.com/sake92/deder-plugins/blob/main/deder-jmh/pkl/JmhPlugin.pkl">source</a>, published as the Pkl package <code>package://sake92.github.io/deder-plugins/pkl/jmh@&lt;version&gt;</code></li>
      </ul>
     </div>
     <aside aria-label="On this page">

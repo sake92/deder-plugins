@@ -45,7 +45,13 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
     <div class="content">
      <h1 id="smithy4s">Smithy4s<a href="#smithy4s" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <p>Generates Scala code from <a href="https://smithy.io">Smithy</a> models with <a href="https://disneystreaming.github.io/smithy4s/">Smithy4s</a>, like the official sbt and Mill plugins do.</p>
-     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-smithy4s/early-access/Smithy4sPlugin.pkl"</span> <span class="hljs-keyword">as</span> S4S</span>
+     <p>Add the plugin's package to your project's <code>PklProject</code>, next to Deder's (see <a href="https://sake92.github.io/deder/reference/pkl-project.html">Pkl packages</a>):</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">dependencies</span> {
+  [<span class="hljs-string">"deder"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder/pkl/config@0.28.0"</span> }
+  [<span class="hljs-string">"smithy4s"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder-plugins/pkl/smithy4s@0.9.0"</span> }
+}
+</code></pre>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"@smithy4s/Smithy4sPlugin.pkl"</span> <span class="hljs-keyword">as</span> S4S</span>
 
 <span class="hljs-property">plugins</span> {
   <span class="hljs-keyword">new</span> S4S.<span class="hljs-property">Smithy4sPlugin</span> {}

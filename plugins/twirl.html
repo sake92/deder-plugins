@@ -45,7 +45,13 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
     <div class="content">
      <h1 id="twirl">Twirl<a href="#twirl" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <p>Compiles <a href="https://github.com/playframework/twirl">Twirl</a> templates to Scala code, like sbt-twirl and Mill's Twirl module do. Twirl is the template engine of Play, and you can also use it on its own, e.g. for HTML pages or emails.</p>
-     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-twirl/early-access/TwirlPlugin.pkl"</span> <span class="hljs-keyword">as</span> T</span>
+     <p>Add the plugin's package to your project's <code>PklProject</code>, next to Deder's (see <a href="https://sake92.github.io/deder/reference/pkl-project.html">Pkl packages</a>):</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">dependencies</span> {
+  [<span class="hljs-string">"deder"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder/pkl/config@0.28.0"</span> }
+  [<span class="hljs-string">"twirl"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder-plugins/pkl/twirl@0.9.0"</span> }
+}
+</code></pre>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"@twirl/TwirlPlugin.pkl"</span> <span class="hljs-keyword">as</span> T</span>
 
 <span class="hljs-property">plugins</span> {
   <span class="hljs-keyword">new</span> T.<span class="hljs-property">TwirlPlugin</span> {}

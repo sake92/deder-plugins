@@ -45,8 +45,14 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
     <div class="content">
      <h1 id="build-info">Build Info<a href="#build-info" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <p>Generates a Scala <code>BuildInfo</code> object with build metadata constants.</p>
+     <p>Add the plugin's package to your project's <code>PklProject</code>, next to Deder's (see <a href="https://sake92.github.io/deder/reference/pkl-project.html">Pkl packages</a>):</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">dependencies</span> {
+  [<span class="hljs-string">"deder"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder/pkl/config@0.28.0"</span> }
+  [<span class="hljs-string">"build-info"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder-plugins/pkl/build-info@0.9.0"</span> }
+}
+</code></pre>
      <p>The plugin is off by default, because it adds a generated source to each module it runs for. Enable it in the modules that need it:</p>
-     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/v0.4.0/BuildInfoPlugin.pkl"</span> <span class="hljs-keyword">as</span> BI</span>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"@build-info/BuildInfoPlugin.pkl"</span> <span class="hljs-keyword">as</span> BI</span>
 
 <span class="hljs-property">plugins</span> {
   <span class="hljs-keyword">new</span> BI.<span class="hljs-property">BuildInfoPlugin</span> {
@@ -83,7 +89,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 </code></pre>
      <h2 id="schema">Schema<a href="#schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <ul>
-      <li><a href="../config/deder-build-info/early-access/BuildInfoPlugin.pkl">early-access</a></li>
+      <li><a href="https://github.com/sake92/deder-plugins/blob/main/deder-build-info/pkl/BuildInfoPlugin.pkl">source</a>, published as the Pkl package <code>package://sake92.github.io/deder-plugins/pkl/build-info@&lt;version&gt;</code></li>
      </ul>
      <h2 id="tasks">Tasks<a href="#tasks" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <ul>

@@ -46,8 +46,16 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <h1 id="deder-plugins">Deder Plugins<a href="#deder-plugins" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <p>Official plugins for the <a href="https://sake92.github.io/deder/">Deder build tool</a>.</p>
      <h2 id="using-a-plugin">Using a Plugin<a href="#using-a-plugin" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>Add a plugin to your <code>deder.pkl</code> by importing its config, and adding it in the <code>plugins</code> listing:</p>
-     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-build-info/early-access/BuildInfoPlugin.pkl"</span> <span class="hljs-keyword">as</span> BI</span>
+     <p>Each plugin's config schema is a <a href="https://sake92.github.io/deder/reference/pkl-project.html">Pkl package</a> (needs Deder 0.28.0 or newer). Add it to your project's <code>PklProject</code>, next to Deder's:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta">amends <span class="hljs-string">"pkl:Project"</span></span>
+
+<span class="hljs-property">dependencies</span> {
+  [<span class="hljs-string">"deder"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder/pkl/config@0.28.0"</span> }
+  [<span class="hljs-string">"build-info"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder-plugins/pkl/build-info@0.9.0"</span> }
+}
+</code></pre>
+     <p>Then import its config in <code>deder.pkl</code>, and add it in the <code>plugins</code> listing:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"@build-info/BuildInfoPlugin.pkl"</span> <span class="hljs-keyword">as</span> BI</span>
 
 <span class="hljs-property">plugins</span> {
   <span class="hljs-keyword">new</span> BI.<span class="hljs-property">BuildInfoPlugin</span> {
@@ -58,7 +66,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
   }
 }
 </code></pre>
-     <p>Versioned schemas are published automatically for every git tag.</p>
+     <p>Every release publishes the packages of all plugins, with the release's version. A plugin's package depends on the oldest Deder version it supports: a project on a newer Deder uses its own. For Deder 0.27 and older, plugin schemas were imported from URLs, e.g. <code>https://sake92.github.io/deder-plugins/config/deder-build-info/v0.8.0/BuildInfoPlugin.pkl</code>.</p>
      <p>Each plugin also has an <code>examples/</code> folder in this GitHub repository.</p>
      <h3 id="snapshot-only-plugins">Snapshot-only plugins<a href="#snapshot-only-plugins" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h3>
      <p>Only the most used plugins are released to Maven Central. These are published only as snapshots: Caliban, Header, JaCoCo, JMH, mdoc, missinglink, OWASP Dependency-Check, Protobuf, Scoverage, Smithy4s, Sourcegen, Spring Boot and Twirl.</p>
@@ -78,7 +86,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       <tbody>
        <tr>
         <td><strong><a href="plugins/build-info.html">Build Info</a></strong></td>
-        <td><a href="config/deder-build-info/early-access/BuildInfoPlugin.pkl">early-access</a></td>
+        <td><a href="https://github.com/sake92/deder-plugins/blob/main/deder-build-info/pkl/BuildInfoPlugin.pkl">source</a></td>
        </tr>
        <tr>
         <td>Generates a Scala <code>BuildInfo</code> object with metadata.</td>
@@ -86,7 +94,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td><strong><a href="plugins/spring-boot.html">Spring Boot</a></strong></td>
-        <td><a href="config/deder-spring-boot/early-access/SpringBootPlugin.pkl">early-access</a></td>
+        <td><a href="https://github.com/sake92/deder-plugins/blob/main/deder-spring-boot/pkl/SpringBootPlugin.pkl">source</a></td>
        </tr>
        <tr>
         <td>Bundles and runs Spring Boot applications.</td>
@@ -94,7 +102,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td><strong><a href="plugins/protobuf.html">Protobuf</a></strong></td>
-        <td><a href="config/deder-protobuf/early-access/ProtobufPlugin.pkl">early-access</a></td>
+        <td><a href="https://github.com/sake92/deder-plugins/blob/main/deder-protobuf/pkl/ProtobufPlugin.pkl">source</a></td>
        </tr>
        <tr>
         <td>Generates protobuf and gRPC code from <code>.proto</code> files.</td>
@@ -102,7 +110,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td><strong><a href="plugins/flyway.html">Flyway</a></strong></td>
-        <td><a href="config/deder-flyway/early-access/FlywayPlugin.pkl">early-access</a></td>
+        <td><a href="https://github.com/sake92/deder-plugins/blob/main/deder-flyway/pkl/FlywayPlugin.pkl">source</a></td>
        </tr>
        <tr>
         <td>Runs SQL database migrations.</td>
@@ -110,7 +118,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td><strong><a href="plugins/jmh.html">JMH</a></strong></td>
-        <td><a href="config/deder-jmh/early-access/JmhPlugin.pkl">early-access</a></td>
+        <td><a href="https://github.com/sake92/deder-plugins/blob/main/deder-jmh/pkl/JmhPlugin.pkl">source</a></td>
        </tr>
        <tr>
         <td>Runs Java and Scala microbenchmarks.</td>
@@ -118,7 +126,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td><strong><a href="plugins/owasp-dependency-check.html">OWASP Dependency-Check</a></strong></td>
-        <td><a href="config/deder-owasp-dependency-check/early-access/OwaspPlugin.pkl">early-access</a></td>
+        <td><a href="https://github.com/sake92/deder-plugins/blob/main/deder-owasp-dependency-check/pkl/OwaspPlugin.pkl">source</a></td>
        </tr>
        <tr>
         <td>Scans runtime dependencies for known vulnerabilities.</td>
@@ -126,7 +134,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td><strong><a href="plugins/mima.html">MiMa</a></strong></td>
-        <td><a href="config/deder-mima/early-access/MimaPlugin.pkl">early-access</a></td>
+        <td><a href="https://github.com/sake92/deder-plugins/blob/main/deder-mima/pkl/MimaPlugin.pkl">source</a></td>
        </tr>
        <tr>
         <td>Checks binary compatibility against previous releases.</td>
@@ -134,7 +142,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td><strong><a href="plugins/sourcegen.html">Sourcegen</a></strong></td>
-        <td><a href="config/deder-sourcegen/early-access/SourcegenPlugin.pkl">early-access</a></td>
+        <td><a href="https://github.com/sake92/deder-plugins/blob/main/deder-sourcegen/pkl/SourcegenPlugin.pkl">source</a></td>
        </tr>
        <tr>
         <td>Generates source code from user-written Scala scripts.</td>
@@ -142,7 +150,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td><strong><a href="plugins/openapi4s.html">OpenAPI4s</a></strong></td>
-        <td><a href="config/deder-openapi4s/early-access/Openapi4sPlugin.pkl">early-access</a></td>
+        <td><a href="https://github.com/sake92/deder-plugins/blob/main/deder-openapi4s/pkl/Openapi4sPlugin.pkl">source</a></td>
        </tr>
        <tr>
         <td>Generates editable Scala sources from OpenAPI or JSON Schema.</td>
@@ -150,7 +158,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td><strong><a href="plugins/pkl.html">Pkl</a></strong></td>
-        <td><a href="config/deder-pkl/early-access/PklPlugin.pkl">early-access</a></td>
+        <td><a href="https://github.com/sake92/deder-plugins/blob/main/deder-pkl/pkl/PklPlugin.pkl">source</a></td>
        </tr>
        <tr>
         <td>Generates Java classes from Pkl modules.</td>
@@ -158,7 +166,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td><strong><a href="plugins/squery.html">Squery</a></strong></td>
-        <td><a href="config/deder-squery/early-access/SqueryPlugin.pkl">early-access</a></td>
+        <td><a href="https://github.com/sake92/deder-plugins/blob/main/deder-squery/pkl/SqueryPlugin.pkl">source</a></td>
        </tr>
        <tr>
         <td>Generates Scala row models and DAOs from a JDBC database.</td>
@@ -166,7 +174,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td><strong><a href="plugins/packager.html">Packager</a></strong></td>
-        <td><a href="config/deder-packager/early-access/PackagerPlugin.pkl">early-access</a></td>
+        <td><a href="https://github.com/sake92/deder-plugins/blob/main/deder-packager/pkl/PackagerPlugin.pkl">source</a></td>
        </tr>
        <tr>
         <td>Packages applications as zip, tar.gz, .deb and container images with launcher scripts.</td>
@@ -174,7 +182,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td><strong><a href="plugins/jacoco.html">JaCoCo</a></strong></td>
-        <td><a href="config/deder-jacoco/early-access/JacocoPlugin.pkl">early-access</a></td>
+        <td><a href="https://github.com/sake92/deder-plugins/blob/main/deder-jacoco/pkl/JacocoPlugin.pkl">source</a></td>
        </tr>
        <tr>
         <td>Measures line, branch and instruction coverage of Java and Scala code.</td>
@@ -182,7 +190,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td><strong><a href="plugins/scoverage.html">Scoverage</a></strong></td>
-        <td><a href="config/deder-scoverage/early-access/ScoveragePlugin.pkl">early-access</a></td>
+        <td><a href="https://github.com/sake92/deder-plugins/blob/main/deder-scoverage/pkl/ScoveragePlugin.pkl">source</a></td>
        </tr>
        <tr>
         <td>Measures statement and branch coverage of Scala code.</td>
@@ -190,7 +198,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td><strong><a href="plugins/microbench.html">Microbench</a></strong></td>
-        <td><a href="config/deder-microbench/early-access/MicrobenchPlugin.pkl">early-access</a></td>
+        <td><a href="https://github.com/sake92/deder-plugins/blob/main/deder-microbench/pkl/MicrobenchPlugin.pkl">source</a></td>
        </tr>
        <tr>
         <td>Runs benchmarks on the JVM, Scala Native and Scala.js.</td>
@@ -198,7 +206,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td><strong><a href="plugins/header.html">Header</a></strong></td>
-        <td><a href="config/deder-header/early-access/HeaderPlugin.pkl">early-access</a></td>
+        <td><a href="https://github.com/sake92/deder-plugins/blob/main/deder-header/pkl/HeaderPlugin.pkl">source</a></td>
        </tr>
        <tr>
         <td>Creates and checks license headers in source files.</td>
@@ -206,7 +214,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td><strong><a href="plugins/mdoc.html">mdoc</a></strong></td>
-        <td><a href="config/deder-mdoc/early-access/MdocPlugin.pkl">early-access</a></td>
+        <td><a href="https://github.com/sake92/deder-plugins/blob/main/deder-mdoc/pkl/MdocPlugin.pkl">source</a></td>
        </tr>
        <tr>
         <td>Compiles and runs the Scala code in Markdown docs.</td>
@@ -214,7 +222,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td><strong><a href="plugins/smithy4s.html">Smithy4s</a></strong></td>
-        <td><a href="config/deder-smithy4s/early-access/Smithy4sPlugin.pkl">early-access</a></td>
+        <td><a href="https://github.com/sake92/deder-plugins/blob/main/deder-smithy4s/pkl/Smithy4sPlugin.pkl">source</a></td>
        </tr>
        <tr>
         <td>Generates Scala code and OpenAPI specs from Smithy models.</td>
@@ -222,7 +230,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td><strong><a href="plugins/missinglink.html">missinglink</a></strong></td>
-        <td><a href="config/deder-missinglink/early-access/MissinglinkPlugin.pkl">early-access</a></td>
+        <td><a href="https://github.com/sake92/deder-plugins/blob/main/deder-missinglink/pkl/MissinglinkPlugin.pkl">source</a></td>
        </tr>
        <tr>
         <td>Finds calls to classes and methods missing from the runtime classpath.</td>
@@ -230,7 +238,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td><strong><a href="plugins/twirl.html">Twirl</a></strong></td>
-        <td><a href="config/deder-twirl/early-access/TwirlPlugin.pkl">early-access</a></td>
+        <td><a href="https://github.com/sake92/deder-plugins/blob/main/deder-twirl/pkl/TwirlPlugin.pkl">source</a></td>
        </tr>
        <tr>
         <td>Compiles Twirl templates (HTML, text, XML, JavaScript) to Scala code.</td>
@@ -238,7 +246,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td><strong><a href="plugins/caliban.html">Caliban</a></strong></td>
-        <td><a href="config/deder-caliban/early-access/CalibanPlugin.pkl">early-access</a></td>
+        <td><a href="https://github.com/sake92/deder-plugins/blob/main/deder-caliban/pkl/CalibanPlugin.pkl">source</a></td>
        </tr>
        <tr>
         <td>Generates Caliban GraphQL clients and server types from GraphQL schemas.</td>

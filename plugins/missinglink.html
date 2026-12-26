@@ -46,7 +46,13 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <h1 id="missinglink">missinglink<a href="#missinglink" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <p>Finds calls to classes and methods that are missing from a module's runtime classpath, using <a href="https://github.com/spotify/missinglink">missinglink</a>.</p>
      <p>Such calls compile fine, then fail at runtime with <code>NoSuchMethodError</code> or <code>NoClassDefFoundError</code>. It usually happens when dependency resolution picks a newer version of a library than the one your code or one of your dependencies was built against, and that version dropped a class or method.</p>
-     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-missinglink/early-access/MissinglinkPlugin.pkl"</span> <span class="hljs-keyword">as</span> ML</span>
+     <p>Add the plugin's package to your project's <code>PklProject</code>, next to Deder's (see <a href="https://sake92.github.io/deder/reference/pkl-project.html">Pkl packages</a>):</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">dependencies</span> {
+  [<span class="hljs-string">"deder"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder/pkl/config@0.28.0"</span> }
+  [<span class="hljs-string">"missinglink"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder-plugins/pkl/missinglink@0.9.0"</span> }
+}
+</code></pre>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"@missinglink/MissinglinkPlugin.pkl"</span> <span class="hljs-keyword">as</span> ML</span>
 
 <span class="hljs-property">plugins</span> {
   <span class="hljs-keyword">new</span> ML.<span class="hljs-property">MissinglinkPlugin</span> {}
@@ -141,7 +147,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>missinglink-core 0.2.11 is bundled and runs in-process.</p>
      <h2 id="schema">Schema<a href="#schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <ul>
-      <li><a href="../config/deder-missinglink/early-access/MissinglinkPlugin.pkl">early-access</a></li>
+      <li><a href="https://github.com/sake92/deder-plugins/blob/main/deder-missinglink/pkl/MissinglinkPlugin.pkl">source</a>, published as the Pkl package <code>package://sake92.github.io/deder-plugins/pkl/missinglink@&lt;version&gt;</code></li>
      </ul>
     </div>
     <aside aria-label="On this page">

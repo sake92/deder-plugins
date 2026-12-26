@@ -46,7 +46,13 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <h1 id="mdoc">mdoc<a href="#mdoc" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <p>Compiles and runs the Scala code fences in Markdown docs with <a href="https://scalameta.org/mdoc/">mdoc</a>, and writes the Markdown with their results. Docs that no longer compile fail the build. For API docs (Scaladoc), use Deder's built-in <code>docSite</code> task.</p>
      <p>Enable the plugin for the Scala module whose classpath the docs should see. That module sees its <code>moduleDeps</code> too, so a separate docs module that depends on your library modules keeps docs-only dependencies and helpers out of them:</p>
-     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-mdoc/early-access/MdocPlugin.pkl"</span> <span class="hljs-keyword">as</span> Mdoc</span>
+     <p>Add the plugin's package to your project's <code>PklProject</code>, next to Deder's (see <a href="https://sake92.github.io/deder/reference/pkl-project.html">Pkl packages</a>):</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">dependencies</span> {
+  [<span class="hljs-string">"deder"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder/pkl/config@0.28.0"</span> }
+  [<span class="hljs-string">"mdoc"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder-plugins/pkl/mdoc@0.9.0"</span> }
+}
+</code></pre>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"@mdoc/MdocPlugin.pkl"</span> <span class="hljs-keyword">as</span> Mdoc</span>
 
 <span class="hljs-property">plugins</span> {
   <span class="hljs-keyword">new</span> Mdoc.<span class="hljs-property">MdocPlugin</span> {
@@ -172,7 +178,7 @@ deder <span class="hljs-built_in">exec</span> -t mdocCheck -m core  <span class=
      </table>
      <h2 id="schema">Schema<a href="#schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <ul>
-      <li><a href="../config/deder-mdoc/early-access/MdocPlugin.pkl">early-access</a></li>
+      <li><a href="https://github.com/sake92/deder-plugins/blob/main/deder-mdoc/pkl/MdocPlugin.pkl">source</a>, published as the Pkl package <code>package://sake92.github.io/deder-plugins/pkl/mdoc@&lt;version&gt;</code></li>
      </ul>
     </div>
     <aside aria-label="On this page">

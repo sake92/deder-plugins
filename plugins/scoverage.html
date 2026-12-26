@@ -46,8 +46,14 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <h1 id="scoverage">Scoverage<a href="#scoverage" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <p>Measures statement and branch coverage of Scala modules with <a href="https://github.com/scoverage">scoverage</a>, and writes HTML, scoverage XML and Cobertura XML reports.</p>
      <p>Your normal build is never instrumented. The plugin compiles the Scala sources a second time, with instrumentation, into its own directory. Then it runs your tests with those classes placed before the normal ones on the classpath. <code>compile</code>, <code>test</code>, <code>jar</code> and <code>publish</code> don't change, and you don't need to switch coverage on or off.</p>
-     <p>Needs Deder 0.26.0 or newer, e.g. <code>amends "https://sake92.github.io/deder/config/v0.26.0/DederProject.pkl"</code>.</p>
-     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"https://sake92.github.io/deder-plugins/config/deder-scoverage/early-access/ScoveragePlugin.pkl"</span> <span class="hljs-keyword">as</span> Scoverage</span>
+     <p>Needs Deder 0.28.0 or newer.</p>
+     <p>Add the plugin's package to your project's <code>PklProject</code>, next to Deder's (see <a href="https://sake92.github.io/deder/reference/pkl-project.html">Pkl packages</a>):</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">dependencies</span> {
+  [<span class="hljs-string">"deder"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder/pkl/config@0.28.0"</span> }
+  [<span class="hljs-string">"scoverage"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder-plugins/pkl/scoverage@0.9.0"</span> }
+}
+</code></pre>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"@scoverage/ScoveragePlugin.pkl"</span> <span class="hljs-keyword">as</span> Scoverage</span>
 
 <span class="hljs-property">plugins</span> {
   <span class="hljs-keyword">new</span> Scoverage.<span class="hljs-property">ScoveragePlugin</span> {
