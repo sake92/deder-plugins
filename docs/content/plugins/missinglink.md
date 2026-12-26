@@ -12,8 +12,17 @@ Finds calls to classes and methods that are missing from a module's runtime clas
 
 Such calls compile fine, then fail at runtime with `NoSuchMethodError` or `NoClassDefFoundError`. It usually happens when dependency resolution picks a newer version of a library than the one your code or one of your dependencies was built against, and that version dropped a class or method.
 
+Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)):
+
 ```pkl
-import "https://sake92.github.io/deder-plugins/config/deder-missinglink/early-access/MissinglinkPlugin.pkl" as ML
+dependencies {
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["missinglink"] { uri = "package://sake92.github.io/deder-plugins/pkl/missinglink@0.9.0" }
+}
+```
+
+```pkl
+import "@missinglink/MissinglinkPlugin.pkl" as ML
 
 plugins {
   new ML.MissinglinkPlugin {}
@@ -88,4 +97,4 @@ missinglink-core 0.2.11 is bundled and runs in-process.
 
 ## Schema
 
-- [early-access](../config/deder-missinglink/early-access/MissinglinkPlugin.pkl)
+- [source](https://github.com/sake92/deder-plugins/blob/main/deder-missinglink/pkl/MissinglinkPlugin.pkl), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/missinglink@<version>`

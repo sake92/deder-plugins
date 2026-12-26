@@ -11,7 +11,6 @@ cleanup() {
 }
 trap cleanup EXIT
 cp -R "$plugin_dir/examples/consumer/." "$fixture/"
-sed -i.bak 's#"../../resources/ScoveragePlugin.pkl"#"'"$plugin_dir"'/resources/ScoveragePlugin.pkl"#' "$fixture/deder.pkl"
 (cd "$repo_dir" && deder exec -t publishLocal -m deder-scoverage)
 cd "$fixture"
 

@@ -6,7 +6,7 @@ import ba.sake.deder.plugins.Missinglink
 class MissinglinkConfigSuite extends munit.FunSuite {
 
   private def resolve(pkl: String, moduleId: String) = MissinglinkConfigNormalizer
-    .normalize(moduleId, PluginConfigEvaluator.evaluate("MissinglinkPlugin.pkl", pkl, classOf[Missinglink]).config)
+    .normalize(moduleId, PluginConfigEvaluator.evaluate(PluginSchema.file, pkl, classOf[Missinglink]).config)
 
   test("defaults") {
     val resolved = resolve("", "app")

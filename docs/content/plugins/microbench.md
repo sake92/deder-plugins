@@ -10,8 +10,17 @@ layout: page.html
 
 Runs JMH-style benchmarks on the JVM, Scala Native and Scala.js with the [Scala Microbenchmark Harness](https://github.com/WojciechMazur/scala-microbench-harness) (SMH). The same benchmark sources and the same tasks work on every platform.
 
+Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)):
+
 ```pkl
-import "https://sake92.github.io/deder-plugins/config/deder-microbench/early-access/MicrobenchPlugin.pkl" as Microbench
+dependencies {
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["microbench"] { uri = "package://sake92.github.io/deder-plugins/pkl/microbench@0.9.0" }
+}
+```
+
+```pkl
+import "@microbench/MicrobenchPlugin.pkl" as Microbench
 
 local const microbench = new Microbench.MicrobenchPlugin {
   config {
@@ -56,4 +65,4 @@ Fields in `defaults` apply to all supported modules; fields in `modules["module-
 
 ## Schema
 
-- [early-access](../config/deder-microbench/early-access/MicrobenchPlugin.pkl)
+- [source](https://github.com/sake92/deder-plugins/blob/main/deder-microbench/pkl/MicrobenchPlugin.pkl), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/microbench@<version>`

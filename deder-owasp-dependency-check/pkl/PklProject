@@ -1,0 +1,6 @@
+/// The plugin's config schema, as the Pkl package `package://sake92.github.io/deder-plugins/pkl/owasp-dependency-check@<version>`.
+amends "../../PluginPklProject.pkl"
+
+package {
+  name = "owasp-dependency-check"
+}

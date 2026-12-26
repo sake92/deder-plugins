@@ -4,7 +4,7 @@ Deder plugin for running [Flyway](https://flywaydb.org) (Community edition) SQL 
 Supports Java and Scala modules (not test modules).
 
 ```pkl
-import "resources/FlywayPlugin.pkl" as FW
+import "@flyway/FlywayPlugin.pkl" as FW
 
 plugins {
   new FW.FlywayPlugin {

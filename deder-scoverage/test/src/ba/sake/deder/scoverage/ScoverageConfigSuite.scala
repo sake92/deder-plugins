@@ -6,7 +6,7 @@ import ba.sake.deder.plugins.Scoverage
 class ScoverageConfigSuite extends munit.FunSuite {
 
   private def config(text: String): Scoverage.ScoveragePluginConfig =
-    PluginConfigEvaluator.evaluate("ScoveragePlugin.pkl", text, classOf[Scoverage]).config
+    PluginConfigEvaluator.evaluate(PluginSchema.file, text, classOf[Scoverage]).config
 
   test("defaults apply to modules without an override") {
     val resolved = ScoverageConfigNormalizer.normalize("app", config(""))

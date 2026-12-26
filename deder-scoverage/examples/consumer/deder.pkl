@@ -1,5 +1,5 @@
-amends "https://sake92.github.io/deder/config/v0.26.0/DederProject.pkl"
-import "../../resources/ScoveragePlugin.pkl" as Scoverage
+amends "@deder/DederProject.pkl"
+import "@scoverage/ScoveragePlugin.pkl" as Scoverage
 
 repositories {
   new MavenRepository { url = "https://central.sonatype.com/repository/maven-snapshots/" }

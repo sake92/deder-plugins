@@ -12,8 +12,17 @@ Compiles and runs the Scala code fences in Markdown docs with [mdoc](https://sca
 
 Enable the plugin for the Scala module whose classpath the docs should see. That module sees its `moduleDeps` too, so a separate docs module that depends on your library modules keeps docs-only dependencies and helpers out of them:
 
+Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)):
+
 ```pkl
-import "https://sake92.github.io/deder-plugins/config/deder-mdoc/early-access/MdocPlugin.pkl" as Mdoc
+dependencies {
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["mdoc"] { uri = "package://sake92.github.io/deder-plugins/pkl/mdoc@0.9.0" }
+}
+```
+
+```pkl
+import "@mdoc/MdocPlugin.pkl" as Mdoc
 
 plugins {
   new Mdoc.MdocPlugin {
@@ -98,4 +107,4 @@ Fields in `defaults` apply to all modules; fields in `modules["module-id"]` over
 
 ## Schema
 
-- [early-access](../config/deder-mdoc/early-access/MdocPlugin.pkl)
+- [source](https://github.com/sake92/deder-plugins/blob/main/deder-mdoc/pkl/MdocPlugin.pkl), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/mdoc@<version>`

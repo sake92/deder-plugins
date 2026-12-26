@@ -1,6 +1,6 @@
-amends "https://sake92.github.io/deder/config/v0.26.0/DederProject.pkl"
+amends "@deder/DederProject.pkl"
 
-import "../../resources/Smithy4sPlugin.pkl" as S4S
+import "@smithy4s/Smithy4sPlugin.pkl" as S4S
 
 plugins {
   new S4S.Smithy4sPlugin {}

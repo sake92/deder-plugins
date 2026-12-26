@@ -12,9 +12,18 @@ Generates source code before module compilation using user-written Scala scripts
 
 Place scripts in `<module-root>/deder/sourcegen/` with a `@main` entry point. Scripts are compiled and executed independently — they don't require the module to compile first.
 
+Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)):
+
+```pkl
+dependencies {
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["sourcegen"] { uri = "package://sake92.github.io/deder-plugins/pkl/sourcegen@0.9.0" }
+}
+```
+
 Add it to your plugins list:
 ```pkl
-import "https://sake92.github.io/deder-plugins/config/deder-sourcegen/early-access/SourcegenPlugin.pkl" as SG
+import "@sourcegen/SourcegenPlugin.pkl" as SG
 
 plugins {
   new SG.SourcegenPlugin {
@@ -93,7 +102,7 @@ The `config` object mirrors the user's `extra` mapping from the Pkl config.
 
 ## Schema
 
-- [early-access](../config/deder-sourcegen/early-access/SourcegenPlugin.pkl)
+- [source](https://github.com/sake92/deder-plugins/blob/main/deder-sourcegen/pkl/SourcegenPlugin.pkl), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/sourcegen@<version>`
 
 ## Tasks
 

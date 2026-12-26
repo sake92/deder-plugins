@@ -10,8 +10,17 @@ layout: page.html
 
 Compiles [Twirl](https://github.com/playframework/twirl) templates to Scala code, like sbt-twirl and Mill's Twirl module do. Twirl is the template engine of Play, and you can also use it on its own, e.g. for HTML pages or emails.
 
+Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)):
+
 ```pkl
-import "https://sake92.github.io/deder-plugins/config/deder-twirl/early-access/TwirlPlugin.pkl" as T
+dependencies {
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["twirl"] { uri = "package://sake92.github.io/deder-plugins/pkl/twirl@0.9.0" }
+}
+```
+
+```pkl
+import "@twirl/TwirlPlugin.pkl" as T
 
 plugins {
   new T.TwirlPlugin {}

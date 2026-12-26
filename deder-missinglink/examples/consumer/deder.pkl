@@ -1,6 +1,6 @@
-amends "https://sake92.github.io/deder/config/v0.26.0/DederProject.pkl"
+amends "@deder/DederProject.pkl"
 
-import "../../resources/MissinglinkPlugin.pkl" as ML
+import "@missinglink/MissinglinkPlugin.pkl" as ML
 
 // Try it out:
 //   deder exec -t publishLocal -m deder-missinglink   (from the repo root)

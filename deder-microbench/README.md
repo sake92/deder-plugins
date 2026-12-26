@@ -5,7 +5,7 @@ Run JMH-style benchmarks on the JVM, Scala Native and Scala.js with the [Scala M
 Enable the plugin for the benchmark modules and add the SMH library to their dependencies. See [the consumer example](examples/consumer/deder.pkl), which builds one shared source folder as a JVM, a Scala Native and a Scala.js module.
 
 ```pkl
-import "https://sake92.github.io/deder-plugins/config/deder-microbench/early-access/MicrobenchPlugin.pkl" as Microbench
+import "@microbench/MicrobenchPlugin.pkl" as Microbench
 
 local const microbench = new Microbench.MicrobenchPlugin {
   config {

@@ -22,9 +22,18 @@ The jar uses Spring Boot's layout, so it is started by `JarLauncher` and its `La
 - `org/springframework/boot/loader/` launcher classes
 - `Main-Class: org.springframework.boot.loader.launch.JarLauncher`, `Start-Class: <your main class>`
 
+Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)):
+
+```pkl
+dependencies {
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["spring-boot"] { uri = "package://sake92.github.io/deder-plugins/pkl/spring-boot@0.9.0" }
+}
+```
+
 Add it to your plugins list:
 ```pkl
-import "https://sake92.github.io/deder-plugins/config/v0.4.0/SpringBootPlugin.pkl" as SB
+import "@spring-boot/SpringBootPlugin.pkl" as SB
 
 plugins {
   new SB.SpringBootPlugin {
@@ -57,7 +66,7 @@ plugins {
 
 ## Schema
 
-- [early-access](../config/deder-spring-boot/early-access/SpringBootPlugin.pkl)
+- [source](https://github.com/sake92/deder-plugins/blob/main/deder-spring-boot/pkl/SpringBootPlugin.pkl), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/spring-boot@<version>`
 
 ## Tasks
 

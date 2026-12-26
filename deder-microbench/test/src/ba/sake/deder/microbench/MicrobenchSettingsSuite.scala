@@ -6,7 +6,7 @@ import ba.sake.deder.plugins.Microbench
 class MicrobenchSettingsSuite extends munit.FunSuite {
 
   private def evaluate(text: String): Microbench.MicrobenchPluginConfig =
-    PluginConfigEvaluator.evaluate("MicrobenchPlugin.pkl", text, classOf[Microbench]).config
+    PluginConfigEvaluator.evaluate(PluginSchema.file, text, classOf[Microbench]).config
 
   test("defaults apply to modules without overrides") {
     val config = evaluate("""config { defaults { jvmOptions { "-Xmx1g" } } }""")

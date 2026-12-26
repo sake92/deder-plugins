@@ -1,6 +1,6 @@
-amends "https://sake92.github.io/deder/config/v0.26.0/DederProject.pkl"
+amends "@deder/DederProject.pkl"
 
-import "../../resources/SpringBootPlugin.pkl" as SB
+import "@spring-boot/SpringBootPlugin.pkl" as SB
 
 plugins {
   new SB.SpringBootPlugin {

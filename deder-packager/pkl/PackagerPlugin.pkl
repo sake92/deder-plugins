@@ -1,0 +1,163 @@
+module ba.sake.deder.plugins.packager
+
+import "@deder/DederPlugins.pkl" as P
+
+class PackagerPlugin extends P.DederPlugin {
+  id = "packager"
+  version: String = "0.8.0"
+  deps { "ba.sake::deder-packager:\(version)" }
+  config: PackagerPluginConfig = new {}
+}
+
+typealias LauncherName = String(matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]*")))
+
+/// A path in the package, `/`-separated, e.g. "conf", or "ext/*" for the JARs of a directory.
+typealias PackagePath = String(matches(Regex("[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9._-]+)*(/\\*)?")))
+
+typealias EnvName = String(matches(Regex("[A-Za-z_][A-Za-z0-9_]*")))
+
+/// OS a jpackage setting is for.
+typealias JpackageOs = "linux" | "macos" | "windows"
+
+/// What jpackage makes: an application directory ("app-image") or an installer.
+typealias JpackageType = "app-image" | "deb" | "rpm" | "dmg" | "pkg" | "exe" | "msi"
+
+typealias DockerEntrypoint = "launcher" | "java"
+
+/// `<os>/<architecture>`, e.g. "linux/amd64".
+typealias DockerPlatform = String(matches(Regex("[a-z0-9]+/[a-z0-9]+")))
+
+class PackagerPluginConfig {
+  defaults: ModuleDefaults = new {}
+  modules: Mapping<String, ModuleOverride>
+}
+
+class ModuleDefaults {
+  /// Name of the launcher scripts in `bin/` and of the package. Unset means the module id.
+  name: LauncherName? = null
+  /// Version in the package's name, e.g. `myapp-1.0.0.zip`. Unset means the version of the module's
+  /// `pomSettings`, or no version if it has none.
+  version: String(!isEmpty)? = null
+  /// Main class the launchers run. Unset means the module's main class (configured, or the only one found).
+  mainClass: String(!isEmpty)? = null
+  /// JVM options the launchers pass to `java`, before those in the `JAVA_OPTS` environment variable.
+  jvmOptions: Listing<String> = new {}
+  /// More launchers in `bin/`, for other main classes: launcher name to main class,
+  /// e.g. `["migrate"] = "com.example.Migrate"`.
+  extraLaunchers: Mapping<LauncherName, String(!isEmpty)> = new {}
+  /// Environment variables the launchers set when they are not set already.
+  launcherEnv: Mapping<EnvName, String> = new {}
+  /// Extra files and directories to add: source path, relative to the module root, to the path in the package,
+  /// e.g. `["conf/app.conf"] = "conf/app.conf"`.
+  mappings: Mapping<String, String> = new {}
+  /// Paths in the package on the classpath before the JARs of `lib/`, e.g. "conf", so files there (like
+  /// `logback.xml`) can be edited after installing and win over the same resources in the JARs. Add the files with
+  /// `mappings`. "dir/*" adds the JARs of a directory.
+  extraClasspath: Listing<PackagePath> = new {}
+
+  /// Bundle a Java runtime in `jre/` with only the modules the application needs (found by `jdeps`), made by `jlink`
+  /// from the module's `javaHome` or the JDK running Deder. The launchers use it before `JAVA_HOME`. It runs only on
+  /// the OS and architecture of that JDK, so container images leave it out.
+  jlink: Boolean = false
+  /// Modules to add to the runtime besides those `jdeps` finds, e.g. ones loaded by reflection ("java.naming").
+  jlinkModules: Listing<String> = new {}
+  /// Options for `jlink`. `--compress=zip-6` needs JDK 21 or newer; use `--compress=2` on older ones.
+  /// `--strip-debug` also strips native symbols on Linux, which needs `objcopy` (binutils) installed.
+  jlinkOptions: Listing<String> = new { "--strip-java-debug-attributes"; "--no-header-files"; "--no-man-pages"; "--compress=zip-6" }
+
+  /// What the `jpackage` task makes on each OS, e.g. `["linux"] = "deb"; ["macos"] = "pkg"; ["windows"] = "msi"`.
+  /// An OS not listed gets an "app-image". jpackage makes installers only for the OS it runs on.
+  jpackageTypes: Mapping<JpackageOs, JpackageType> = new {}
+  /// Version of the installer, numbers and dots only. Unset means the numeric start of `version`
+  /// (e.g. "1.2.3" of "1.2.3-SNAPSHOT"). macOS needs a first number of 1 or more.
+  jpackageAppVersion: String(matches(Regex("[0-9]+(\\.[0-9]+)*")))? = null
+  /// More options for `jpackage` on every OS, e.g. "--vendor", "Acme". Relative paths start at the module root.
+  /// They win over the app version and the runtime image the plugin passes.
+  jpackageOptions: Listing<String> = new {}
+  /// More options for `jpackage` on one OS, after `jpackageOptions`,
+  /// e.g. `["windows"] { "--win-console"; "--win-upgrade-uuid"; "..." }`.
+  jpackageOsOptions: Mapping<JpackageOs, Listing<String>> = new {}
+
+  /// Maintainer of the `.deb` package, e.g. "Jane Doe <jane@example.com>". Needed by `debianPackage`.
+  debianMaintainer: String(!isEmpty)? = null
+  /// One-line description of the `.deb` package. Unset means the package name.
+  debianSummary: String(!isEmpty)? = null
+  /// Longer description of the `.deb` package; blank lines separate paragraphs.
+  debianDescription: String? = null
+  /// Packages the `.deb` package depends on, e.g. "openjdk-21-jre-headless". Unset means
+  /// "java17-runtime-headless" (provided by OpenJDK 17 and newer), or none with a bundled runtime.
+  debianDepends: Listing<String>? = null
+  /// Section of the `.deb` package.
+  debianSection: String(!isEmpty) = "java"
+  /// Install the application as a service in the `.deb` package: a systemd unit, a system user and group,
+  /// `/etc/default/<name>` for its environment (e.g. JAVA_OPTS) and a log directory.
+  serverApp: Boolean = false
+  /// User and group the service runs as. Unset means the package name.
+  serverUser: String(matches(Regex("[a-z_][a-z0-9_-]*")))? = null
+
+  /// Image the application image is built on. It needs a JRE, and `/bin/sh` for the "launcher" entrypoint.
+  dockerBaseImage: String(!isEmpty) = "eclipse-temurin:21-jre"
+  /// What the image runs: "launcher" runs `bin/<name>` (needs `/bin/sh`; launcher arguments and
+  /// `conf/application.ini` work), "java" runs `java` from the base image's PATH directly (e.g. for distroless images).
+  dockerEntrypoint: DockerEntrypoint = "launcher"
+  /// Image repository, e.g. "ghcr.io/me/myapp". Unset means the package name.
+  dockerRepository: String(!isEmpty)? = null
+  /// Image tags. Empty means the version (if there is one) and "latest".
+  dockerTags: Listing<String(!isEmpty)> = new {}
+  /// Platforms of the image, `<os>/<architecture>`, e.g. "linux/arm64". Several are only possible when pushing,
+  /// as a multi-platform image.
+  dockerPlatforms: Listing<DockerPlatform>(!isEmpty) = new { "linux/amd64" }
+  /// TCP ports the image exposes.
+  dockerPorts: Listing<UInt16> = new {}
+  /// Environment variables of the image.
+  dockerEnv: Mapping<String, String> = new {}
+  /// Labels of the image.
+  dockerLabels: Mapping<String, String> = new {}
+  /// Directories in the image that are volumes, e.g. "/opt/myapp/data".
+  dockerVolumes: Listing<String(startsWith("/"))> = new {}
+  /// Default arguments of the application, used when `docker run` gets none.
+  dockerCmd: Listing<String> = new {}
+  /// User the application runs as, e.g. "1000:1000". Unset means the base image's user.
+  dockerUser: String(!isEmpty)? = null
+  /// Allow registries without HTTPS (or with a certificate that does not verify), e.g. a local test registry.
+  dockerAllowInsecureRegistries: Boolean = false
+}
+
+class ModuleOverride {
+  name: LauncherName? = null
+  version: String(!isEmpty)? = null
+  mainClass: String(!isEmpty)? = null
+  jvmOptions: Listing<String>? = null
+  mappings: Mapping<String, String>? = null
+  extraClasspath: Listing<PackagePath>? = null
+  extraLaunchers: Mapping<LauncherName, String(!isEmpty)>? = null
+  launcherEnv: Mapping<EnvName, String>? = null
+  jlink: Boolean? = null
+  jlinkModules: Listing<String>? = null
+  jlinkOptions: Listing<String>? = null
+  jpackageTypes: Mapping<JpackageOs, JpackageType>? = null
+  jpackageAppVersion: String(matches(Regex("[0-9]+(\\.[0-9]+)*")))? = null
+  jpackageOptions: Listing<String>? = null
+  jpackageOsOptions: Mapping<JpackageOs, Listing<String>>? = null
+  debianMaintainer: String(!isEmpty)? = null
+  debianSummary: String(!isEmpty)? = null
+  debianDescription: String? = null
+  debianDepends: Listing<String>? = null
+  debianSection: String(!isEmpty)? = null
+  serverApp: Boolean? = null
+  serverUser: String(matches(Regex("[a-z_][a-z0-9_-]*")))? = null
+  dockerBaseImage: String(!isEmpty)? = null
+  dockerRepository: String(!isEmpty)? = null
+  dockerTags: Listing<String(!isEmpty)>? = null
+  dockerEntrypoint: DockerEntrypoint? = null
+  dockerPlatforms: Listing<DockerPlatform>(!isEmpty)? = null
+  dockerVolumes: Listing<String(startsWith("/"))>? = null
+  dockerCmd: Listing<String>? = null
+  dockerPorts: Listing<UInt16>? = null
+  dockerEnv: Mapping<String, String>? = null
+  dockerLabels: Mapping<String, String>? = null
+  dockerUser: String(!isEmpty)? = null
+  dockerAllowInsecureRegistries: Boolean? = null
+}
+
+config: PackagerPluginConfig = new {}

@@ -9,7 +9,7 @@ cleanup() {
   rm -rf "$fixture"
 }
 trap cleanup EXIT
-cp -R "$plugin_dir/examples/consumer/deder.pkl" "$plugin_dir/examples/consumer/src" "$fixture/"
+cp -R "$plugin_dir/examples/consumer/deder.pkl" "$plugin_dir/examples/consumer/PklProject" "$plugin_dir/examples/consumer/src" "$fixture/"
 (cd "$repo_dir" && deder exec -t publishLocal -m deder-jmh)
 cd "$fixture"
 listed="$(deder exec -t jmhList -m benchmarks)"

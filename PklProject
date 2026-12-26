@@ -1,0 +1,7 @@
+/// This repository's own build: the Deder config package, and the Pkl plugin's schema from this repository.
+amends "pkl:Project"
+
+dependencies {
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["pkl"] = import("deder-pkl/pkl/PklProject")
+}

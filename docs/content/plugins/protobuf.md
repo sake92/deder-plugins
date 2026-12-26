@@ -10,9 +10,18 @@ layout: page.html
 
 Generates protobuf and gRPC Java/Scala code from `.proto` files.
 
+Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)):
+
+```pkl
+dependencies {
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["protobuf"] { uri = "package://sake92.github.io/deder-plugins/pkl/protobuf@0.9.0" }
+}
+```
+
 Add it to your plugins list:
 ```pkl
-import "https://sake92.github.io/deder-plugins/config/v0.4.0/ProtobufPlugin.pkl" as PB
+import "@protobuf/ProtobufPlugin.pkl" as PB
 
 plugins {
   new PB.ProtobufPlugin {}
@@ -48,7 +57,7 @@ plugins {
 
 ## Schema
 
-- [early-access](../config/deder-protobuf/early-access/ProtobufPlugin.pkl)
+- [source](https://github.com/sake92/deder-plugins/blob/main/deder-protobuf/pkl/ProtobufPlugin.pkl), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/protobuf@<version>`
 
 ## Tasks
 

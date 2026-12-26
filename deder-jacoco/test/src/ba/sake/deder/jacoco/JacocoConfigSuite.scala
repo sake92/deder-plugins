@@ -6,7 +6,7 @@ import ba.sake.deder.plugins.Jacoco
 class JacocoConfigSuite extends munit.FunSuite {
 
   private def config(text: String): Jacoco.JacocoPluginConfig =
-    PluginConfigEvaluator.evaluate("JacocoPlugin.pkl", text, classOf[Jacoco]).config
+    PluginConfigEvaluator.evaluate(PluginSchema.file, text, classOf[Jacoco]).config
 
   test("defaults apply to modules without an override") {
     assertEquals(

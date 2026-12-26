@@ -10,8 +10,17 @@ layout: page.html
 
 Runs Java and Scala microbenchmarks with [JMH](https://openjdk.org/projects/code-tools/jmh/). Enable the plugin for a dedicated benchmark module and add `org.openjdk.jmh:jmh-core` at the same version as `jmhVersion` to that module's dependencies.
 
+Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)):
+
 ```pkl
-import "https://sake92.github.io/deder-plugins/config/deder-jmh/early-access/JmhPlugin.pkl" as Jmh
+dependencies {
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["jmh"] { uri = "package://sake92.github.io/deder-plugins/pkl/jmh@0.9.0" }
+}
+```
+
+```pkl
+import "@jmh/JmhPlugin.pkl" as Jmh
 
 plugins {
   new Jmh.JmhPlugin {
@@ -39,4 +48,4 @@ Fields in `defaults` apply to all supported modules; fields in `modules["module-
 
 ## Schema
 
-- [early-access](../config/deder-jmh/early-access/JmhPlugin.pkl)
+- [source](https://github.com/sake92/deder-plugins/blob/main/deder-jmh/pkl/JmhPlugin.pkl), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/jmh@<version>`

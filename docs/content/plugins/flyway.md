@@ -10,8 +10,17 @@ layout: page.html
 
 Runs [Flyway](https://flywaydb.org) Community SQL migrations for Java and Scala modules (not test modules).
 
+Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)):
+
 ```pkl
-import "https://sake92.github.io/deder-plugins/config/v0.4.0/FlywayPlugin.pkl" as FW
+dependencies {
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["flyway"] { uri = "package://sake92.github.io/deder-plugins/pkl/flyway@0.9.0" }
+}
+```
+
+```pkl
+import "@flyway/FlywayPlugin.pkl" as FW
 
 plugins {
   new FW.FlywayPlugin {
@@ -48,7 +57,7 @@ Modules without a `url` are skipped, so set it in `modules["module-id"]` to run 
 
 ## Schema
 
-- [early-access](../config/deder-flyway/early-access/FlywayPlugin.pkl)
+- [source](https://github.com/sake92/deder-plugins/blob/main/deder-flyway/pkl/FlywayPlugin.pkl), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/flyway@<version>`
 
 ## Tasks
 

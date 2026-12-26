@@ -6,7 +6,7 @@ import ba.sake.deder.plugins.Pkl
 class PklConfigNormalizerSuite extends munit.FunSuite {
 
   private def config(text: String): Pkl.PklPluginConfig =
-    PluginConfigEvaluator.evaluate("PklPlugin.pkl", text, classOf[Pkl]).config
+    PluginConfigEvaluator.evaluate(PluginSchema.file, text, classOf[Pkl]).config
 
   test("an unconfigured module uses the defaults and the server's Pkl version") {
     val resolved = PklConfigNormalizer.normalize("app", config(""), "9.9.9")

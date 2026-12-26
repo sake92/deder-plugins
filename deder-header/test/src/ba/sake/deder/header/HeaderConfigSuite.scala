@@ -6,7 +6,7 @@ import ba.sake.deder.plugins.Header
 class HeaderConfigSuite extends munit.FunSuite {
 
   private def resolve(pkl: String, moduleId: String = "app"): ResolvedHeaderConfig = {
-    val config = PluginConfigEvaluator.evaluate("HeaderPlugin.pkl", pkl, classOf[Header]).config
+    val config = PluginConfigEvaluator.evaluate(PluginSchema.file, pkl, classOf[Header]).config
     HeaderConfigNormalizer.normalize(moduleId, config)
   }
 

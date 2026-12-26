@@ -7,7 +7,7 @@ class SourcegenPklConfigSuite extends munit.FunSuite {
 
   test("a module override can be written as an amended entry") {
     val config = PluginConfigEvaluator
-      .evaluate("SourcegenPlugin.pkl", """config { modules { ["app"] { enabled = false } } }""", classOf[Sourcegen])
+      .evaluate(PluginSchema.file, """config { modules { ["app"] { enabled = false } } }""", classOf[Sourcegen])
       .config
     assertEquals(config.modules.get("app").enabled, java.lang.Boolean.FALSE)
   }

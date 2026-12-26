@@ -13,9 +13,18 @@ Generates Java classes from [Pkl](https://pkl-lang.org) modules with
 The generated classes and their Pkl class mappings are added to the module's sources and resources,
 so there is nothing to regenerate by hand or commit.
 
+Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)):
+
+```pkl
+dependencies {
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["pkl"] { uri = "package://sake92.github.io/deder-plugins/pkl/pkl@0.9.0" }
+}
+```
+
 The plugin is off by default. Enable it and list the Pkl modules to generate classes for:
 ```pkl
-import "https://sake92.github.io/deder-plugins/config/deder-pkl/early-access/PklPlugin.pkl" as PklP
+import "@pkl/PklPlugin.pkl" as PklP
 
 plugins {
   new PklP.PklPlugin {
@@ -94,7 +103,7 @@ plugins {
 
 ## Schema
 
-- [early-access](../config/deder-pkl/early-access/PklPlugin.pkl)
+- [source](https://github.com/sake92/deder-plugins/blob/main/deder-pkl/pkl/PklPlugin.pkl), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/pkl@<version>`
 
 ## Tasks
 

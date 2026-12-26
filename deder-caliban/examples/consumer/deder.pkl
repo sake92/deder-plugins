@@ -1,6 +1,6 @@
-amends "https://sake92.github.io/deder/config/v0.26.0/DederProject.pkl"
+amends "@deder/DederProject.pkl"
 
-import "../../resources/CalibanPlugin.pkl" as C
+import "@caliban/CalibanPlugin.pkl" as C
 
 plugins {
   new C.CalibanPlugin {

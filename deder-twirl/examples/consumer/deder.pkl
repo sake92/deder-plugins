@@ -1,6 +1,6 @@
-amends "https://sake92.github.io/deder/config/v0.26.0/DederProject.pkl"
+amends "@deder/DederProject.pkl"
 
-import "../../resources/TwirlPlugin.pkl" as T
+import "@twirl/TwirlPlugin.pkl" as T
 
 plugins {
   new T.TwirlPlugin {}

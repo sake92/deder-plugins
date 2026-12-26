@@ -1,6 +1,6 @@
-amends "https://sake92.github.io/deder/config/v0.26.0/DederProject.pkl"
+amends "@deder/DederProject.pkl"
 
-import "../../resources/SqueryPlugin.pkl" as SQ
+import "@squery/SqueryPlugin.pkl" as SQ
 
 plugins {
   new SQ.SqueryPlugin {

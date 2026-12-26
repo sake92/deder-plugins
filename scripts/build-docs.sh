@@ -7,27 +7,21 @@ rm -rf docs/static/config
 echo "=== Auto-discovering plugins ==="
 shopt -s nullglob
 PLUGINS=()
-for pkl_file in */resources/*Plugin.pkl; do
+# the schemas are in */pkl/ since 0.9.0 (Pkl packages), in */resources/ before
+for pkl_file in */pkl/*Plugin.pkl */resources/*Plugin.pkl; do
   plugin_name=$(echo "$pkl_file" | cut -d/ -f1)
   PLUGINS+=("$plugin_name")
 done
 
 if [ ${#PLUGINS[@]} -eq 0 ]; then
-  echo "Error: No plugins found (expected */resources/*Plugin.pkl files)"
+  echo "Error: No plugins found (expected */pkl/*Plugin.pkl files)"
   exit 1
 fi
 
 echo "Found plugins: ${PLUGINS[*]}"
 
-echo "=== Publishing early-access (latest from main) ==="
-for plugin in "${PLUGINS[@]}"; do
-  mkdir -p "docs/static/config/$plugin/early-access"
-  for pkl_file in "$plugin"/resources/*Plugin.pkl; do
-    cp "$pkl_file" "docs/static/config/$plugin/early-access/"
-    echo "  $plugin/early-access/$(basename "$pkl_file")"
-  done
-done
-
+# Schemas of 0.8.0 and older, for Deder 0.27 and older, which imports them from URLs.
+# Newer ones are Pkl packages: release.yml commits their metadata to docs/static/pkl/.
 echo "=== Publishing versioned configs from git tags ==="
 for tag in $(git tag --sort=-creatordate | grep -v 'early-access'); do
   echo "  Processing tag: $tag"

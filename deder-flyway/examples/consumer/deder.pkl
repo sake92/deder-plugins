@@ -1,6 +1,6 @@
-amends "https://sake92.github.io/deder/config/v0.26.0/DederProject.pkl"
+amends "@deder/DederProject.pkl"
 
-import "../../resources/FlywayPlugin.pkl" as FW
+import "@flyway/FlywayPlugin.pkl" as FW
 
 plugins {
   new FW.FlywayPlugin {

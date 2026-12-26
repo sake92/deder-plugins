@@ -12,8 +12,17 @@ Generate Scala row models and DAOs from a JDBC database before compilation.
 
 Add the plugin to `deder.pkl`:
 
+Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)):
+
 ```pkl
-import "https://sake92.github.io/deder-plugins/config/deder-squery/early-access/SqueryPlugin.pkl" as SQ
+dependencies {
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["squery"] { uri = "package://sake92.github.io/deder-plugins/pkl/squery@0.9.0" }
+}
+```
+
+```pkl
+import "@squery/SqueryPlugin.pkl" as SQ
 
 plugins {
   new SQ.SqueryPlugin {
@@ -60,4 +69,4 @@ Generated files are written to Deder's `squeryGenerate/sources` output.
 
 ## Schema
 
-- [early-access](../config/deder-squery/early-access/SqueryPlugin.pkl)
+- [source](https://github.com/sake92/deder-plugins/blob/main/deder-squery/pkl/SqueryPlugin.pkl), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/squery@<version>`

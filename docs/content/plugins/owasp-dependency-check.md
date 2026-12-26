@@ -10,8 +10,17 @@ layout: page.html
 
 Scans runtime dependency JARs of Java and Scala modules using [OWASP Dependency-Check](https://dependency-check.github.io/DependencyCheck/). Test modules and aggregate reports are not supported.
 
+Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)):
+
 ```pkl
-import "https://sake92.github.io/deder-plugins/config/deder-owasp-dependency-check/early-access/OwaspPlugin.pkl" as OWASP
+dependencies {
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["owasp-dependency-check"] { uri = "package://sake92.github.io/deder-plugins/pkl/owasp-dependency-check@0.9.0" }
+}
+```
+
+```pkl
+import "@owasp-dependency-check/OwaspPlugin.pkl" as OWASP
 
 plugins {
   new OWASP.OwaspPlugin {
@@ -47,4 +56,4 @@ Scans sharing a data directory are serialized with a file lock.
 
 ## Schema
 
-- [early-access](../config/deder-owasp-dependency-check/early-access/OwaspPlugin.pkl)
+- [source](https://github.com/sake92/deder-plugins/blob/main/deder-owasp-dependency-check/pkl/OwaspPlugin.pkl), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/owasp-dependency-check@<version>`

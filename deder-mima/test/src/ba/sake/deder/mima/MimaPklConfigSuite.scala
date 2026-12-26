@@ -7,7 +7,7 @@ class MimaPklConfigSuite extends munit.FunSuite {
 
   test("a module override can be written as an amended entry") {
     val config = PluginConfigEvaluator
-      .evaluate("MimaPlugin.pkl", """config { modules { ["app"] { enabled = false } } }""", classOf[Mima])
+      .evaluate(PluginSchema.file, """config { modules { ["app"] { enabled = false } } }""", classOf[Mima])
       .config
     assertEquals(config.modules.get("app").enabled, java.lang.Boolean.FALSE)
   }
@@ -17,7 +17,7 @@ class MimaPklIssueFiltersSuite extends munit.FunSuite {
   test("issue filters can be written as amended entries") {
     val config = PluginConfigEvaluator
       .evaluate(
-        "MimaPlugin.pkl",
+        PluginSchema.file,
         """config { defaults { backwardIssueFilters { ["1.0.0"] { new { problem = "Problem"; name = "a.*" } } } } }""",
         classOf[Mima]
       )
