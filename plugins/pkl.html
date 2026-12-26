@@ -104,6 +104,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       <li><code>pkl-codegen-java</code> runs in its own JVM, at <code>pklVersion</code>, fetched from the project's repositories. It defaults to the Pkl version of the Deder server, which is the <code>pkl-config-java</code> version plugins compile against.</li>
       <li>Output is deterministic: the timestamp comment in the generated <code>.properties</code> files is removed, and files are rewritten only when their content changes, so unchanged classes are not recompiled.</li>
       <li>The task runs again when a source module or a <code>.pkl</code> file next to one changes. Changes to remote imports (<code>https://...</code>) are not tracked.</li>
+      <li>Source modules in a <a href="https://sake92.github.io/deder/reference/pkl-project.html">Pkl project</a> (a directory with a <code>PklProject</code>, e.g. a plugin schema that imports <code>@deder/DederPlugins.pkl</code>) are generated within it: commit its <code>PklProject.deps.json</code> (<code>pkl project resolve</code>). All source modules of a module must be in the same project. Packages are cached in <code>pkl/</code> of Deder's global cache directory, shared with the Deder server.</li>
      </ul>
      <h2 id="schema">Schema<a href="#schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <ul>
