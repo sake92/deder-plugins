@@ -19,7 +19,7 @@ class JmhSettingsSuite extends munit.FunSuite {
       |    ["bench"] { enabled = true; jmhVersion = null; jvmOptions = null }
       |  }
       |}""".stripMargin
-    val config = PluginConfigEvaluator.evaluate("JmhPlugin.pkl", text, classOf[Jmh]).config
+    val config = PluginConfigEvaluator.evaluate(PluginSchema.file, text, classOf[Jmh]).config
     assertEquals(JmhSettings.forModule("bench", config), JmhSettings(true, "1.37", Seq.empty))
   }
 }

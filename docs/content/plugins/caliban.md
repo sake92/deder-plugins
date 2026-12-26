@@ -10,8 +10,17 @@ layout: page.html
 
 Generates Scala code from GraphQL schemas with [Caliban](https://ghostdogpr.github.io/caliban/)'s code generator, like the official sbt plugin does: type-safe clients (the default), or the Scala types of a schema for a Caliban server.
 
+Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)):
+
 ```pkl
-import "https://sake92.github.io/deder-plugins/config/deder-caliban/early-access/CalibanPlugin.pkl" as C
+dependencies {
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["caliban"] { uri = "package://sake92.github.io/deder-plugins/pkl/caliban@0.9.0" }
+}
+```
+
+```pkl
+import "@caliban/CalibanPlugin.pkl" as C
 
 plugins {
   new C.CalibanPlugin {}

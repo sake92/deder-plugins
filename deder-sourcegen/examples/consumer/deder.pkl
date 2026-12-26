@@ -1,6 +1,6 @@
-amends "https://sake92.github.io/deder/config/v0.26.0/DederProject.pkl"
+amends "@deder/DederProject.pkl"
 
-import "../../resources/SourcegenPlugin.pkl" as SG
+import "@sourcegen/SourcegenPlugin.pkl" as SG
 
 plugins {
   new SG.SourcegenPlugin {

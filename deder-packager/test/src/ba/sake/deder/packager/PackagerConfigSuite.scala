@@ -6,7 +6,7 @@ import ba.sake.deder.plugins.Packager
 class PackagerConfigSuite extends munit.FunSuite {
 
   private def config(text: String): Packager.PackagerPluginConfig =
-    PluginConfigEvaluator.evaluate("PackagerPlugin.pkl", text, classOf[Packager]).config
+    PluginConfigEvaluator.evaluate(PluginSchema.file, text, classOf[Packager]).config
 
   private val defaultJlink = ResolvedJlinkConfig(
     false,

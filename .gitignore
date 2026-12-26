@@ -34,3 +34,6 @@ docs/superpowers/
 docs/_site/
 docs/.flatmark-cache
 docs/static/config/
+
+# written by Deder when running an example; the examples use the schema from this repository
+deder-*/examples/**/PklProject.deps.json

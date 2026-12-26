@@ -6,7 +6,7 @@ Add the plugin to `deder.pkl` and configure a JDBC URL, driver dependency, and
 schema to Scala package mapping:
 
 ```pkl
-import "resources/SqueryPlugin.pkl" as SQ
+import "@squery/SqueryPlugin.pkl" as SQ
 
 plugins {
   new SQ.SqueryPlugin {

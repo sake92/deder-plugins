@@ -6,7 +6,7 @@ import ba.sake.deder.plugins.Mdoc
 class MdocConfigSuite extends munit.FunSuite {
 
   private def config(text: String): Mdoc.MdocPluginConfig =
-    PluginConfigEvaluator.evaluate("MdocPlugin.pkl", text, classOf[Mdoc]).config
+    PluginConfigEvaluator.evaluate(PluginSchema.file, text, classOf[Mdoc]).config
 
   test("defaults apply to modules without an override") {
     assertEquals(

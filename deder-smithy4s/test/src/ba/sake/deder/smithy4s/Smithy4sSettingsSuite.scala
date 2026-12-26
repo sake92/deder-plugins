@@ -6,7 +6,7 @@ import ba.sake.deder.plugins.Smithy4s
 class Smithy4sSettingsSuite extends munit.FunSuite {
 
   private def config(text: String) =
-    PluginConfigEvaluator.evaluate("Smithy4sPlugin.pkl", text, classOf[Smithy4s]).config
+    PluginConfigEvaluator.evaluate(PluginSchema.file, text, classOf[Smithy4s]).config
 
   test("defaults") {
     val settings = Smithy4sSettings.resolve("api", Seq("src"), config(""))

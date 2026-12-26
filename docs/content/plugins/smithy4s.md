@@ -10,8 +10,17 @@ layout: page.html
 
 Generates Scala code from [Smithy](https://smithy.io) models with [Smithy4s](https://disneystreaming.github.io/smithy4s/), like the official sbt and Mill plugins do.
 
+Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)):
+
 ```pkl
-import "https://sake92.github.io/deder-plugins/config/deder-smithy4s/early-access/Smithy4sPlugin.pkl" as S4S
+dependencies {
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["smithy4s"] { uri = "package://sake92.github.io/deder-plugins/pkl/smithy4s@0.9.0" }
+}
+```
+
+```pkl
+import "@smithy4s/Smithy4sPlugin.pkl" as S4S
 
 plugins {
   new S4S.Smithy4sPlugin {}

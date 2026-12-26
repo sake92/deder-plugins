@@ -32,7 +32,7 @@ deder exec -t test -m deder-protobuf-test -- -F "test name substring"
 
 ### Pkl bindings
 
-Each plugin's Java bindings (the classes for its `resources/*Plugin.pkl` schema, plus their Pkl class mappings) are generated at build time by the deder-pkl plugin, configured in the root `deder.pkl`. Nothing to regenerate or commit: edit the `.pkl` file and build.
+Each plugin's Java bindings (the classes for its `pkl/*Plugin.pkl` schema, plus their Pkl class mappings) are generated at build time by the deder-pkl plugin, configured in the root `deder.pkl`. Nothing to regenerate or commit: edit the `.pkl` file and build.
 The root build runs a *published* deder-pkl, pinned by `version` in the root `deder.pkl`; bump it only to a version that is already published.
 
 ## Architecture
@@ -56,7 +56,7 @@ The repo contains three Deder plugins, each in its own subdirectory:
 | `deder-caliban/` | `caliban` | Caliban GraphQL clients and server types, with caliban-codegen in a forked JVM |
 
 Each plugin follows the same structure:
-- `resources/*Plugin.pkl` — the Pkl schema users reference in their `deder.pkl`
+- `pkl/*Plugin.pkl` — the Pkl schema users import in their `deder.pkl` (`import "@<name>/<Name>Plugin.pkl"`), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/<name>@<version>`. `pkl/PklProject` amends the shared `PluginPklProject.pkl` (which depends on the Deder config package, `@deder/DederPlugins.pkl`); commit `pkl/PklProject.deps.json` (`pkl project resolve`), code generation needs it. The release workflow publishes the packages: zips on the GitHub release, metadata committed to `docs/static/pkl/` (GitHub Pages). A published package never changes.
 - `src/ba/sake/deder/<plugin>/` — Scala 3 implementation; the entry point is `*PluginImpl extends ba.sake.deder.plugin.DederPlugin`, registered in `resources/META-INF/services/ba.sake.deder.plugin.DederPlugin`
 - `test/` — munit `FunSuite` tests
 - `examples/consumer/` — minimal project consuming the published plugin
@@ -66,7 +66,7 @@ The web and TUI dashboards and the Tooling Protocol client now live in the [Dede
 ### Plugin lifecycle
 
 Each plugin's `*PluginImpl.init(ctx: PluginContext)`:
-1. Evaluates the Pkl config via `ctx.evaluateConfig("MyPlugin.pkl", classOf[...])` using the generated Java bindings (tests use `PluginConfigEvaluator.evaluate(...)`)
+1. Evaluates the Pkl config via `ctx.evaluateConfig("MyPlugin.pkl", classOf[...])` using the generated Java bindings (tests use `PluginConfigEvaluator.evaluate(PluginSchema.file, ...)`, with the schema file in `pkl/`)
 2. Returns `PluginSetup(tasks)` with its tasks (wired together with `.dependsOn(...)`, built-in tasks from `ctx.coreTasks`)
 3. Returns `Left(errorMessage)` on config errors
 

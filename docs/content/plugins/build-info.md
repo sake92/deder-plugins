@@ -10,9 +10,18 @@ layout: page.html
 
 Generates a Scala `BuildInfo` object with build metadata constants.
 
+Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)):
+
+```pkl
+dependencies {
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["build-info"] { uri = "package://sake92.github.io/deder-plugins/pkl/build-info@0.9.0" }
+}
+```
+
 The plugin is off by default, because it adds a generated source to each module it runs for. Enable it in the modules that need it:
 ```pkl
-import "https://sake92.github.io/deder-plugins/config/v0.4.0/BuildInfoPlugin.pkl" as BI
+import "@build-info/BuildInfoPlugin.pkl" as BI
 
 plugins {
   new BI.BuildInfoPlugin {
@@ -52,7 +61,7 @@ plugins {
 
 ## Schema
 
-- [early-access](../config/deder-build-info/early-access/BuildInfoPlugin.pkl)
+- [source](https://github.com/sake92/deder-plugins/blob/main/deder-build-info/pkl/BuildInfoPlugin.pkl), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/build-info@<version>`
 
 ## Tasks
 

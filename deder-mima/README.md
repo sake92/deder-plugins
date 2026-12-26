@@ -3,7 +3,7 @@
 Checks binary compatibility of Java and Scala (JVM, Scala.js, Scala Native) modules against previously published versions, using [MiMa](https://github.com/lightbend-labs/mima). Inspired by [mill-mima](https://github.com/lolgab/mill-mima).
 
 ```pkl
-import "resources/MimaPlugin.pkl" as MiMa
+import "@mima/MimaPlugin.pkl" as MiMa
 
 plugins {
   new MiMa.MimaPlugin {

@@ -1,10 +1,10 @@
-amends "https://sake92.github.io/deder/config/v0.26.0/DederProject.pkl"
+amends "@deder/DederProject.pkl"
 
-import "deder-pkl/resources/PklPlugin.pkl" as PklP
+import "@pkl/PklPlugin.pkl" as PklP
 
 local const versions = new {
   scala = "3.9.0"
-  dederPluginApi = "0.26.0"
+  dederPluginApi = "0.28.0"
   scoverage = "2.5.2"
   jacoco = "0.8.16"
   commonsCompress = "1.28.0"
@@ -26,17 +26,17 @@ repositories {
   new MavenRepository { url = "https://central.sonatype.com/repository/maven-snapshots/" }
 }
 
-// Generates every plugin's Java bindings from its resources/*Plugin.pkl schema
+// Generates every plugin's Java bindings from its pkl/*Plugin.pkl schema
 plugins {
   new PklP.PklPlugin {
     // The published deder-pkl this build runs, not the one built here.
     // Pinned so a release (which bumps the plugins' versions) does not need its own deder-pkl published first.
-    version = "0.7.1-SNAPSHOT"
+    version = "0.8.1-SNAPSHOT"
     config {
       defaults {
         enabled = true
         javaCodegen {
-          sourceModules { "resources/*.pkl" }
+          sourceModules { "pkl/*.pkl" }
         }
       }
     }

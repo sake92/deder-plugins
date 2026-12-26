@@ -12,7 +12,7 @@ Prerequisites:
 
 
 
-Java bindings for a plugin's Pkl config (e.g. `deder-protobuf/resources/ProtobufPlugin.pkl`) are generated at build time
+Java bindings for a plugin's Pkl config (e.g. `deder-protobuf/pkl/ProtobufPlugin.pkl`) are generated at build time
 by the deder-pkl plugin, configured in the root `deder.pkl`. They are not committed: edit the `.pkl` file and build.
 
 Run tests from the repo root:

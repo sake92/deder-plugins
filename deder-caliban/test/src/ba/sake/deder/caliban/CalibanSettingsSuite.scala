@@ -6,7 +6,7 @@ import ba.sake.deder.plugins.Caliban
 class CalibanSettingsSuite extends munit.FunSuite {
 
   private def config(text: String) =
-    PluginConfigEvaluator.evaluate("CalibanPlugin.pkl", text, classOf[Caliban]).config
+    PluginConfigEvaluator.evaluate(PluginSchema.file, text, classOf[Caliban]).config
 
   test("defaults: a client in package caliban, from graphql/") {
     val settings = CalibanSettings.resolve("api", Seq("src"), config(""))

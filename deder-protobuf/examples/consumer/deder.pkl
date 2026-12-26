@@ -1,6 +1,6 @@
-amends "https://sake92.github.io/deder/config/v0.26.0/DederProject.pkl"
+amends "@deder/DederProject.pkl"
 
-import "../../resources/ProtobufPlugin.pkl" as PB
+import "@protobuf/ProtobufPlugin.pkl" as PB
 
 plugins {
   new PB.ProtobufPlugin {

@@ -3,7 +3,7 @@
 Finds calls to classes and methods that are missing from a module's runtime classpath, using [missinglink](https://github.com/spotify/missinglink). Such calls compile fine, then fail at runtime with `NoSuchMethodError` or `NoClassDefFoundError`, usually because dependency resolution picked a different version of a library than the one your code (or a dependency) was built against. Inspired by [mill-missinglink](https://github.com/hoangmaihuy/mill-missinglink).
 
 ```pkl
-import "resources/MissinglinkPlugin.pkl" as ML
+import "@missinglink/MissinglinkPlugin.pkl" as ML
 
 plugins {
   new ML.MissinglinkPlugin {}

@@ -8,7 +8,7 @@ class Openapi4sConfigSuite extends munit.FunSuite {
   test("a module override can be written as an amended entry") {
     val config = PluginConfigEvaluator
       .evaluate(
-        "Openapi4sPlugin.pkl",
+        PluginSchema.file,
         """config { modules { ["server"] { framework = "http4s" } } }""",
         classOf[Openapi4s]
       )
@@ -19,7 +19,7 @@ class Openapi4sConfigSuite extends munit.FunSuite {
   test("extraArgs come from defaults, and a module override replaces them") {
     val config = PluginConfigEvaluator
       .evaluate(
-        "Openapi4sPlugin.pkl",
+        PluginSchema.file,
         """config {
           |  defaults { extraArgs { "--enumFallback" } }
           |  modules { ["server"] { extraArgs = new Listing { "--foo"; "bar" } } }

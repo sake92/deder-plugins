@@ -12,10 +12,22 @@ Official plugins for the [Deder build tool](https://sake92.github.io/deder/).
 
 ## Using a Plugin
 
-Add a plugin to your `deder.pkl` by importing its config, and adding it in the `plugins` listing:
+Each plugin's config schema is a [Pkl package](https://sake92.github.io/deder/reference/pkl-project.html) (needs Deder 0.28.0 or newer).
+Add it to your project's `PklProject`, next to Deder's:
 
 ```pkl
-import "https://sake92.github.io/deder-plugins/config/deder-build-info/early-access/BuildInfoPlugin.pkl" as BI
+amends "pkl:Project"
+
+dependencies {
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["build-info"] { uri = "package://sake92.github.io/deder-plugins/pkl/build-info@0.9.0" }
+}
+```
+
+Then import its config in `deder.pkl`, and add it in the `plugins` listing:
+
+```pkl
+import "@build-info/BuildInfoPlugin.pkl" as BI
 
 plugins {
   new BI.BuildInfoPlugin {
@@ -27,7 +39,8 @@ plugins {
 }
 ```
 
-Versioned schemas are published automatically for every git tag.
+Every release publishes the packages of all plugins, with the release's version. A plugin's package depends on the oldest Deder version it supports: a project on a newer Deder uses its own.
+For Deder 0.27 and older, plugin schemas were imported from URLs, e.g. `https://sake92.github.io/deder-plugins/config/deder-build-info/v0.8.0/BuildInfoPlugin.pkl`.
 
 Each plugin also has an `examples/` folder in this GitHub repository.
 
@@ -49,45 +62,45 @@ repositories {
 
 | Plugin | Schema |
 |--------|--------|
-| **[Build Info](plugins/build-info.html)** | [early-access](config/deder-build-info/early-access/BuildInfoPlugin.pkl) |
+| **[Build Info](plugins/build-info.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-build-info/pkl/BuildInfoPlugin.pkl) |
 | Generates a Scala `BuildInfo` object with metadata. | |
-| **[Spring Boot](plugins/spring-boot.html)** | [early-access](config/deder-spring-boot/early-access/SpringBootPlugin.pkl) |
+| **[Spring Boot](plugins/spring-boot.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-spring-boot/pkl/SpringBootPlugin.pkl) |
 | Bundles and runs Spring Boot applications. | |
-| **[Protobuf](plugins/protobuf.html)** | [early-access](config/deder-protobuf/early-access/ProtobufPlugin.pkl) |
+| **[Protobuf](plugins/protobuf.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-protobuf/pkl/ProtobufPlugin.pkl) |
 | Generates protobuf and gRPC code from `.proto` files. | |
-| **[Flyway](plugins/flyway.html)** | [early-access](config/deder-flyway/early-access/FlywayPlugin.pkl) |
+| **[Flyway](plugins/flyway.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-flyway/pkl/FlywayPlugin.pkl) |
 | Runs SQL database migrations. | |
-| **[JMH](plugins/jmh.html)** | [early-access](config/deder-jmh/early-access/JmhPlugin.pkl) |
+| **[JMH](plugins/jmh.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-jmh/pkl/JmhPlugin.pkl) |
 | Runs Java and Scala microbenchmarks. | |
-| **[OWASP Dependency-Check](plugins/owasp-dependency-check.html)** | [early-access](config/deder-owasp-dependency-check/early-access/OwaspPlugin.pkl) |
+| **[OWASP Dependency-Check](plugins/owasp-dependency-check.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-owasp-dependency-check/pkl/OwaspPlugin.pkl) |
 | Scans runtime dependencies for known vulnerabilities. | |
-| **[MiMa](plugins/mima.html)** | [early-access](config/deder-mima/early-access/MimaPlugin.pkl) |
+| **[MiMa](plugins/mima.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-mima/pkl/MimaPlugin.pkl) |
 | Checks binary compatibility against previous releases. | |
-| **[Sourcegen](plugins/sourcegen.html)** | [early-access](config/deder-sourcegen/early-access/SourcegenPlugin.pkl) |
+| **[Sourcegen](plugins/sourcegen.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-sourcegen/pkl/SourcegenPlugin.pkl) |
 | Generates source code from user-written Scala scripts. | |
-| **[OpenAPI4s](plugins/openapi4s.html)** | [early-access](config/deder-openapi4s/early-access/Openapi4sPlugin.pkl) |
+| **[OpenAPI4s](plugins/openapi4s.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-openapi4s/pkl/Openapi4sPlugin.pkl) |
 | Generates editable Scala sources from OpenAPI or JSON Schema. | |
-| **[Pkl](plugins/pkl.html)** | [early-access](config/deder-pkl/early-access/PklPlugin.pkl) |
+| **[Pkl](plugins/pkl.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-pkl/pkl/PklPlugin.pkl) |
 | Generates Java classes from Pkl modules. | |
-| **[Squery](plugins/squery.html)** | [early-access](config/deder-squery/early-access/SqueryPlugin.pkl) |
+| **[Squery](plugins/squery.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-squery/pkl/SqueryPlugin.pkl) |
 | Generates Scala row models and DAOs from a JDBC database. | |
-| **[Packager](plugins/packager.html)** | [early-access](config/deder-packager/early-access/PackagerPlugin.pkl) |
+| **[Packager](plugins/packager.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-packager/pkl/PackagerPlugin.pkl) |
 | Packages applications as zip, tar.gz, .deb and container images with launcher scripts. | |
-| **[JaCoCo](plugins/jacoco.html)** | [early-access](config/deder-jacoco/early-access/JacocoPlugin.pkl) |
+| **[JaCoCo](plugins/jacoco.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-jacoco/pkl/JacocoPlugin.pkl) |
 | Measures line, branch and instruction coverage of Java and Scala code. | |
-| **[Scoverage](plugins/scoverage.html)** | [early-access](config/deder-scoverage/early-access/ScoveragePlugin.pkl) |
+| **[Scoverage](plugins/scoverage.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-scoverage/pkl/ScoveragePlugin.pkl) |
 | Measures statement and branch coverage of Scala code. | |
-| **[Microbench](plugins/microbench.html)** | [early-access](config/deder-microbench/early-access/MicrobenchPlugin.pkl) |
+| **[Microbench](plugins/microbench.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-microbench/pkl/MicrobenchPlugin.pkl) |
 | Runs benchmarks on the JVM, Scala Native and Scala.js. | |
-| **[Header](plugins/header.html)** | [early-access](config/deder-header/early-access/HeaderPlugin.pkl) |
+| **[Header](plugins/header.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-header/pkl/HeaderPlugin.pkl) |
 | Creates and checks license headers in source files. | |
-| **[mdoc](plugins/mdoc.html)** | [early-access](config/deder-mdoc/early-access/MdocPlugin.pkl) |
+| **[mdoc](plugins/mdoc.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-mdoc/pkl/MdocPlugin.pkl) |
 | Compiles and runs the Scala code in Markdown docs. | |
-| **[Smithy4s](plugins/smithy4s.html)** | [early-access](config/deder-smithy4s/early-access/Smithy4sPlugin.pkl) |
+| **[Smithy4s](plugins/smithy4s.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-smithy4s/pkl/Smithy4sPlugin.pkl) |
 | Generates Scala code and OpenAPI specs from Smithy models. | |
-| **[missinglink](plugins/missinglink.html)** | [early-access](config/deder-missinglink/early-access/MissinglinkPlugin.pkl) |
+| **[missinglink](plugins/missinglink.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-missinglink/pkl/MissinglinkPlugin.pkl) |
 | Finds calls to classes and methods missing from the runtime classpath. | |
-| **[Twirl](plugins/twirl.html)** | [early-access](config/deder-twirl/early-access/TwirlPlugin.pkl) |
+| **[Twirl](plugins/twirl.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-twirl/pkl/TwirlPlugin.pkl) |
 | Compiles Twirl templates (HTML, text, XML, JavaScript) to Scala code. | |
-| **[Caliban](plugins/caliban.html)** | [early-access](config/deder-caliban/early-access/CalibanPlugin.pkl) |
+| **[Caliban](plugins/caliban.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-caliban/pkl/CalibanPlugin.pkl) |
 | Generates Caliban GraphQL clients and server types from GraphQL schemas. | |

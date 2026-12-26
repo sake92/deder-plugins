@@ -10,8 +10,17 @@ layout: page.html
 
 Adds a license header to the top of every Java and Scala source file and checks that it is there, like [sbt-header](https://github.com/sbt/sbt-header). Works for JVM, Scala.js and Scala Native modules and their test modules.
 
+Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)):
+
 ```pkl
-import "https://sake92.github.io/deder-plugins/config/deder-header/early-access/HeaderPlugin.pkl" as Header
+dependencies {
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["header"] { uri = "package://sake92.github.io/deder-plugins/pkl/header@0.9.0" }
+}
+```
+
+```pkl
+import "@header/HeaderPlugin.pkl" as Header
 
 plugins {
   new Header.HeaderPlugin {
@@ -106,4 +115,4 @@ modules {
 
 ## Schema
 
-- [early-access](../config/deder-header/early-access/HeaderPlugin.pkl)
+- [source](https://github.com/sake92/deder-plugins/blob/main/deder-header/pkl/HeaderPlugin.pkl), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/header@<version>`

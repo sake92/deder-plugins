@@ -10,8 +10,17 @@ layout: page.html
 
 Checks binary compatibility of Java and Scala modules (JVM, Scala.js, Scala Native) against previously published versions, using [MiMa](https://github.com/lightbend-labs/mima). Test modules are not supported.
 
+Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)):
+
 ```pkl
-import "https://sake92.github.io/deder-plugins/config/deder-mima/early-access/MimaPlugin.pkl" as MiMa
+dependencies {
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["mima"] { uri = "package://sake92.github.io/deder-plugins/pkl/mima@0.9.0" }
+}
+```
+
+```pkl
+import "@mima/MimaPlugin.pkl" as MiMa
 
 plugins {
   new MiMa.MimaPlugin {
@@ -73,4 +82,4 @@ MiMa core 1.2.1 is bundled and runs in-process.
 
 ## Schema
 
-- [early-access](../config/deder-mima/early-access/MimaPlugin.pkl)
+- [source](https://github.com/sake92/deder-plugins/blob/main/deder-mima/pkl/MimaPlugin.pkl), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/mima@<version>`

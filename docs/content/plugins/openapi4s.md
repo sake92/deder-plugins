@@ -10,8 +10,17 @@ layout: page.html
 
 Generates editable Scala 3 models, server code, and clients using [OpenAPI4s](https://github.com/sake92/openapi4s).
 
+Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)):
+
 ```pkl
-import "https://sake92.github.io/deder-plugins/config/deder-openapi4s/early-access/Openapi4sPlugin.pkl" as OA
+dependencies {
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["openapi4s"] { uri = "package://sake92.github.io/deder-plugins/pkl/openapi4s@0.9.0" }
+}
+```
+
+```pkl
+import "@openapi4s/Openapi4sPlugin.pkl" as OA
 
 plugins {
   new OA.Openapi4sPlugin {
@@ -41,4 +50,4 @@ Set fields in `defaults` or override them in `modules["module-id"]`. Paths are r
 
 ## Schema
 
-- [early-access](../config/deder-openapi4s/early-access/Openapi4sPlugin.pkl)
+- [source](https://github.com/sake92/deder-plugins/blob/main/deder-openapi4s/pkl/Openapi4sPlugin.pkl), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/openapi4s@<version>`

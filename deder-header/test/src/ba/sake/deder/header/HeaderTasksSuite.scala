@@ -5,7 +5,7 @@ import ba.sake.deder.plugins.Header
 
 class HeaderTasksSuite extends munit.FunSuite {
 
-  private def config(pkl: String) = PluginConfigEvaluator.evaluate("HeaderPlugin.pkl", pkl, classOf[Header]).config
+  private def config(pkl: String) = PluginConfigEvaluator.evaluate(PluginSchema.file, pkl, classOf[Header]).config
 
   private val tmp = FunFixture[os.Path](_ => os.temp.dir(prefix = "deder-header"), os.remove.all(_))
 

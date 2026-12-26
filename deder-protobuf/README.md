@@ -9,7 +9,7 @@ Status: MVP
 ## Minimal plugin config
 
 ```pkl
-import "resources/ProtobufPlugin.pkl" as PB
+import "@protobuf/ProtobufPlugin.pkl" as PB
 
 plugins {
   new PB.ProtobufPlugin {
@@ -29,7 +29,7 @@ plugins {
 ## gRPC example config
 
 ```pkl
-import "resources/ProtobufPlugin.pkl" as PB
+import "@protobuf/ProtobufPlugin.pkl" as PB
 
 plugins {
   new PB.ProtobufPlugin {

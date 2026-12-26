@@ -1,0 +1,24 @@
+/// The shared settings of every plugin's Pkl package (`<plugin>/pkl/PklProject` amends this, and sets `name`):
+/// `package://sake92.github.io/deder-plugins/pkl/<name>@<version>`.
+///
+/// The release workflow (.github/workflows/release.yml) builds the packages and splits their files: the metadata
+/// (`<name>@<version>`) is committed to docs/static/pkl/ and served by GitHub Pages at the package URI, the zips are
+/// assets of the GitHub release `v<version>`. (pkg.pkl-lang.org would only redirect X.Y.Z versions, not pre-releases.)
+amends "pkl:Project"
+
+local repo = "sake92/deder-plugins"
+
+package {
+  baseUri = "package://sake92.github.io/deder-plugins/pkl/\(name)"
+  // the release version; the default is for local dependencies (the examples, this repo's own build)
+  version = read?("env:DEDER_PLUGINS_PKL_VERSION") ?? "0.9.0"
+  packageZipUrl = "https://github.com/\(repo)/releases/download/v\(version)/\(name)@\(version).zip"
+  website = "https://sake92.github.io/deder-plugins"
+  sourceCode = "https://github.com/\(repo)"
+  license = "Apache-2.0"
+}
+
+dependencies {
+  // the oldest Deder the plugins work with: projects on a newer Deder (same major version) use theirs
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+}

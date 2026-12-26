@@ -3,7 +3,7 @@
 Scans the runtime dependency JARs of Java and Scala modules for known vulnerabilities using [OWASP Dependency-Check](https://dependency-check.github.io/DependencyCheck/). The scan runs every time; vulnerability data can change even when dependencies do not.
 
 ```pkl
-import "resources/OwaspPlugin.pkl" as OWASP
+import "@owasp-dependency-check/OwaspPlugin.pkl" as OWASP
 
 plugins {
   new OWASP.OwaspPlugin {

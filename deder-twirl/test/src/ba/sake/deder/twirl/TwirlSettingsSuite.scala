@@ -6,7 +6,7 @@ import ba.sake.deder.plugins.Twirl
 class TwirlSettingsSuite extends munit.FunSuite {
 
   private def config(text: String) =
-    PluginConfigEvaluator.evaluate("TwirlPlugin.pkl", text, classOf[Twirl]).config
+    PluginConfigEvaluator.evaluate(PluginSchema.file, text, classOf[Twirl]).config
 
   test("defaults") {
     assertEquals(

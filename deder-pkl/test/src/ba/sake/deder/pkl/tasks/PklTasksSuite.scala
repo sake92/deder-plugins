@@ -7,7 +7,7 @@ import ba.sake.deder.plugins.Pkl
 class PklTasksSuite extends munit.FunSuite {
 
   test("tasks use pkl-prefixed names") {
-    val config = PluginConfigEvaluator.evaluate("PklPlugin.pkl", "", classOf[Pkl]).config
+    val config = PluginConfigEvaluator.evaluate(PluginSchema.file, "", classOf[Pkl]).config
     val sourceFiles = PklTasks.sourceFilesTask(config)
     val javaHome = TaskBuilder[Option[os.Path]]("javaHome").build(_ => None)
     val javaCodegen = PklTasks.javaCodegenTask(config, sourceFiles, javaHome)
