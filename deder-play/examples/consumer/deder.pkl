@@ -1,0 +1,66 @@
+amends "@deder/DederProject.pkl"
+
+import "@play/PlayPlugin.pkl" as Play
+import "@twirl/TwirlPlugin.pkl" as T
+import "@packager/PackagerPlugin.pkl" as Pack
+
+local const playVersion = "3.0.12"
+
+plugins {
+  new Play.PlayPlugin {}
+  new T.TwirlPlugin {
+    version = "0.9.1-SNAPSHOT"
+    config {
+      modules {
+        ["example"] {
+          inputDirs = new Listing { "app" }
+          // the same imports as Play's sbt plugin
+          imports = new Listing {
+            "models._"
+            "controllers._"
+            "play.api.i18n._"
+            "views.%format%._"
+            "play.api.templates.PlayMagic._"
+            "play.api.mvc._"
+            "play.api.data._"
+          }
+          constructorAnnotations = new Listing { "@javax.inject.Inject()" }
+        }
+      }
+    }
+  }
+  new Pack.PackagerPlugin {
+    version = "0.9.1-SNAPSHOT"
+  }
+}
+
+local const app = new ScalaModule {
+  id = "example"
+  root = "."
+  scalaVersion = "3.9.0"
+  sources = new { "app" }
+  resources = new { "conf" }
+  // Play generates a routes.java that uses generated Scala classes
+  compileOrder = "mixed"
+  mainClass = "play.core.server.ProdServerStart"
+  deps {
+    "org.playframework::play-guice:\(playVersion)"
+    "org.playframework::play-pekko-http-server:\(playVersion)"
+    "org.playframework::play-logback:\(playVersion)"
+  }
+}
+
+modules {
+  app
+  new ScalaTestModule {
+    id = "example-test"
+    root = "."
+    scalaVersion = app.scalaVersion
+    sources = new { "test" }
+    resources = new {}
+    moduleDeps { app }
+    deps {
+      "org.scalatestplus.play::scalatestplus-play:7.0.2"
+    }
+  }
+}
