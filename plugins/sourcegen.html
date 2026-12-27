@@ -126,6 +126,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <h2 id="tasks">Tasks<a href="#tasks" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <ul>
       <li><code>sourcegenDiscoverScripts</code> — discovers <code>.scala</code> files in the scripts directory</li>
+      <li><code>sourcegenConfig</code> — a hash of the module's merged config; it exists so that a config change runs the scripts again</li>
       <li><code>sourcegenGenerate</code> (source generator) — compiles and runs scripts, writes generated sources</li>
      </ul>
     </div>
