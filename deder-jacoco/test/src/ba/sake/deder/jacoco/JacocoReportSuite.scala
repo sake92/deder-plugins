@@ -21,6 +21,22 @@ class JacocoReportSuite extends munit.FunSuite {
     } finally os.remove.all(dir)
   }
 
+  test("finds different classes with the same name in several modules") {
+    val dir = os.temp.dir()
+    try {
+      def module(id: String, files: (String, String)*) = {
+        files.foreach((path, content) => os.write(dir / id / os.RelPath(path), content, createFolders = true))
+        CoveredModule(id, dir / id, Seq.empty, Seq.empty, Seq.empty)
+      }
+      val modules = Seq(
+        module("a", "x/Dup.class" -> "1", "x/Same.class" -> "s", "module-info.class" -> "a", "x/A.class" -> "a"),
+        module("b", "x/Dup.class" -> "2", "x/Same.class" -> "s", "module-info.class" -> "b")
+      )
+      val files = modules.flatMap(m => JacocoReport.classFiles(m).map(m -> _))
+      assertEquals(JacocoReport.duplicateClasses(files), Seq("x.Dup" -> Seq("a", "b")))
+    } finally os.remove.all(dir)
+  }
+
   test("a counter with nothing to cover counts as fully covered") {
     assertEquals(Coverage(0, 0).percent, 100.0)
     assertEquals(Coverage(1, 4).format, "25.00% (1/4)")

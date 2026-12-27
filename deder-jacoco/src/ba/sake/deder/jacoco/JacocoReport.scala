@@ -97,9 +97,32 @@ object JacocoReport {
   private def analyze(title: String, modules: Seq[CoveredModule], loader: ExecFileLoader): IBundleCoverage = {
     val builder = CoverageBuilder()
     val analyzer = Analyzer(loader.getExecutionDataStore, builder)
-    for module <- modules; file <- classFiles(module) do analyzer.analyzeAll(file.toIO)
+    val files = for module <- modules; file <- classFiles(module) yield (module, file)
+    duplicateClasses(files).headOption.foreach { (className, moduleIds) =>
+      throw RuntimeException(
+        s"Modules ${moduleIds.mkString(" and ")} have different classes with the same name, $className. JaCoCo can't " +
+          "report both: rename one, or exclude it with excludes in the jacoco config of its module"
+      )
+    }
+    files.foreach((_, file) => analyzer.analyzeAll(file.toIO))
     builder.getBundle(title)
   }
+
+  /** Classes that are in several modules with different contents, with the ids of the modules. JaCoCo fails on them,
+    * without saying where the other class is.
+    */
+  private[jacoco] def duplicateClasses(files: Seq[(CoveredModule, os.Path)]): Seq[(String, Seq[String])] =
+    files
+      .groupBy((module, file) => file.relativeTo(module.classesDir).segments.mkString(".").stripSuffix(".class"))
+      .toSeq
+      .collect {
+        // module-info and package-info have no code, so JaCoCo skips them
+        case (className, same)
+            if same.sizeIs > 1 && !className.endsWith("-info") &&
+              same.map((_, file) => os.read.bytes(file).toSeq).distinct.sizeIs > 1 =>
+          className -> same.map((module, _) => module.moduleId)
+      }
+      .sortBy(_._1)
 
   private[jacoco] def summary(bundle: IBundleCoverage, htmlReport: os.Path): CoverageSummary =
     CoverageSummary(
