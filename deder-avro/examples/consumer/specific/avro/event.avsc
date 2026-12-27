@@ -1,0 +1,11 @@
+{
+  "type": "record",
+  "name": "Event",
+  "namespace": "example.events",
+  "fields": [
+    { "name": "at", "type": { "type": "long", "logicalType": "timestamp-millis" } },
+    { "name": "level", "type": { "type": "enum", "name": "Level", "symbols": ["INFO", "ERROR"] } },
+    { "name": "tags", "type": { "type": "map", "values": "string" } },
+    { "name": "codes", "type": { "type": "array", "items": "int" } }
+  ]
+}

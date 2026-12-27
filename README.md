@@ -30,6 +30,7 @@ See the [docs website](https://sake92.github.io/deder-plugins/) for setup and us
 | [Twirl](https://sake92.github.io/deder-plugins/plugins/twirl.html) | Compiles Twirl templates (HTML, text, XML, JavaScript) to Scala code. | [deder-twirl](deder-twirl) |
 | [Play](https://sake92.github.io/deder-plugins/plugins/play.html) | Compiles Play routes files and adds static assets, to build and run Play apps. | [deder-play](deder-play) |
 | [Caliban](https://sake92.github.io/deder-plugins/plugins/caliban.html) | Generates Caliban GraphQL clients and server types from GraphQL schemas. | [deder-caliban](deder-caliban) |
+| [Avro](https://sake92.github.io/deder-plugins/plugins/avro.html) | Generates Scala case classes from Avro schemas. | [deder-avro](deder-avro) |
 
 ## License
 
