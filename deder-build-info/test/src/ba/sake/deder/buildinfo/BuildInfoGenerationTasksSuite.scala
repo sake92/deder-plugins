@@ -22,13 +22,14 @@ class BuildInfoGenerationTasksSuite extends FunSuite {
 
     val source = BuildInfoGenerationTasks.generateScalaSource(
       moduleName = "my-app",
+      moduleVersion = "3.2.1",
       config = config
     )
 
     assert(source.contains("package com.example"))
     assert(source.contains("object BuildInfo {"))
     assert(source.contains("val moduleName: String = \"my-app\""))
-    assert(source.contains("val moduleVersion: String = \"0.1.0-SNAPSHOT\""))
+    assert(source.contains("val moduleVersion: String = \"3.2.1\""))
     assert(source.contains("val scalaVersion: String = \"3.7.4\""))
     assert(source.contains("val javaVersion: String ="))
     assert(!source.contains("val gitHead"))
@@ -36,7 +37,7 @@ class BuildInfoGenerationTasksSuite extends FunSuite {
     assert(source.contains("def toMap: Map[String, Any] ="))
   }
 
-  test("generateScalaSource omits scalaVersion for Java modules") {
+  test("generateScalaSource omits an unknown scalaVersion") {
     val config = ResolvedBuildInfoConfig(
       enabled = true,
       packageName = None,
@@ -49,6 +50,7 @@ class BuildInfoGenerationTasksSuite extends FunSuite {
 
     val source = BuildInfoGenerationTasks.generateScalaSource(
       moduleName = "my-app",
+      moduleVersion = "3.2.1",
       config = config
     )
 
@@ -73,6 +75,7 @@ class BuildInfoGenerationTasksSuite extends FunSuite {
 
     val source = BuildInfoGenerationTasks.generateScalaSource(
       moduleName = "my-app",
+      moduleVersion = "3.2.1",
       config = config,
       gitHash = Some(gitHash),
       timestamp = Some(timestamp)
@@ -97,6 +100,7 @@ class BuildInfoGenerationTasksSuite extends FunSuite {
 
     val source = BuildInfoGenerationTasks.generateScalaSource(
       moduleName = "my-app",
+      moduleVersion = "3.2.1",
       config = config
     )
 
@@ -121,6 +125,7 @@ class BuildInfoGenerationTasksSuite extends FunSuite {
 
     val source = BuildInfoGenerationTasks.generateScalaSource(
       moduleName = "my-app",
+      moduleVersion = "3.2.1",
       config = config,
       gitHash = Some("abc"),
       timestamp = Some(123L)
@@ -135,12 +140,58 @@ class BuildInfoGenerationTasksSuite extends FunSuite {
     assert(source.contains("\"custom\" -> custom"))
   }
 
+  private val awkwardExtra = ResolvedBuildInfoConfig(
+    enabled = true,
+    packageName = Some("com.example"),
+    objectName = "BuildInfo",
+    includeGitHash = false,
+    includeTimestamp = true,
+    extra = Map("motd" -> "line1\nline2\t\"q\" \\u0041 $x", "build-number" -> "7", "type" -> "t", "class" -> "c"),
+    scalaVersion = None
+  )
+
+  test("extra values are escaped, and keys that are not Scala names are in backticks") {
+    val source = BuildInfoGenerationTasks.generateScalaSource("my-app", "1.0", awkwardExtra, timestamp = Some(5L))
+    assert(source.contains("""val motd: String = "line1\nline2\t\"q\" \\u0041 $x""""), source)
+    assert(source.contains("""val `build-number`: String = "7""""), source)
+    assert(source.contains("""val `type`: String = "t""""), source)
+    assert(source.contains(""""build-number" -> `build-number`"""), source)
+  }
+
+  test("a key that cannot be a Scala name is an error") {
+    val config = awkwardExtra.copy(extra = Map("a`b" -> "x"))
+    val error = intercept[IllegalArgumentException](BuildInfoGenerationTasks.generateScalaSource("m", "1.0", config))
+    assert(error.getMessage.contains("a`b"), error.getMessage)
+  }
+
+  test("the Java source compiles and has all the values") {
+    val source = BuildInfoGenerationTasks.generateJavaSource("my-app", "1.0", awkwardExtra, timestamp = Some(5L))
+    val dir = os.temp.dir(prefix = "build-info")
+    os.write(dir / "BuildInfo.java", source)
+    val exitCode = javax.tools.ToolProvider.getSystemJavaCompiler
+      .run(null, null, null, "-d", dir.toString, (dir / "BuildInfo.java").toString)
+    assertEquals(exitCode, 0, source)
+    val loader = java.net.URLClassLoader(Array(dir.toNIO.toUri.toURL))
+    val clazz = loader.loadClass("com.example.BuildInfo")
+    assertEquals(clazz.getField("moduleVersion").get(null), "1.0": Any)
+    assertEquals(clazz.getField("motd").get(null), awkwardExtra.extra("motd"): Any)
+    val map = clazz.getMethod("toMap").invoke(null).asInstanceOf[JMap[String, Object]]
+    assertEquals(map.get("build-number"), "7": Any)
+    assertEquals(map.get("class"), "c": Any)
+    assertEquals(map.get("builtAtMillis"), 5L: Any)
+  }
+
   test("task name is buildInfoGenerate") {
+    given JsonRW[ArtifactCoordinates] =
+      JsonRW[String].bimap(version => ArtifactCoordinates("g", "a", version))(_.version)
     val config = new Buildinfo.BuildInfoPluginConfig(
       new Buildinfo.ModuleDefaults(true, null, "BuildInfo", false, false, JMap.of()),
       JMap.of()
     )
-    val task = BuildInfoGenerationTasks.sourceGeneratorTask(config)
+    val task = BuildInfoGenerationTasks.sourceGeneratorTask(
+      config,
+      TaskBuilder[Option[ArtifactCoordinates]]("publishCoordinates").build(_ => None)
+    )
 
     assertEquals(task.name, "buildInfoGenerate")
   }
