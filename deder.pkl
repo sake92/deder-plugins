@@ -15,6 +15,7 @@ local const versions = new {
   mima = "1.2.1"
   missinglink = "0.2.11"
   twirl = "2.0.9"
+  play = "3.0.12"
   caliban = "3.2.1"
   avrohugger = "2.19.0"
   // missinglink-core brings ASM 9.6, which cannot read class files of JDK 23+
@@ -509,6 +510,28 @@ local const twirlModules =
     }
   }.get
 
+local const playModules =
+  new CreateScalaModules {
+    root = "deder-play"
+    id = "deder-play"
+    layout = "default"
+    template = (pluginModuleBase) {
+      deps {
+        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
+      }
+      pomSettings = pom("deder-play", "Deder Play Plugin", "Deder plugin for Play Framework applications")
+      publish = true
+      publishTo = publishRepo
+    }
+    testTemplate = (template.asTest()) {
+      deps {
+        "org.scalameta::munit:\(versions.munit)"
+        // The tests run the routes compiler from the test classpath
+        "org.playframework::play-routes-compiler:\(versions.play)"
+      }
+    }
+  }.get
+
 local const calibanModules =
   new CreateScalaModules {
     root = "deder-caliban"
@@ -575,6 +598,7 @@ modules {
   ...smithy4sModules.all
   ...missinglinkModules.all
   ...twirlModules.all
+  ...playModules.all
   ...calibanModules.all
   ...avroModules.all
 }

@@ -62,5 +62,6 @@ plugins {
 ## Tasks
 
 - `protobufSourceFiles` (source files discovery)
+- `protobufConfig` (a hash of the module's merged config; it exists so that a config change regenerates the code)
 - `protobufGenerate` (source generator)
 - `protobufGenerateResources` (resource generator)

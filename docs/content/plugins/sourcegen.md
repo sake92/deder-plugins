@@ -107,4 +107,5 @@ The `config` object mirrors the user's `extra` mapping from the Pkl config.
 ## Tasks
 
 - `sourcegenDiscoverScripts` — discovers `.scala` files in the scripts directory
+- `sourcegenConfig` — a hash of the module's merged config; it exists so that a config change runs the scripts again
 - `sourcegenGenerate` (source generator) — compiles and runs scripts, writes generated sources

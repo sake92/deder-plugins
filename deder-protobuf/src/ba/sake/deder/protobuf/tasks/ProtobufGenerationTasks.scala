@@ -12,16 +12,32 @@ object ProtobufGenerationTasks {
   private val supportedModuleTypes: Set[ModuleType] =
     Set(ModuleType.JAVA, ModuleType.JAVA_TEST, ModuleType.SCALA, ModuleType.SCALA_TEST)
 
+  /** The plugin config is not an input Deder tracks: the cached generator depends on this task, so it runs again when
+    * the config changes.
+    */
+  def configTask(config: Protobuf.ProtobufPluginConfig): PluginTask[String] =
+    TaskBuilder[String]("protobufConfig")
+      .withSupportedModuleTypes(supportedModuleTypes)
+      .withDescription("Hash of the protobuf plugin config of the module")
+      .withCategory("Protobuf")
+      .build(ctx => configHash(ProtobufConfigNormalizer.normalize(ctx.module, config)))
+
+  /** A hash, because `env` can hold secrets and task results are printed and stored on disk. */
+  private[protobuf] def configHash(resolved: ResolvedModuleConfig): String =
+    summon[Hashable[String]].hash(resolved.toString)
+
   def sourceGeneratorTask(
       config: Protobuf.ProtobufPluginConfig,
       protoSourceFilesTask: TaskRef[Seq[os.Path]],
+      configTask: TaskRef[String],
       allDependenciesTask: TaskRef[Seq[Dependency]]
   ): PluginTask[os.Path] =
     TaskBuilder.sourceGenerator("protobufGenerate").withSupportedModuleTypes(supportedModuleTypes).withCategory("Protobuf")
       .dependsOn(protoSourceFilesTask)
+      .dependsOn(configTask)
       .dependsOn(allDependenciesTask)
       .buildCached { ctx =>
-        val (protoFiles, dependencies) = ctx.depResults
+        val (protoFiles, _, dependencies) = ctx.depResults
         val resolved = ProtobufConfigNormalizer.normalize(ctx.module, config)
         val sourceOut = ctx.out / "sources"
         prepareDirectory(sourceOut)
@@ -82,13 +98,16 @@ object ProtobufGenerationTasks {
         sourceOut
       }
 
+  /** Copies the descriptor made by `sourceGeneratorTask`. Not cached: that task's result is the sources directory, which
+    * can stay the same when the descriptor changes, e.g. when only a descriptor is generated.
+    */
   def resourceGeneratorTask(
       config: Protobuf.ProtobufPluginConfig,
       sourceGeneratorTask: TaskRef[os.Path]
   ) =
     TaskBuilder.resourceGenerator("protobufGenerateResources").withSupportedModuleTypes(supportedModuleTypes).withCategory("Protobuf")
       .dependsOn(sourceGeneratorTask)
-      .buildCached { ctx =>
+      .build { ctx =>
         val sourceGeneratorOut = ctx.depResults._1
         val resolved = ProtobufConfigNormalizer.normalize(ctx.module, config)
         val resourceOut = ctx.out / "resources"
