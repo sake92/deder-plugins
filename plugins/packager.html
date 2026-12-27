@@ -241,11 +241,11 @@ deder <span class="hljs-built_in">exec</span> -t universalStage -m app <span cla
      <h3 id="server-applications">Server applications<a href="#server-applications" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h3>
      <p>With <code>serverApp = true</code>, the application is installed as a systemd service, like sbt-native-packager's Java server archetype:</p>
      <ul>
-      <li>a system user and group (<code>serverUser</code>, default the package name), created on install,</li>
+      <li>a system user and group (<code>serverUser</code>, default the package name), created on install if they do not exist,</li>
       <li><code>/usr/lib/systemd/system/&lt;name&gt;.service</code>, which runs the launcher as that user in <code>/usr/share/&lt;name&gt;</code>, restarts it on failure and reads its environment from <code>/etc/default/&lt;name&gt;</code> (a conffile, e.g. for <code>JAVA_OPTS</code>),</li>
       <li><code>/var/log/&lt;name&gt;</code>, owned by the user and linked from <code>/usr/share/&lt;name&gt;/logs</code>.</li>
      </ul>
-     <p>On install the service is enabled and (re)started, and on removal stopped and disabled, when systemd is running (not in most containers). Purging the package also deletes the log directory, the user and the group.</p>
+     <p>On install the service is enabled and (re)started, and on removal stopped and disabled, when systemd is running (not in most containers). Purging the package also deletes the log directory. The user and the group stay, as other packages or files may use them; delete them with <code>userdel</code> if you don't need them.</p>
      <table>
       <thead>
        <tr>
