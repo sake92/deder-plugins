@@ -83,6 +83,75 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
   }
 }
 </code></pre>
+     <h2 id="scala-code">Scala code<a href="#scala-code" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p><a href="https://scalapb.github.io">ScalaPB</a> and other generators written in Scala or Java run with the <code>jvm-maven</code> resolver. Deder fetches them from Maven and starts them with the <code>java</code> that runs Deder:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> PB.<span class="hljs-property">ProtobufPlugin</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">defaults</span> {
+        <span class="hljs-property">protoc</span> {
+          <span class="hljs-property">kind</span> = <span class="hljs-string">"binary-maven"</span>
+          <span class="hljs-property">dependency</span> = <span class="hljs-string">"com.google.protobuf:protoc:4.36.2"</span>
+        }
+        <span class="hljs-property">plugins</span> {
+          <span class="hljs-property">new</span> {
+            <span class="hljs-property">name</span> = <span class="hljs-string">"scala"</span>
+            <span class="hljs-property">options</span> = <span class="hljs-string">"flat_package,scala3_sources,grpc"</span>
+            <span class="hljs-property">resolver</span> {
+              <span class="hljs-property">kind</span> = <span class="hljs-string">"jvm-maven"</span>
+              <span class="hljs-property">dependency</span> = <span class="hljs-string">"com.thesamet.scalapb::compilerplugin:0.11.22"</span>
+              <span class="hljs-property">mainClass</span> = <span class="hljs-string">"scalapb.ScalaPbCodeGenerator"</span>
+            }
+          }
+        }
+      }
+    }
+  }
+}
+</code></pre>
+     <p>The <code>name</code> is up to you, but must be unique and not one of protoc's own languages, like <code>java</code>. Leave out <code>scala3_sources</code> in Scala 2 modules, and <code>grpc</code> if you don't need ScalaPB's own gRPC services.</p>
+     <p>These generators only make the services, so add them next to ScalaPB, which makes the message classes:</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Library</th>
+        <th><code>dependency</code></th>
+        <th><code>mainClass</code></th>
+        <th><code>options</code></th>
+        <th>ScalaPB</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><a href="https://github.com/typelevel/fs2-grpc">fs2-grpc</a></td>
+        <td><code>org.typelevel::fs2-grpc-codegen:3.2.0</code></td>
+        <td><code>fs2.grpc.codegen.Fs2CodeGenerator</code></td>
+        <td><code>flat_package</code></td>
+        <td><code>0.11.22</code>, with <code>grpc</code></td>
+       </tr>
+       <tr>
+        <td><a href="https://github.com/http4s/http4s-grpc">http4s-grpc</a></td>
+        <td><code>org.http4s::http4s-grpc-generator:0.5.0</code></td>
+        <td><code>org.http4s.grpc.generator.Http4sGrpcCodeGenerator</code></td>
+        <td><code>flat_package</code></td>
+        <td><code>1.0.0</code></td>
+       </tr>
+       <tr>
+        <td><a href="https://pekko.apache.org/docs/pekko-grpc/current/">Pekko gRPC</a></td>
+        <td><code>org.apache.pekko::pekko-grpc-codegen:2.0.0</code></td>
+        <td><code>org.apache.pekko.grpc.gen.Main</code></td>
+        <td><code>flat_package,language=Scala</code></td>
+        <td><code>1.0.0-alpha.6</code></td>
+       </tr>
+      </tbody>
+     </table>
+     <ul>
+      <li>Use the ScalaPB version that the library is built with, as in the table.</li>
+      <li>Give all generators of a module the same <code>flat_package</code> setting, or the services won't find the messages.</li>
+      <li>Add the runtime libraries to the module's <code>deps</code>.</li>
+     </ul>
+     <p>The <a href="https://github.com/sake92/deder-plugins/tree/main/deder-protobuf/examples/consumer-scala"><code>consumer-scala</code> example</a> has a working server and client for each of them.</p>
+     <p>The <code>jvm-maven</code> resolver does not work on Windows yet.</p>
      <h2 id="schema">Schema<a href="#schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <ul>
       <li><a href="https://github.com/sake92/deder-plugins/blob/main/deder-protobuf/pkl/ProtobufPlugin.pkl">source</a>, published as the Pkl package <code>package://sake92.github.io/deder-plugins/pkl/protobuf@&lt;version&gt;</code></li>
@@ -102,6 +171,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        <ul>
         <li><a href="#protobuf">Protobuf</a>
          <ul>
+          <li><a href="#scala-code">Scala code</a></li>
           <li><a href="#schema">Schema</a></li>
           <li><a href="#tasks">Tasks</a></li>
          </ul></li>
