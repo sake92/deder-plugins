@@ -40,4 +40,24 @@ class ArchivesSuite extends munit.FunSuite {
       }
     }
   }
+
+  test("the same files give the same archive, whenever they were written") {
+    withStaged { (dir, tmp) =>
+      def bytes(name: String) =
+        (os.read.bytes(Archives.zip(dir, "app", tmp / s"$name.zip")).toSeq, os.read.bytes(Archives.tgz(dir, "app", tmp / s"$name.tgz")).toSeq)
+      val first = bytes("first")
+      os.walk(dir).foreach(p => os.mtime.set(p, 1000000000000L))
+      assertEquals(bytes("second"), first)
+    }
+  }
+
+  test("finds private files of a mapped file or directory") {
+    assume(!scala.util.Properties.isWin)
+    withStaged { (dir, _) =>
+      os.write(dir / "conf" / "secret.conf", "x", createFolders = true, perms = "rw-------")
+      assertEquals(PackagerTasks.privateFiles(dir), Seq(dir / "conf" / "secret.conf"))
+      assertEquals(PackagerTasks.privateFiles(dir / "conf" / "secret.conf"), Seq(dir / "conf" / "secret.conf"))
+      assertEquals(PackagerTasks.privateFiles(dir / "lib"), Seq.empty)
+    }
+  }
 }
