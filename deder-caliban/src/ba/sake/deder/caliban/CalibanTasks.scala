@@ -29,18 +29,21 @@ private[caliban] object CalibanTasks {
       }
 
   /** Everything besides the schema files that changes the generated code, so the cached generator runs again when it
-    * changes. A String: derived JSON codecs in plugins need a Deder server newer than 0.25.0.
+    * changes. A hash, because `headers` can hold secrets and task results are printed and stored on disk.
     */
   def configTask(config: Caliban.CalibanPluginConfig): PluginTask[String] =
     TaskBuilder[String]("calibanConfig")
       .withSupportedModuleTypes(moduleTypes)
-      .withDescription("The caliban plugin config of the module")
+      .withDescription("Hash of the caliban plugin config of the module")
       .withCategory(category)
       .build { ctx =>
         val scalafmtConf = ctx.projectRoot / ".scalafmt.conf"
         val scalafmt = if os.isFile(scalafmtConf) then os.read(scalafmtConf).hashCode else 0
-        s"${settingsOrThrow(ctx.module, config)} scalafmt=$scalafmt"
+        configHash(settingsOrThrow(ctx.module, config), scalafmt)
       }
+
+  private[caliban] def configHash(settings: CalibanSettings, scalafmtHash: Int): String =
+    summon[Hashable[String]].hash(s"$settings scalafmt=$scalafmtHash")
 
   def sourceGeneratorTask(
       config: Caliban.CalibanPluginConfig,
@@ -76,10 +79,13 @@ private[caliban] object CalibanTasks {
           val classpath = ctx.fetchDependencies(
             workerDependencies(settings.calibanVersion).map(Dependency(_, scalaVersion))
           ) :+ workerLocation
+          // They hold the schemas' headers, which can be secrets: deleted after the run
+          val jobsDir = ctx.out / "jobs"
+          os.remove.all(jobsDir)
+          os.makeDir.all(jobsDir)
           val jobFiles = jobs.zipWithIndex.map { (job, i) =>
             if !job.codegen.splitFiles then os.makeDir.all(job.toPath / os.up)
-            val file = ctx.out / "jobs" / s"job-$i.properties"
-            os.makeDir.all(file / os.up)
+            val file = jobsDir / s"job-$i.properties"
             val writer = java.io.FileWriter(file.toIO, java.nio.charset.StandardCharsets.UTF_8)
             try job.toProperties(ctx.projectRoot).store(writer, job.schemaPath)
             finally writer.close()
@@ -93,9 +99,11 @@ private[caliban] object CalibanTasks {
           ) ++ jobFiles.map(_.toString)
           ctx.log.debug(s"Running ${command.mkString(" ")}")
           // The project root as working directory: Caliban reads .scalafmt.conf from there, like under sbt
-          val result = os
-            .proc(command)
-            .call(cwd = ctx.projectRoot, stdout = os.Pipe, stderr = os.Pipe, check = false, timeout = 600000)
+          val result =
+            try
+              os.proc(command)
+                .call(cwd = ctx.projectRoot, stdout = os.Pipe, stderr = os.Pipe, check = false, timeout = 600000)
+            finally os.remove.all(jobsDir)
           val stderr = result.err.text().trim
           if result.exitCode != 0 then {
             stderr.linesIterator.foreach(ctx.log.debug)
@@ -161,17 +169,27 @@ private[caliban] object CalibanTasks {
     try CalibanSettings.forModule(module, config)
     catch case e: IllegalArgumentException => throw RuntimeException(e.getMessage)
 
-  /** The `.graphql` files in the input directories, each with its input directory. */
+  /** The `.graphql` files in the input directories and the files of `schemas` entries, each with its directory. */
   private def schemaFiles(
       projectRoot: os.Path,
       module: DederModule,
       settings: CalibanSettings
   ): Seq[(os.Path, os.Path)] = {
     val root = moduleRoot(projectRoot, module)
-    settings.inputDirs.map(dir => os.Path(dir, root)).filter(os.isDir).flatMap { dir =>
+    val inInputDirs = settings.inputDirs.map(dir => os.Path(dir, root)).filter(os.isDir).flatMap { dir =>
       os.walk(dir, skip = _.last.startsWith(".")).filter(p => os.isFile(p) && p.ext == "graphql").sorted.map(_ -> dir)
     }
+    (inInputDirs ++ configuredFiles(settings, root, module.id).map(file => file -> file / os.up)).distinctBy(_._1)
   }
+
+  /** The files of `schemas` entries, which can be outside of the input directories. */
+  private[caliban] def configuredFiles(settings: CalibanSettings, root: os.Path, moduleId: String): Seq[os.Path] =
+    settings.schemas.flatMap(_.file).distinct.map { file =>
+      val path = os.Path(file, root)
+      if !os.isFile(path) then
+        throw RuntimeException(s"Caliban schema file '$file' of module $moduleId does not exist: $path")
+      path
+    }
 
   private def moduleRoot(projectRoot: os.Path, module: DederModule): os.Path =
     if module.root == "." || module.root.isEmpty then projectRoot else projectRoot / os.RelPath(module.root)
