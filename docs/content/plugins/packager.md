@@ -160,11 +160,11 @@ It depends on `java17-runtime-headless`, which OpenJDK 17 and every newer OpenJD
 
 With `serverApp = true`, the application is installed as a systemd service, like sbt-native-packager's Java server archetype:
 
-- a system user and group (`serverUser`, default the package name), created on install,
+- a system user and group (`serverUser`, default the package name), created on install if they do not exist,
 - `/usr/lib/systemd/system/<name>.service`, which runs the launcher as that user in `/usr/share/<name>`, restarts it on failure and reads its environment from `/etc/default/<name>` (a conffile, e.g. for `JAVA_OPTS`),
 - `/var/log/<name>`, owned by the user and linked from `/usr/share/<name>/logs`.
 
-On install the service is enabled and (re)started, and on removal stopped and disabled, when systemd is running (not in most containers). Purging the package also deletes the log directory, the user and the group.
+On install the service is enabled and (re)started, and on removal stopped and disabled, when systemd is running (not in most containers). Purging the package also deletes the log directory. The user and the group stay, as other packages or files may use them; delete them with `userdel` if you don't need them.
 
 | Field | Default | Purpose |
 |-------|---------|---------|

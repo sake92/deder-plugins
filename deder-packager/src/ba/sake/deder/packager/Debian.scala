@@ -157,6 +157,8 @@ object Debian {
        |""".stripMargin
 
   /** Maintainer scripts: create the user, start the service with systemd (when it is running), and clean up on purge.
+    * The user stays on purge: it may have existed before the install or be used by other packages (e.g. `www-data`), and
+    * files it owns elsewhere would go to the next user that gets its ID.
     * Plain packages need none.
     */
   def scripts(settings: DebianSettings): Seq[(String, String)] =
@@ -200,8 +202,6 @@ object Debian {
              |fi
              |if [ "$$1" = purge ]; then
              |  rm -rf /${logDir(name)}
-             |  getent passwd $user >/dev/null && userdel $user || true
-             |  getent group $user >/dev/null && groupdel $user || true
              |fi
              |""".stripMargin
       )
