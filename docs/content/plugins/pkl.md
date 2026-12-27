@@ -94,7 +94,7 @@ plugins {
   It defaults to the Pkl version of the Deder server, which is the `pkl-config-java` version plugins compile against.
 - Output is deterministic: the timestamp comment in the generated `.properties` files is removed,
   and files are rewritten only when their content changes, so unchanged classes are not recompiled.
-- The task runs again when a source module or a `.pkl` file next to one changes.
+- The task runs again when its config, a source module or a `.pkl` file next to one changes.
   Changes to remote imports (`https://...`) are not tracked.
 - Source modules in a [Pkl project](https://sake92.github.io/deder/reference/pkl-project.html) (a directory with a
   `PklProject`, e.g. a plugin schema that imports `@deder/DederPlugins.pkl`) are generated within it: commit its
@@ -108,5 +108,6 @@ plugins {
 ## Tasks
 
 - `pklSourceFiles` (source files): the Pkl modules the generator reads
+- `pklConfig`: the module's merged config; it exists so that a config change regenerates the classes
 - `pklJavaCodegen` (source generator): the generated Java classes
 - `pklJavaCodegenResources` (resource generator): the Pkl class mappings for those classes

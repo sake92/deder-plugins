@@ -50,6 +50,7 @@ This compiles the modules `core-test` depends on with instrumentation, runs its 
 
 | Task | Modules | What it does |
 |------|---------|--------------|
+| `scoverageConfig` | Scala, Scala test | The config that changes the instrumented classes. It exists so that a config change recompiles them. |
 | `scoverageCompile` | Scala, Scala test | Compiles a Scala module's sources with instrumentation into `.deder/out/<module>/scoverageCompile/`. On a test module it compiles nothing and collects the instrumented modules it depends on. Cached. |
 | `scoverageTest` | Scala test | Runs the tests with the instrumented classes before the normal ones, like `test` (forked JVMs, `forkEnv`, `testParallelism`, JUnit XML). Fails when a test fails. |
 | `scoverageReport` | Scala test | Runs `scoverageTest`, then writes the reports. Fails when coverage is below a configured minimum. |
