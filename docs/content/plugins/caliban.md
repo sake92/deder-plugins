@@ -56,7 +56,7 @@ The plugin doesn't add Caliban libraries to your module. Clients need `caliban-c
 |------|--------------|
 | `calibanSourceFiles` | Lists the `.graphql` files in `inputDirs`. |
 | `calibanGenerate` | Runs Caliban's code generator and adds the generated Scala code to the module's sources. Cached. |
-| `calibanConfig` | The module's merged config (and the project's `.scalafmt.conf`). It exists so that a config change regenerates the code. |
+| `calibanConfig` | A hash of the module's merged config (and the project's `.scalafmt.conf`). It exists so that a config change regenerates the code. |
 
 They exist for Scala and Scala.js modules, and their test modules. Generated files go to `.deder/out/<module>/calibanGenerate/`.
 
@@ -155,7 +155,7 @@ The codegen fields apply to every schema. An entry in `schemas` can override eac
 | `enableFmt` | `true` | Format the generated code with scalafmt. |
 | `scalafmtPath` | `null` | scalafmt config, relative to the project root. |
 
-Entries in `schemas` also have `file` or `url` (exactly one), `headers` for the introspection query, and `supportIsRepeatable` / `supportDeprecatedArgs`, which choose the fields that query asks for.
+Entries in `schemas` also have `file` or `url` (exactly one; a `file` can be outside of `inputDirs`, and must exist), `headers` for the introspection query, and `supportIsRepeatable` / `supportDeprecatedArgs`, which choose the fields that query asks for.
 
 ## Limitations
 
