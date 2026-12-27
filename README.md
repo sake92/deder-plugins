@@ -29,6 +29,7 @@ See the [docs website](https://sake92.github.io/deder-plugins/) for setup and us
 | [missinglink](https://sake92.github.io/deder-plugins/plugins/missinglink.html) | Finds calls to classes and methods missing from the runtime classpath. | [deder-missinglink](deder-missinglink) |
 | [Twirl](https://sake92.github.io/deder-plugins/plugins/twirl.html) | Compiles Twirl templates (HTML, text, XML, JavaScript) to Scala code. | [deder-twirl](deder-twirl) |
 | [Caliban](https://sake92.github.io/deder-plugins/plugins/caliban.html) | Generates Caliban GraphQL clients and server types from GraphQL schemas. | [deder-caliban](deder-caliban) |
+| [Stryker4s](https://sake92.github.io/deder-plugins/plugins/stryker4s.html) | Tests the tests of Scala code with mutation testing. | [deder-stryker4s](deder-stryker4s) |
 
 ## License
 

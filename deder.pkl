@@ -16,6 +16,7 @@ local const versions = new {
   missinglink = "0.2.11"
   twirl = "2.0.9"
   caliban = "3.2.1"
+  stryker4s = "1.1.2"
   // missinglink-core brings ASM 9.6, which cannot read class files of JDK 23+
   asm = "9.11.1"
   // Must match the Pkl version of dederPluginApi: deder-pkl tests run this code generator
@@ -531,6 +532,29 @@ local const calibanModules =
     }
   }.get
 
+local const stryker4sModules =
+  new CreateScalaModules {
+    root = "deder-stryker4s"
+    id = "deder-stryker4s"
+    layout = "default"
+    template = (pluginModuleBase) {
+      deps {
+        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
+        // Mostly for StrykerWorker, which runs in its own JVM with these in the module's stryker4sVersion.
+        // Not in compileOnlyDeps, for the same reason as in deder-caliban
+        "io.stryker-mutator::stryker4s-core:\(versions.stryker4s)"
+        "org.scala-sbt:test-interface:1.0"
+        "org.scala-lang:scala3-interfaces:\(versions.scala)"
+      }
+      pomSettings = pom("deder-stryker4s", "Deder Stryker4s Plugin", "Deder plugin for mutation testing with Stryker4s")
+      publish = true
+      publishTo = publishRepo
+    }
+    testTemplate = (template.asTest()) {
+      deps { "org.scalameta::munit:\(versions.munit)" }
+    }
+  }.get
+
 modules {
   ...owaspModules.all
   ...pluginModules.all
@@ -553,4 +577,5 @@ modules {
   ...missinglinkModules.all
   ...twirlModules.all
   ...calibanModules.all
+  ...stryker4sModules.all
 }
