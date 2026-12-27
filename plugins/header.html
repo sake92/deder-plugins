@@ -104,7 +104,8 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 }
 </code></pre>
      <h2 id="existing-headers">Existing headers<a href="#existing-headers" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>A file that already starts with the expected header is left alone. Otherwise <code>headerCreate</code> treats a leading comment of the configured style as an old header and replaces it: a <code>/* ... */</code> block comment for <code>"block"</code>, consecutive <code>//</code> lines for <code>"line"</code>. A leading Scaladoc or Javadoc comment (<code>/** ... */</code>) and Scala CLI <code>//&gt; using</code> directives are not headers, so the header goes above them. A shebang line stays first. Line endings are kept.</p>
+     <p>A file that already starts with the expected header is left alone. Otherwise <code>headerCreate</code> looks at the leading comment of the configured style (a <code>/* ... */</code> block comment for <code>"block"</code>, consecutive <code>//</code> lines for <code>"line"</code>) and replaces it when it is an old header: it contains a phrase of a copyright or license notice, like "Copyright" or "Licensed under", or starts with the same line as the new header. Any other comment is kept below the header. So when you change the first line of a custom <code>text</code> without such a phrase, remove the old headers yourself. A leading Scaladoc or Javadoc comment (<code>/** ... */</code>) and Scala CLI <code>//&gt; using</code> directives are not headers, so the header goes above them. A byte order mark and a shebang line stay first. Line endings are kept.</p>
+     <p>Source files must be UTF-8. Both tasks fail and list the files that are not, without changing any file of the module: convert them, or add them to <code>excludes</code>.</p>
      <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. In an override, write a listing as <code>excludes = new Listing { ... }</code>.</p>
      <table>
@@ -144,7 +145,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        <tr>
         <td><code>text</code></td>
         <td>none</td>
-        <td>Custom header text; takes precedence over <code>license</code>.</td>
+        <td>Custom header text; takes precedence over <code>license</code>. With the <code>"block"</code> style it must not contain <code>/*</code> or <code>*/</code>.</td>
        </tr>
        <tr>
         <td><code>commentStyle</code></td>
