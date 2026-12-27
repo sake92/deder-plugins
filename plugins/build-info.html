@@ -87,6 +87,47 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
   }
 }
 </code></pre>
+     <h2 id="generated-code">Generated code<a href="#generated-code" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Scala modules get a <code>BuildInfo</code> object, Java modules a <code>BuildInfo</code> class with static fields, both with a <code>toMap</code>:</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Field</th>
+        <th>Value</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>moduleName</code></td>
+        <td>the module id</td>
+       </tr>
+       <tr>
+        <td><code>moduleVersion</code></td>
+        <td>the version of the module's <code>pomSettings</code>, or <code>0.1.0-SNAPSHOT</code> for a module without them</td>
+       </tr>
+       <tr>
+        <td><code>scalaVersion</code></td>
+        <td>Scala modules only</td>
+       </tr>
+       <tr>
+        <td><code>javaVersion</code></td>
+        <td>version of the Java that runs Deder</td>
+       </tr>
+       <tr>
+        <td><code>gitHead</code></td>
+        <td>commit hash, with <code>includeGitHash = true</code></td>
+       </tr>
+       <tr>
+        <td><code>builtAtMillis</code></td>
+        <td>build time, with <code>includeTimestamp = true</code></td>
+       </tr>
+       <tr>
+        <td>each key of <code>extra</code></td>
+        <td>its value</td>
+       </tr>
+      </tbody>
+     </table>
+     <p>A key of <code>extra</code> that is not a plain name, like <code>build-number</code>, is in backticks in Scala. In Java it is only in <code>toMap()</code>.</p>
      <h2 id="schema">Schema<a href="#schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <ul>
       <li><a href="https://github.com/sake92/deder-plugins/blob/main/deder-build-info/pkl/BuildInfoPlugin.pkl">source</a>, published as the Pkl package <code>package://sake92.github.io/deder-plugins/pkl/build-info@&lt;version&gt;</code></li>
@@ -103,6 +144,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        <ul>
         <li><a href="#build-info">Build Info</a>
          <ul>
+          <li><a href="#generated-code">Generated code</a></li>
           <li><a href="#schema">Schema</a></li>
           <li><a href="#tasks">Tasks</a></li>
          </ul></li>
