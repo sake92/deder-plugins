@@ -58,7 +58,7 @@ The repo contains three Deder plugins, each in its own subdirectory:
 | `deder-avro/` | `avro` | Scala case classes from Avro schemas, with avrohugger in a forked JVM |
 
 Each plugin follows the same structure:
-- `pkl/*Plugin.pkl` — the Pkl schema users import in their `deder.pkl` (`import "@<name>/<Name>Plugin.pkl"`), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/<name>@<version>`. `pkl/PklProject` amends the shared `PluginPklProject.pkl` (which depends on the Deder config package, `@deder/DederPlugins.pkl`); commit `pkl/PklProject.deps.json` (`pkl project resolve`), code generation needs it. The release workflow publishes the packages: zips on the GitHub release, metadata committed to `docs/static/pkl/` (GitHub Pages). A published package never changes.
+- `pkl/*Plugin.pkl` — the Pkl schema users import in their `deder.pkl` (`import "@<name>/<Name>Plugin.pkl"`), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/<name>@<version>`. `pkl/PklProject` amends the shared `PluginPklProject.pkl` (which depends on the Deder config package, `@deder/DederPlugins.pkl`); commit `pkl/PklProject.deps.json` (`pkl project resolve`), code generation needs it. The release workflow publishes the packages of the released plugins (see Releasing in `CONTRIBUTING.md`): zips on the GitHub release, metadata committed to `docs/static/pkl/` (GitHub Pages). A published package never changes.
 - `src/ba/sake/deder/<plugin>/` — Scala 3 implementation; the entry point is `*PluginImpl extends ba.sake.deder.plugin.DederPlugin`, registered in `resources/META-INF/services/ba.sake.deder.plugin.DederPlugin`
 - `test/` — munit `FunSuite` tests
 - `examples/consumer/` — minimal project consuming the published plugin
