@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Build and run Play Framework apps">
+  <title>Play | Deder Plugins</title>
+  <link rel="canonical" href="https://sake92.github.io/deder-plugins/plugins/play.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Play">
+  <meta property="og:description" content="Build and run Play Framework apps">
+  <meta property="og:url" content="https://sake92.github.io/deder-plugins/plugins/play.html">
+  <meta property="og:site_name" content="Deder Plugins">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Play">
+  <meta name="twitter:description" content="Build and run Play Framework apps">
+  <link rel="shortcut icon" href="https://sake92.github.io/deder-plugins/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/deder-plugins/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/deder-plugins/">Deder Plugins</a>
+    <div></div>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="play">Play<a href="#play" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>Builds <a href="https://www.playframework.com/">Play Framework</a> 3.0 apps, with Scala 2.13 or 3. It compiles <code>conf/routes</code> to Scala code and puts the files of <code>public/</code> on the classpath, like Play's sbt plugin does. The <a href="twirl.html">Twirl plugin</a> compiles the templates.</p>
+     <p>Add both packages to your project's <code>PklProject</code>, next to Deder's (see <a href="https://sake92.github.io/deder/reference/pkl-project.html">Pkl packages</a>). The Play plugin is not in a release yet; replace <code>&lt;version&gt;</code> with the first one that has it:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">dependencies</span> {
+  [<span class="hljs-string">"deder"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder/pkl/config@0.28.0"</span> }
+  [<span class="hljs-string">"play"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder-plugins/pkl/play@&lt;version&gt;"</span> }
+  [<span class="hljs-string">"twirl"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder-plugins/pkl/twirl@&lt;version&gt;"</span> }
+}
+</code></pre>
+     <p>Both plugins are <a href="../index.html">published only as snapshots</a>, so your <code>deder.pkl</code> also needs the Sonatype snapshots repository.</p>
+     <p>A Play app with the usual layout (<code>app/</code>, <code>conf/</code>, <code>public/</code> and <code>test/</code>):</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta">amends <span class="hljs-string">"@deder/DederProject.pkl"</span></span>
+
+<span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"@play/PlayPlugin.pkl"</span> <span class="hljs-keyword">as</span> Play</span>
+<span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"@twirl/TwirlPlugin.pkl"</span> <span class="hljs-keyword">as</span> T</span>
+
+<span class="hljs-keyword">local</span> <span class="hljs-keyword">const</span> <span class="hljs-property">playVersion</span> = <span class="hljs-string">"3.0.12"</span>
+
+<span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> Play.<span class="hljs-property">PlayPlugin</span> {}
+  <span class="hljs-keyword">new</span> T.<span class="hljs-property">TwirlPlugin</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">modules</span> {
+        [<span class="hljs-string">"web"</span>] {
+          <span class="hljs-property">inputDirs</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Listing</span> { <span class="hljs-string">"app"</span> }
+          <span class="hljs-comment">// the same imports as Play's sbt plugin</span>
+          <span class="hljs-property">imports</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Listing</span> {
+            <span class="hljs-string">"models._"</span>
+            <span class="hljs-string">"controllers._"</span>
+            <span class="hljs-string">"play.api.i18n._"</span>
+            <span class="hljs-string">"views.%format%._"</span>
+            <span class="hljs-string">"play.api.templates.PlayMagic._"</span>
+            <span class="hljs-string">"play.api.mvc._"</span>
+            <span class="hljs-string">"play.api.data._"</span>
+          }
+          <span class="hljs-property">constructorAnnotations</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Listing</span> { <span class="hljs-string">"@javax.inject.Inject()"</span> }
+        }
+      }
+    }
+  }
+}
+
+<span class="hljs-keyword">local</span> <span class="hljs-keyword">const</span> <span class="hljs-property">app</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">ScalaModule</span> {
+  <span class="hljs-property">id</span> = <span class="hljs-string">"web"</span>
+  <span class="hljs-property">root</span> = <span class="hljs-string">"."</span>
+  <span class="hljs-property">scalaVersion</span> = <span class="hljs-string">"3.9.0"</span>
+  <span class="hljs-property">sources</span> = <span class="hljs-property">new</span> { <span class="hljs-string">"app"</span> }
+  <span class="hljs-property">resources</span> = <span class="hljs-property">new</span> { <span class="hljs-string">"conf"</span> }
+  <span class="hljs-comment">// Play generates a routes.java that uses generated Scala classes</span>
+  <span class="hljs-property">compileOrder</span> = <span class="hljs-string">"mixed"</span>
+  <span class="hljs-property">mainClass</span> = <span class="hljs-string">"play.core.server.ProdServerStart"</span>
+  <span class="hljs-property">deps</span> {
+    <span class="hljs-string">"org.playframework::play-guice:<span class="hljs-subst">\(playVersion)</span>"</span>
+    <span class="hljs-string">"org.playframework::play-pekko-http-server:<span class="hljs-subst">\(playVersion)</span>"</span>
+    <span class="hljs-string">"org.playframework::play-logback:<span class="hljs-subst">\(playVersion)</span>"</span>
+  }
+}
+
+<span class="hljs-property">modules</span> {
+  app
+  <span class="hljs-keyword">new</span> <span class="hljs-property">ScalaTestModule</span> {
+    <span class="hljs-property">id</span> = <span class="hljs-string">"web-test"</span>
+    <span class="hljs-property">root</span> = <span class="hljs-string">"."</span>
+    <span class="hljs-property">scalaVersion</span> = app.<span class="hljs-property">scalaVersion</span>
+    <span class="hljs-property">sources</span> = <span class="hljs-property">new</span> { <span class="hljs-string">"test"</span> }
+    <span class="hljs-property">resources</span> = <span class="hljs-property">new</span> {}
+    <span class="hljs-property">moduleDeps</span> { app }
+    <span class="hljs-property">deps</span> {
+      <span class="hljs-string">"org.scalatestplus.play::scalatestplus-play:7.0.2"</span>
+    }
+  }
+}
+</code></pre>
+     <p>Notes on the module:</p>
+     <ul>
+      <li><code>compileOrder = "mixed"</code> is needed because Play generates a <code>routes.java</code> that uses generated Scala classes. The plugin warns when it is missing. You can also set <code>reverseRouter = false</code>.</li>
+      <li>Play needs a server: <code>play-pekko-http-server</code> or <code>play-netty-server</code>.</li>
+      <li>For a Java app, set <code>routesImports = new Listing { "controllers.Assets.Asset"; "play.libs.F" }</code>, and use the template imports of <a href="https://github.com/playframework/playframework/blob/3.0.x/dev-mode/play-build-link/src/main/java/play/TemplateImports.java">Play's Java plugin</a> in the Twirl plugin.</li>
+     </ul>
+     <h2 id="running">Running<a href="#running" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <pre><code class="language-sh hljs language-bash" data-highlighted="yes">deder <span class="hljs-built_in">exec</span> -t run -m web          <span class="hljs-comment"># http://localhost:9000</span>
+deder <span class="hljs-built_in">exec</span> -t run -m web --watch  <span class="hljs-comment"># restarts the app when a file changes</span>
+PLAY_HTTP_PORT=9001 deder <span class="hljs-built_in">exec</span> -t run -m web
+</code></pre>
+     <p>The app runs in Play's production mode, so <code>conf/application.conf</code> needs a secret. Turn off the PID file too, or the app will not start again after it was killed:</p>
+     <pre><code class="language- hljs language-pkl" data-highlighted="yes">play.<span class="hljs-property">http</span>.<span class="hljs-property">secret</span>.<span class="hljs-property">key</span> = <span class="hljs-string">"only-for-development-change-me-in-production"</span>
+play.<span class="hljs-property">http</span>.<span class="hljs-property">secret</span>.<span class="hljs-property">key</span> = ${?APPLICATION_SECRET}
+play.<span class="hljs-property">server</span>.<span class="hljs-property">pidfile</span>.<span class="hljs-property">path</span> = <span class="hljs-string">"/dev/null"</span>
+</code></pre>
+     <p>To package the app as a zip, a <code>.deb</code> or a container image, add the <a href="packager.html">Packager plugin</a>.</p>
+     <h2 id="tasks">Tasks<a href="#tasks" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <table>
+      <thead>
+       <tr>
+        <th>Task</th>
+        <th>What it does</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>playRoutesFiles</code></td>
+        <td>Lists the routes files: <code>routes</code> and <code>*.routes</code>, directly in <code>routesDirs</code>.</td>
+       </tr>
+       <tr>
+        <td><code>playRoutes</code></td>
+        <td>Compiles them and adds the generated code to the module's sources. Cached.</td>
+       </tr>
+       <tr>
+        <td><code>playAssetsFiles</code></td>
+        <td>Lists the files in <code>assetsDirs</code>, without hidden ones.</td>
+       </tr>
+       <tr>
+        <td><code>playAssets</code></td>
+        <td>Adds them to the module's resources, in <code>public/</code>. Only for modules that depend on Play. Cached.</td>
+       </tr>
+       <tr>
+        <td><code>playConfig</code></td>
+        <td>The module's merged config. It exists so that a config change runs the other tasks again.</td>
+       </tr>
+      </tbody>
+     </table>
+     <p>They exist for Scala modules, not for their test modules. The routes compiler runs in the Deder server, in its own classloader, and its JARs never reach your classpath. An error in a routes file fails the build with its file, line and column.</p>
+     <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. An override replaces the default. Paths are relative to the module root.</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Field</th>
+        <th>Default</th>
+        <th>Purpose</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>enabled</code></td>
+        <td><code>true</code></td>
+        <td>Use the plugin for this module.</td>
+       </tr>
+       <tr>
+        <td><code>playVersion</code></td>
+        <td><code>"3.0.12"</code></td>
+        <td>Routes compiler version. Keep it equal to your Play version.</td>
+       </tr>
+       <tr>
+        <td><code>routesDirs</code></td>
+        <td><code>{ "conf" }</code></td>
+        <td>Directories with routes files.</td>
+       </tr>
+       <tr>
+        <td><code>routesImports</code></td>
+        <td><code>{ "controllers.Assets.Asset" }</code></td>
+        <td>Imports added to the generated routers.</td>
+       </tr>
+       <tr>
+        <td><code>reverseRouter</code></td>
+        <td><code>true</code></td>
+        <td>Generate the reverse router, e.g. <code>routes.HomeController.index()</code>.</td>
+       </tr>
+       <tr>
+        <td><code>jsReverseRouter</code></td>
+        <td><code>true</code></td>
+        <td>Generate the JavaScript reverse router.</td>
+       </tr>
+       <tr>
+        <td><code>namespaceReverseRouter</code></td>
+        <td><code>false</code></td>
+        <td>Put the reverse router in the package of its routes file, e.g. <code>admin.controllers.routes</code> for <code>admin.routes</code>.</td>
+       </tr>
+       <tr>
+        <td><code>assetsDirs</code></td>
+        <td><code>{ "public" }</code></td>
+        <td>Directories with static files.</td>
+       </tr>
+      </tbody>
+     </table>
+     <h2 id="not-supported">Not supported<a href="#not-supported" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li>Play's development mode: reloading on a browser refresh, and compile errors shown in the browser. <code>run --watch</code> restarts the whole app instead.</li>
+      <li>sbt-web asset processing: LESS, minification, digests, gzip, and WebJars extracted to <code>public/lib</code>.</li>
+      <li>Reverse routes aggregated from several modules (<code>playAggregateReverseRoutes</code> in sbt).</li>
+     </ul>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#play">Play</a>
+         <ul>
+          <li><a href="#running">Running</a></li>
+          <li><a href="#tasks">Tasks</a></li>
+          <li><a href="#configuration">Configuration</a></li>
+          <li><a href="#not-supported">Not supported</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <style>
+  body > footer.site-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-block: 1.5rem 2rem;
+  }
+
+  .site-footer__identity {
+    display: grid;
+    gap: .1rem;
+  }
+
+  .site-footer__identity strong {
+    color: var(--pico-color);
+    font-size: 1rem;
+  }
+
+  .site-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem;
+  }
+
+  .site-footer__links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    min-height: 2.75rem;
+    padding: .55rem .85rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: .7rem;
+    background: var(--pico-card-background-color);
+    color: var(--pico-color);
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    transition: border-color .15s ease, background-color .15s ease, transform .15s ease;
+  }
+
+  .site-footer__links a:hover {
+    border-color: var(--pico-primary);
+    background: var(--pico-secondary-background);
+    color: var(--pico-color);
+    transform: translateY(-2px);
+  }
+
+  .site-footer__links a:focus-visible {
+    outline: 2px solid var(--pico-primary);
+    outline-offset: 3px;
+  }
+
+  .site-footer__links svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    flex: none;
+  }
+
+  .site-footer__links a[href*="discord"] svg {
+    color: #5865f2;
+  }
+
+  @media (max-width: 600px) {
+    body > footer.site-footer {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 1rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-footer__links a { transition: none; }
+    .site-footer__links a:hover { transform: none; }
+  }
+</style>
+  <footer class="pico container site-footer">
+   <div class="site-footer__identity">
+    <strong>Deder Plugins</strong> <span>Official plugins for the Deder build tool</span>
+   </div>
+   <nav class="site-footer__links" aria-label="Community links">
+    <a href="https://github.com/sake92/deder-plugins" target="_blank" rel="noopener noreferrer"> 
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23A10.94 10.94 0 0 1 12.03 5.79c1.02 0 2.04.135 3 .405 2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57C20.595 21.795 24 17.31 24 12 24 5.37 18.63 0 12 0Z" />
+     </svg> 
+     <span>GitHub</span> 
+    </a> <a href="https://discord.gg/g9KVY3WkMG" target="_blank" rel="noopener noreferrer"> 
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <path d="M19.73 5.29a17.4 17.4 0 0 0-4.27-1.32 12.1 12.1 0 0 0-.55 1.12 16.1 16.1 0 0 0-4.82 0 12.1 12.1 0 0 0-.55-1.12 17.4 17.4 0 0 0-4.27 1.32C2.57 9.29 1.84 13.2 2.2 17.05a17.7 17.7 0 0 0 5.23 2.67c.42-.57.8-1.17 1.12-1.8a11 11 0 0 1-1.7-.82c.14-.1.27-.21.4-.32 3.28 1.54 6.83 1.54 10.07 0 .13.11.26.22.4.32-.54.32-1.11.59-1.7.82.32.63.7 1.23 1.12 1.8a17.7 17.7 0 0 0 5.24-2.67c.42-4.46-.72-8.34-3.1-11.76ZM8.94 14.68c-.98 0-1.78-.89-1.78-1.98 0-1.1.78-1.99 1.78-1.99s1.8.9 1.78 1.99c0 1.09-.79 1.98-1.78 1.98Zm6.12 0c-.98 0-1.78-.89-1.78-1.98 0-1.1.78-1.99 1.78-1.99s1.8.9 1.78 1.99c0 1.09-.79 1.98-1.78 1.98Z" />
+     </svg> 
+     <span>Discord</span> 
+    </a>
+   </nav>
+  </footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/deder-plugins/scripts/code-copy.js"></script>
+ </body>
+</html>
