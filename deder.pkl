@@ -16,6 +16,7 @@ local const versions = new {
   missinglink = "0.2.11"
   twirl = "2.0.9"
   caliban = "3.2.1"
+  avrohugger = "2.19.0"
   // missinglink-core brings ASM 9.6, which cannot read class files of JDK 23+
   asm = "9.11.1"
   // Must match the Pkl version of dederPluginApi: deder-pkl tests run this code generator
@@ -531,6 +532,28 @@ local const calibanModules =
     }
   }.get
 
+local const avroModules =
+  new CreateScalaModules {
+    root = "deder-avro"
+    id = "deder-avro"
+    layout = "default"
+    template = (pluginModuleBase) {
+      deps {
+        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
+        // Only for AvroWorker, which runs in its own JVM with avrohugger of the module's avrohuggerVersion.
+        // Not in compileOnlyDeps, for the same reason as in deder-caliban
+        "com.julianpeeters::avrohugger-core:\(versions.avrohugger)"
+        "com.julianpeeters::avrohugger-filesorter:\(versions.avrohugger)"
+      }
+      pomSettings = pom("deder-avro", "Deder Avro Plugin", "Deder plugin for generating Scala code from Avro schemas")
+      publish = true
+      publishTo = publishRepo
+    }
+    testTemplate = (template.asTest()) {
+      deps { "org.scalameta::munit:\(versions.munit)" }
+    }
+  }.get
+
 modules {
   ...owaspModules.all
   ...pluginModules.all
@@ -553,4 +576,5 @@ modules {
   ...missinglinkModules.all
   ...twirlModules.all
   ...calibanModules.all
+  ...avroModules.all
 }

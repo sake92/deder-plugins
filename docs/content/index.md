@@ -48,7 +48,7 @@ Each plugin also has an `examples/` folder in this GitHub repository.
 
 Only the most used plugins are released to Maven Central.
 These are published only as snapshots:
-Caliban, Header, JaCoCo, JMH, mdoc, missinglink, OWASP Dependency-Check, Protobuf, Scoverage, Smithy4s, Sourcegen, Spring Boot and Twirl.
+Avro, Caliban, Header, JaCoCo, JMH, mdoc, missinglink, OWASP Dependency-Check, Protobuf, Scoverage, Smithy4s, Sourcegen, Spring Boot and Twirl.
 
 To use a snapshot, add the Sonatype snapshots repository to your `deder.pkl`:
 
@@ -104,3 +104,5 @@ repositories {
 | Compiles Twirl templates (HTML, text, XML, JavaScript) to Scala code. | |
 | **[Caliban](plugins/caliban.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-caliban/pkl/CalibanPlugin.pkl) |
 | Generates Caliban GraphQL clients and server types from GraphQL schemas. | |
+| **[Avro](plugins/avro.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-avro/pkl/AvroPlugin.pkl) |
+| Generates Scala case classes from Avro schemas. | |

@@ -54,6 +54,7 @@ The repo contains three Deder plugins, each in its own subdirectory:
 | `deder-missinglink/` | `missinglink` | Finds calls to classes and methods missing from the runtime classpath |
 | `deder-twirl/` | `twirl` | Compiles Twirl templates to Scala code, with the Twirl compiler in an isolated classloader |
 | `deder-caliban/` | `caliban` | Caliban GraphQL clients and server types, with caliban-codegen in a forked JVM |
+| `deder-avro/` | `avro` | Scala case classes from Avro schemas, with avrohugger in a forked JVM |
 
 Each plugin follows the same structure:
 - `pkl/*Plugin.pkl` — the Pkl schema users import in their `deder.pkl` (`import "@<name>/<Name>Plugin.pkl"`), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/<name>@<version>`. `pkl/PklProject` amends the shared `PluginPklProject.pkl` (which depends on the Deder config package, `@deder/DederPlugins.pkl`); commit `pkl/PklProject.deps.json` (`pkl project resolve`), code generation needs it. The release workflow publishes the packages: zips on the GitHub release, metadata committed to `docs/static/pkl/` (GitHub Pages). A published package never changes.

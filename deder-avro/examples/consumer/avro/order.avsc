@@ -1,0 +1,13 @@
+{
+  "type": "record",
+  "name": "Order",
+  "namespace": "example.shop",
+  "doc": "An order of a customer.",
+  "fields": [
+    { "name": "id", "type": { "type": "string", "logicalType": "uuid" } },
+    { "name": "customer", "type": "example.shop.Customer" },
+    { "name": "total", "type": { "type": "bytes", "logicalType": "decimal", "precision": 9, "scale": 2 } },
+    { "name": "reference", "type": ["int", "string"] },
+    { "name": "note", "type": ["null", "string"], "default": null }
+  ]
+}

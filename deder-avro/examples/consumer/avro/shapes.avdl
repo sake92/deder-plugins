@@ -1,0 +1,9 @@
+@namespace("example.shapes")
+protocol Shapes {
+  enum Color { RED, GREEN }
+
+  record Circle {
+    double radius;
+    Color color;
+  }
+}
