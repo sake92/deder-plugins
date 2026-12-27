@@ -119,7 +119,7 @@ Set fields in `defaults` or override them in `modules["module-id"]`. In an overr
 | `version` | version of the module's `pomSettings`, if any | Version in the package name. Without one the package is just `<name>`. |
 | `mainClass` | the module's main class | Main class the launchers run. |
 | `jvmOptions` | `{}` | JVM options the launchers pass to `java`, before `JAVA_OPTS`. |
-| `mappings` | `{}` | Extra files and directories: path relative to the module root, to path in the package. |
+| `mappings` | `{}` | Extra files and directories: path relative to the module root, to path in the package. Files get the usual permissions there, so everyone can read them: the plugin warns about private ones (e.g. mode `600`). |
 | `extraClasspath` | `{}` | Paths in the package on the classpath before the JARs, e.g. `"conf"`. See [Classpath](#classpath). |
 | `extraLaunchers` | `{}` | More launchers: name to main class. |
 | `launcherEnv` | `{}` | Environment variables the launchers set when not set already. |
