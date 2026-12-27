@@ -46,4 +46,61 @@ class SourceModuleResolverSuite extends munit.FunSuite {
       Seq(dir / "resources" / "App.pkl", dir / "resources" / "Common.pkl")
     )
   }
+
+  root.test("watched files include local files that are imported, amended, extended or read, also indirectly") { dir =>
+    os.write.over(
+      dir / "resources" / "App.pkl",
+      """amends "../base/Base.pkl"
+        |import "../common/A.pkl" as A
+        |import "https://example.com/Remote.pkl"
+        |import "@dep/Dep.pkl"
+        |import "../common/Missing.pkl"
+        |local all = import*("../globbed/*.pkl")
+        |motd = read?("../common/motd.txt")
+        |up = import(".../shared/Up.pkl")
+        |""".stripMargin
+    )
+    os.write(dir / "base" / "Base.pkl", "", createFolders = true)
+    os.write(dir / "common" / "A.pkl", """extends "sub/B.pkl"""", createFolders = true)
+    os.write(dir / "common" / "sub" / "B.pkl", """import "../A.pkl"""", createFolders = true) // a cycle
+    os.write(dir / "common" / "motd.txt", """import "Unrelated.pkl"""")
+    os.write(dir / "common" / "Unrelated.pkl", "")
+    os.write(dir / "globbed" / "G.pkl", "", createFolders = true)
+    os.write(dir / "shared" / "Up.pkl", "", createFolders = true)
+    assertEquals(
+      SourceModuleResolver.watchedFiles(dir, Seq("resources/App.pkl")),
+      Seq(
+        dir / "base" / "Base.pkl",
+        dir / "common" / "A.pkl",
+        dir / "common" / "motd.txt",
+        dir / "common" / "sub" / "B.pkl",
+        dir / "globbed" / "G.pkl",
+        dir / "resources" / "App.pkl",
+        dir / "resources" / "Common.pkl",
+        dir / "shared" / "Up.pkl"
+      ).sorted
+    )
+  }
+
+  root.test("watched files include the Pkl project and its local dependencies") { dir =>
+    os.write(dir / "PklProject", "")
+    os.write(
+      dir / "PklProject.deps.json",
+      """{ "resolvedDependencies": {
+        |  "package://example.com/lib@1": { "type": "local", "uri": "projectpackage://example.com/lib@1.0.0", "path": "lib" }
+        |} }""".stripMargin
+    )
+    os.write(dir / "lib" / "PklProject", "", createFolders = true)
+    os.write(dir / "lib" / "nested" / "Lib.pkl", "", createFolders = true)
+    assertEquals(
+      SourceModuleResolver.watchedFiles(dir, Seq("other/Other.pkl")),
+      Seq(
+        dir / "PklProject",
+        dir / "PklProject.deps.json",
+        dir / "lib" / "PklProject",
+        dir / "lib" / "nested" / "Lib.pkl",
+        dir / "other" / "Other.pkl"
+      ).sorted
+    )
+  }
 }

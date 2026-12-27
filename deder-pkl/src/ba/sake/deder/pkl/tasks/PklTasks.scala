@@ -26,7 +26,10 @@ object PklTasks {
         val resolved = PklConfigNormalizer.normalize(ctx.module.id, config)
         if !resolved.enabled then Seq.empty
         else
-          SourceModuleResolver.watchedFiles(moduleRoot(ctx.projectRoot, ctx.module), resolved.javaCodegen.sourceModules)
+          // Deder tracks only files in the project
+          SourceModuleResolver
+            .watchedFiles(moduleRoot(ctx.projectRoot, ctx.module), resolved.javaCodegen.sourceModules)
+            .filter(_.startsWith(ctx.projectRoot))
       }
 
   /** The plugin config is not an input Deder tracks: the cached code generator depends on this task, so it runs again
