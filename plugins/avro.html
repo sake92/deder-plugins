@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Generate Scala case classes from Avro schemas">
+  <title>Avro | Deder Plugins</title>
+  <link rel="canonical" href="https://sake92.github.io/deder-plugins/plugins/avro.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Avro">
+  <meta property="og:description" content="Generate Scala case classes from Avro schemas">
+  <meta property="og:url" content="https://sake92.github.io/deder-plugins/plugins/avro.html">
+  <meta property="og:site_name" content="Deder Plugins">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Avro">
+  <meta name="twitter:description" content="Generate Scala case classes from Avro schemas">
+  <link rel="shortcut icon" href="https://sake92.github.io/deder-plugins/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/deder-plugins/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/deder-plugins/">Deder Plugins</a>
+    <div></div>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="avro">Avro<a href="#avro" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>Generates Scala case classes from <a href="https://avro.apache.org/">Avro</a> schemas with <a href="https://github.com/julianpeeters/avrohugger">avrohugger</a>, like sbt-avrohugger and mill-avro do.</p>
+     <p>Add the plugin's package to your project's <code>PklProject</code>, next to Deder's (see <a href="https://sake92.github.io/deder/reference/pkl-project.html">Pkl packages</a>):</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">dependencies</span> {
+  [<span class="hljs-string">"deder"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder/pkl/config@0.28.0"</span> }
+  [<span class="hljs-string">"avro"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder-plugins/pkl/avro@0.10.0"</span> }
+}
+</code></pre>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"@avro/AvroPlugin.pkl"</span> <span class="hljs-keyword">as</span> A</span>
+
+<span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> A.<span class="hljs-property">AvroPlugin</span> {}
+}
+
+<span class="hljs-property">modules</span> {
+  <span class="hljs-keyword">new</span> <span class="hljs-property">ScalaModule</span> {
+    <span class="hljs-property">id</span> = <span class="hljs-string">"app"</span>
+    <span class="hljs-property">scalaVersion</span> = <span class="hljs-string">"3.9.0"</span>
+  }
+}
+</code></pre>
+     <p>Put your Avro files in the module's <code>avro/</code> directory (<code>src/main/avro/</code> with the Maven layout). There is nothing to run by hand: <code>compile</code> generates the code first, and generates it again only when an Avro file or the config changes.</p>
+     <p>The namespace of a schema becomes the package. <code>avro/customer.avsc</code>:</p>
+     <pre><code class="language-json hljs" data-highlighted="yes"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"record"</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"name"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"Customer"</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"namespace"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"example.shop"</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"fields"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span> <span class="hljs-attr">"name"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"name"</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"string"</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span> <span class="hljs-attr">"name"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"tags"</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"array"</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">"items"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"string"</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">"default"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span> <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span>
+</code></pre>
+     <p>becomes:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">package</span> example.shop
+
+<span class="hljs-keyword">final</span> <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Customer</span>(<span class="hljs-params">name: <span class="hljs-type">String</span>, tags: <span class="hljs-type">Seq</span>[<span class="hljs-type">String</span>] = <span class="hljs-type">Seq</span>(</span>))</span>
+</code></pre>
+     <p>The plugin reads these files:</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Extension</th>
+        <th>Content</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>.avsc</code></td>
+        <td>A JSON schema. It can use types of other <code>.avsc</code> files by full name, in any order.</td>
+       </tr>
+       <tr>
+        <td><code>.avdl</code></td>
+        <td>Avro IDL. Types of other files need an <code>import</code>, relative to the file.</td>
+       </tr>
+       <tr>
+        <td><code>.avpr</code></td>
+        <td>A JSON protocol.</td>
+       </tr>
+       <tr>
+        <td><code>.avro</code></td>
+        <td>A data file: its schema is used.</td>
+       </tr>
+      </tbody>
+     </table>
+     <h2 id="tasks">Tasks<a href="#tasks" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <table>
+      <thead>
+       <tr>
+        <th>Task</th>
+        <th>What it does</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>avroSourceFiles</code></td>
+        <td>Lists the Avro files in <code>inputDirs</code>.</td>
+       </tr>
+       <tr>
+        <td><code>avroGenerate</code></td>
+        <td>Runs avrohugger and adds the generated code to the module's sources. Cached.</td>
+       </tr>
+       <tr>
+        <td><code>avroConfig</code></td>
+        <td>The module's merged config and Scala version. It exists so that a config change regenerates the code.</td>
+       </tr>
+      </tbody>
+     </table>
+     <p>They exist for Scala, Scala.js and Scala Native modules, and their test modules. Generated files go to <code>.deder/out/&lt;module&gt;/avroGenerate/</code>.</p>
+     <h2 id="formats">Formats<a href="#formats" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li><code>standard</code> (the default) generates plain case classes, which need no library. Use it with your own or a library's serialization.</li>
+      <li><code>specific</code> generates case classes that extend Avro's <code>SpecificRecordBase</code>, for Avro's own serialization, e.g. with Kafka. Their fields are mutable (<code>var</code>), and enums are Java enums.</li>
+     </ul>
+     <p>The plugin doesn't add libraries to your module. The <code>specific</code> format needs <code>avro</code>:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> A.<span class="hljs-property">AvroPlugin</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">modules</span> {
+        [<span class="hljs-string">"events"</span>] { <span class="hljs-property">format</span> = <span class="hljs-string">"specific"</span> }
+      }
+    }
+  }
+}
+
+<span class="hljs-property">modules</span> {
+  <span class="hljs-keyword">new</span> <span class="hljs-property">ScalaModule</span> {
+    <span class="hljs-property">id</span> = <span class="hljs-string">"events"</span>
+    <span class="hljs-property">scalaVersion</span> = <span class="hljs-string">"3.9.0"</span>
+    <span class="hljs-property">jvmOptions</span> { <span class="hljs-string">"-Dorg.apache.avro.SERIALIZABLE_PACKAGES=example.events"</span> }
+    <span class="hljs-property">deps</span> {
+      <span class="hljs-string">"org.apache.avro:avro:1.12.2"</span>
+    }
+  }
+}
+</code></pre>
+     <p>Avro 1.12.2 loads generated classes only from packages you trust. Without the <code>jvmOptions</code> line above, reading or writing them fails with <code>SecurityException: Forbidden example.events.Event!</code>.</p>
+     <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. An override replaces the default, the fields of <code>types</code> one by one. Paths are relative to the module root.</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Field</th>
+        <th>Default</th>
+        <th>Purpose</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>enabled</code></td>
+        <td><code>true</code></td>
+        <td>Generate code for this module.</td>
+       </tr>
+       <tr>
+        <td><code>avrohuggerVersion</code></td>
+        <td><code>"2.19.0"</code></td>
+        <td>avrohugger version.</td>
+       </tr>
+       <tr>
+        <td><code>inputDirs</code></td>
+        <td><code>{}</code></td>
+        <td>Directories with Avro files. Empty means <code>avro</code>, or <code>src/main/avro</code> / <code>src/test/avro</code> with the Maven layout.</td>
+       </tr>
+       <tr>
+        <td><code>format</code></td>
+        <td><code>"standard"</code></td>
+        <td><code>standard</code> or <code>specific</code>, see above.</td>
+       </tr>
+       <tr>
+        <td><code>namespaceMapping</code></td>
+        <td><code>{}</code></td>
+        <td>Packages for Avro namespaces, e.g. <code>["com.example"] = "example.model"</code>. A <code>*</code> at the end matches a prefix: <code>["com.example.*"]</code>.</td>
+       </tr>
+       <tr>
+        <td><code>types</code></td>
+        <td><code>{}</code></td>
+        <td>Scala types of Avro types, see below.</td>
+       </tr>
+      </tbody>
+     </table>
+     <h3 id="types">Types<a href="#types" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h3>
+     <p>The values are avrohugger's names. The first one is the default.</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Field</th>
+        <th>Values</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>recordType</code></td>
+        <td><code>ScalaCaseClass</code>, <code>ScalaCaseClassWithSchema</code></td>
+       </tr>
+       <tr>
+        <td><code>fixedType</code></td>
+        <td><code>ScalaCaseClassWrapper</code>, <code>ScalaCaseClassWrapperWithSchema</code></td>
+       </tr>
+       <tr>
+        <td><code>enumType</code></td>
+        <td><code>ScalaEnumeration</code>, <code>JavaEnum</code>, <code>ScalaCaseObjectEnum</code>, <code>EnumAsScalaString</code>, <code>Scala3Enum</code>. The <code>specific</code> format supports only <code>JavaEnum</code> (its default) and <code>EnumAsScalaString</code>.</td>
+       </tr>
+       <tr>
+        <td><code>unionType</code></td>
+        <td><code>OptionEitherShapelessCoproduct</code>, <code>OptionShapelessCoproduct</code>, <code>OptionalShapelessCoproduct</code>, <code>OptionScala3UnionType</code></td>
+       </tr>
+       <tr>
+        <td><code>arrayType</code></td>
+        <td><code>ScalaSeq</code>, <code>ScalaList</code>, <code>ScalaVector</code>, <code>ScalaArray</code></td>
+       </tr>
+       <tr>
+        <td><code>protocolType</code></td>
+        <td><code>NoTypeGenerated</code>, <code>ScalaADT</code> (the types of a protocol extend a sealed trait)</td>
+       </tr>
+       <tr>
+        <td><code>decimalType</code></td>
+        <td><code>ScalaBigDecimal</code>, <code>ScalaBigDecimalWithPrecision</code></td>
+       </tr>
+       <tr>
+        <td><code>decimalRoundingMode</code></td>
+        <td>None, or <code>HALF_UP</code>, <code>HALF_EVEN</code>, ... (the names of <code>BigDecimal.RoundingMode</code>)</td>
+       </tr>
+       <tr>
+        <td><code>dateType</code></td>
+        <td><code>JavaTimeLocalDate</code>, <code>JavaSqlDate</code>, <code>UnderlyingPrimitive</code> (Avro's <code>Int</code> or <code>Long</code>)</td>
+       </tr>
+       <tr>
+        <td><code>timeMillisType</code></td>
+        <td><code>JavaTimeLocalTime</code>, <code>JavaSqlTime</code>, <code>UnderlyingPrimitive</code></td>
+       </tr>
+       <tr>
+        <td><code>timeMicrosType</code></td>
+        <td><code>JavaTimeLocalTime</code>, <code>UnderlyingPrimitive</code></td>
+       </tr>
+       <tr>
+        <td><code>timestampMillisType</code></td>
+        <td><code>JavaTimeInstant</code>, <code>JavaSqlTimestamp</code>, <code>UnderlyingPrimitive</code></td>
+       </tr>
+       <tr>
+        <td><code>timestampMicrosType</code></td>
+        <td><code>JavaTimeZonedDateTime</code>, <code>UnderlyingPrimitive</code></td>
+       </tr>
+       <tr>
+        <td><code>localTimestampMillisType</code>, <code>localTimestampMicrosType</code></td>
+        <td><code>JavaTimeLocalDateTime</code>, <code>UnderlyingPrimitive</code></td>
+       </tr>
+      </tbody>
+     </table>
+     <p>The types <code>...WithSchema</code> need <code>avro</code>. <code>OptionEitherShapelessCoproduct</code> makes a union of two types an <code>Either</code>, and a larger one a shapeless 2 <code>Coproduct</code>, which needs shapeless and so Scala 2. For Scala 3, use union types and enums:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> A.<span class="hljs-property">AvroPlugin</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">defaults</span> {
+        <span class="hljs-property">types</span> {
+          <span class="hljs-property">unionType</span> = <span class="hljs-string">"OptionScala3UnionType"</span>
+          <span class="hljs-property">enumType</span> = <span class="hljs-string">"Scala3Enum"</span>
+        }
+      }
+    }
+  }
+}
+</code></pre>
+     <h2 id="how-it-works">How it works<a href="#how-it-works" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li>avrohugger runs in its own JVM. Its JARs never reach your classpath.</li>
+      <li>An Avro file with an error fails the build with its path, e.g. <code>avro/order.avsc: Undefined schema: example.shop.Custmer</code>.</li>
+     </ul>
+     <h2 id="limitations">Limitations<a href="#limitations" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li><code>.avsc</code> files that use each other's types fail: move those types to one file.</li>
+      <li>An <code>.avdl</code> file can import files outside <code>inputDirs</code>, but a change to only the imported file does not regenerate the code. Add its directory to <code>inputDirs</code>.</li>
+      <li><code>.avdl</code> imports are not looked up in the module's resources or dependencies.</li>
+      <li>Java modules are not supported.</li>
+     </ul>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#avro">Avro</a>
+         <ul>
+          <li><a href="#tasks">Tasks</a></li>
+          <li><a href="#formats">Formats</a></li>
+          <li><a href="#configuration">Configuration</a>
+           <ul>
+            <li><a href="#types">Types</a></li>
+           </ul></li>
+          <li><a href="#how-it-works">How it works</a></li>
+          <li><a href="#limitations">Limitations</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <style>
+  body > footer.site-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-block: 1.5rem 2rem;
+  }
+
+  .site-footer__identity {
+    display: grid;
+    gap: .1rem;
+  }
+
+  .site-footer__identity strong {
+    color: var(--pico-color);
+    font-size: 1rem;
+  }
+
+  .site-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem;
+  }
+
+  .site-footer__links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    min-height: 2.75rem;
+    padding: .55rem .85rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: .7rem;
+    background: var(--pico-card-background-color);
+    color: var(--pico-color);
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    transition: border-color .15s ease, background-color .15s ease, transform .15s ease;
+  }
+
+  .site-footer__links a:hover {
+    border-color: var(--pico-primary);
+    background: var(--pico-secondary-background);
+    color: var(--pico-color);
+    transform: translateY(-2px);
+  }
+
+  .site-footer__links a:focus-visible {
+    outline: 2px solid var(--pico-primary);
+    outline-offset: 3px;
+  }
+
+  .site-footer__links svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    flex: none;
+  }
+
+  .site-footer__links a[href*="discord"] svg {
+    color: #5865f2;
+  }
+
+  @media (max-width: 600px) {
+    body > footer.site-footer {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 1rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-footer__links a { transition: none; }
+    .site-footer__links a:hover { transform: none; }
+  }
+</style>
+  <footer class="pico container site-footer">
+   <div class="site-footer__identity">
+    <strong>Deder Plugins</strong> <span>Official plugins for the Deder build tool</span>
+   </div>
+   <nav class="site-footer__links" aria-label="Community links">
+    <a href="https://github.com/sake92/deder-plugins" target="_blank" rel="noopener noreferrer"> 
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23A10.94 10.94 0 0 1 12.03 5.79c1.02 0 2.04.135 3 .405 2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57C20.595 21.795 24 17.31 24 12 24 5.37 18.63 0 12 0Z" />
+     </svg> 
+     <span>GitHub</span> 
+    </a> <a href="https://discord.gg/g9KVY3WkMG" target="_blank" rel="noopener noreferrer"> 
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <path d="M19.73 5.29a17.4 17.4 0 0 0-4.27-1.32 12.1 12.1 0 0 0-.55 1.12 16.1 16.1 0 0 0-4.82 0 12.1 12.1 0 0 0-.55-1.12 17.4 17.4 0 0 0-4.27 1.32C2.57 9.29 1.84 13.2 2.2 17.05a17.7 17.7 0 0 0 5.23 2.67c.42-.57.8-1.17 1.12-1.8a11 11 0 0 1-1.7-.82c.14-.1.27-.21.4-.32 3.28 1.54 6.83 1.54 10.07 0 .13.11.26.22.4.32-.54.32-1.11.59-1.7.82.32.63.7 1.23 1.12 1.8a17.7 17.7 0 0 0 5.24-2.67c.42-4.46-.72-8.34-3.1-11.76ZM8.94 14.68c-.98 0-1.78-.89-1.78-1.98 0-1.1.78-1.99 1.78-1.99s1.8.9 1.78 1.99c0 1.09-.79 1.98-1.78 1.98Zm6.12 0c-.98 0-1.78-.89-1.78-1.98 0-1.1.78-1.99 1.78-1.99s1.8.9 1.78 1.99c0 1.09-.79 1.98-1.78 1.98Z" />
+     </svg> 
+     <span>Discord</span> 
+    </a>
+   </nav>
+  </footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/deder-plugins/scripts/code-copy.js"></script>
+ </body>
+</html>
