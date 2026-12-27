@@ -94,7 +94,7 @@ println(query.toGraphQL().query) <span class="hljs-comment">// query{user(id:"42
        </tr>
        <tr>
         <td><code>calibanConfig</code></td>
-        <td>The module's merged config (and the project's <code>.scalafmt.conf</code>). It exists so that a config change regenerates the code.</td>
+        <td>A hash of the module's merged config (and the project's <code>.scalafmt.conf</code>). It exists so that a config change regenerates the code.</td>
        </tr>
       </tbody>
      </table>
@@ -275,7 +275,7 @@ println(query.toGraphQL().query) <span class="hljs-comment">// query{user(id:"42
        </tr>
       </tbody>
      </table>
-     <p>Entries in <code>schemas</code> also have <code>file</code> or <code>url</code> (exactly one), <code>headers</code> for the introspection query, and <code>supportIsRepeatable</code> / <code>supportDeprecatedArgs</code>, which choose the fields that query asks for.</p>
+     <p>Entries in <code>schemas</code> also have <code>file</code> or <code>url</code> (exactly one; a <code>file</code> can be outside of <code>inputDirs</code>, and must exist), <code>headers</code> for the introspection query, and <code>supportIsRepeatable</code> / <code>supportDeprecatedArgs</code>, which choose the fields that query asks for.</p>
      <h2 id="limitations">Limitations<a href="#limitations" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <ul>
       <li>Caliban's compile-time code generation (<code>caliban-codegen-sbt</code>'s <code>CompileTimeCalibanServerPlugin</code>, a client generated from a Caliban API in another module) is not supported.</li>
