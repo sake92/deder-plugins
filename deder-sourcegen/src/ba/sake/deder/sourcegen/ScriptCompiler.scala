@@ -10,7 +10,7 @@ object ScriptCompiler:
     */
   def compile(
       sourceFiles: Seq[os.Path],
-      classpath: String,
+      classpath: Seq[os.Path],
       outputDir: os.Path,
       notifications: Logger
   ): Either[String, Unit] =
@@ -18,7 +18,7 @@ object ScriptCompiler:
     else
       val sourceArgs = sourceFiles.map(_.toString)
       val allArgs = Array(
-        "-classpath", classpath,
+        "-classpath", classpath.map(_.toString).mkString(java.io.File.pathSeparator),
         "-d", outputDir.toString
       ) ++ sourceArgs
 
@@ -38,3 +38,10 @@ object ScriptCompiler:
   ): Seq[os.Path] =
     val compilerDep = Dependency(s"org.scala-lang::scala3-compiler:$scalaVersion", scalaVersion)
     resolver(Seq(compilerDep))
+
+  /** The Scala library of the compiler that compiles the scripts, which is this plugin's and can be newer than the
+    * configured Scala version. The compiled scripts run with it.
+    */
+  def resolveScalaLibrary(resolver: Seq[Dependency] => Seq[os.Path]): Seq[os.Path] =
+    val version = dotty.tools.dotc.config.Properties.simpleVersionString
+    resolver(Seq(Dependency(s"org.scala-lang:scala3-library_3:$version", version)))
