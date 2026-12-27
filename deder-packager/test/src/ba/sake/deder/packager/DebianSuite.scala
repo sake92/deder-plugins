@@ -78,6 +78,9 @@ class DebianSuite extends munit.FunSuite {
       assert(unit.contains("User=greeter"), unit)
       assert(unit.contains("EnvironmentFile=-/etc/default/greeter"), unit)
       assertEquals(Debian.scripts(server).map(_._1), Seq("postinst", "prerm", "postrm"))
+      // the user may have existed before the install, or be shared with other packages
+      Debian.scripts(server).foreach((name, script) => assert(!script.contains("userdel"), name))
+      Debian.scripts(server).foreach((name, script) => assert(!script.contains("groupdel"), name))
       assertEquals(Debian.scripts(settings), Seq.empty)
     }
   }
