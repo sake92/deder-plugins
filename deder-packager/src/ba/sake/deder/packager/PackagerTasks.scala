@@ -180,9 +180,10 @@ object PackagerTasks {
         val moduleConfig = PackagerConfigNormalizer.normalize(ctx.module.id, config)
         val debian = moduleConfig.debian
         val name = Debian.packageName(moduleConfig.name.getOrElse(ctx.module.id))
-        val version = moduleConfig.version.orElse(coordinates.map(_.version)).getOrElse(
+        val moduleVersion = moduleConfig.version.orElse(coordinates.map(_.version)).getOrElse(
           throw RuntimeException(s"A .deb package needs a version: set version in the packager config of ${ctx.module.id}")
         )
+        val version = Debian.debianVersion(moduleVersion)
         val hasRuntime = os.exists(stagedDir / "jre")
         val onLinux = System.getProperty("os.name").toLowerCase.startsWith("linux")
         val includeRuntime = hasRuntime && onLinux
@@ -190,7 +191,7 @@ object PackagerTasks {
           ctx.log.warn("The bundled runtime is left out of the .deb package: it was made for this OS, not for Linux")
         val settings = DebianSettings(
           packageName = name,
-          version = Debian.checkVersion(version),
+          version = version,
           architecture = if includeRuntime then Debian.hostArchitecture else "all",
           maintainer = debian.maintainer.getOrElse(
             throw RuntimeException(

@@ -85,6 +85,20 @@ class DebianSuite extends munit.FunSuite {
     }
   }
 
+  test("pre-release versions sort before the release") {
+    Seq(
+      "1.0.0" -> "1.0.0",
+      "1.0.0-SNAPSHOT" -> "1.0.0~SNAPSHOT",
+      "1.0.0-RC1" -> "1.0.0~RC1",
+      "1.0.0-M2-SNAPSHOT" -> "1.0.0~M2~SNAPSHOT",
+      "1.0.0-beta.1" -> "1.0.0~beta.1",
+      "1.0.0-3" -> "1.0.0-3",
+      "1.0.0-main-SNAPSHOT" -> "1.0.0-main~SNAPSHOT",
+      "1.0.0-alphabet" -> "1.0.0-alphabet"
+    ).foreach((version, expected) => assertEquals(Debian.debianVersion(version), expected))
+    intercept[RuntimeException](Debian.debianVersion("v1"))
+  }
+
   test("the control file has the fields and a folded description") {
     assertEquals(
       Debian.control(settings, 42),
