@@ -20,11 +20,18 @@ jobs:
       pkl-packages: ${{ steps.plan.outputs.pkl-packages }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - uses: VirtusLab/scala-cli-setup@v1.20
+        with:
+          scala-cli-version: 1.20.0
       - id: plan
         run: |
           version="${GITHUB_REF_NAME#v}"
-          plugins=$(scripts/release.py list "$version")
-          pkl_packages=$(scripts/release.py list "$version" --with-snapshot-only)
+          plugins=$(scala-cli scripts/release.scala -- list "$version")
+          pkl_packages=$(scala-cli scripts/release.scala -- list "$version" --with-snapshot-only)
           echo "plugins=${plugins//$'\n'/ }" | tee -a "$GITHUB_OUTPUT"
           echo "pkl-packages=${pkl_packages//$'\n'/ }" | tee -a "$GITHUB_OUTPUT"
   tests:

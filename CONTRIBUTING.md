@@ -43,8 +43,9 @@ plugin's schema (`deder-*/pkl/*Plugin.pkl`) says which plugins are in the releas
 The others keep the version of their last release.
 
 ```bash
-scripts/release.py prepare 0.11.0   # needs the pkl CLI; --dry-run only prints the plugins
-git diff                            # review
+# needs scala-cli and the pkl CLI; --dry-run only prints the plugins
+scala-cli scripts/release.scala -- prepare 0.11.0
+git diff  # review
 git commit -am "Prepare release 0.11.0"
 git push origin main
 
