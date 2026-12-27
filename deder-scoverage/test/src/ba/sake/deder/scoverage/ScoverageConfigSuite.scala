@@ -28,6 +28,15 @@ class ScoverageConfigSuite extends munit.FunSuite {
     assertEquals(ScoverageConfigNormalizer.normalize("other", cfg).enabled, true)
   }
 
+  test("compile settings change with the exclusions, but not with the minimums") {
+    def settings(defaults: String) =
+      ScoverageTasks.compileSettings(ScoverageConfigNormalizer.normalize("app", config(s"config { defaults { $defaults } }")))
+    val plain = settings("")
+    assertNotEquals(settings("""excludedPackages { "a.*" }"""), plain)
+    assertNotEquals(settings("""excludedFiles { "a.*" }"""), plain)
+    assertEquals(settings("minimumStatementCoverage = 80"), plain)
+  }
+
   test("minimums must be percentages") {
     intercept[Exception](config("config { defaults { minimumStatementCoverage = 101 } }"))
   }

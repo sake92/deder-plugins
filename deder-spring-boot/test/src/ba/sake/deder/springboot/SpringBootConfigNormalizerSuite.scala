@@ -24,6 +24,13 @@ class SpringBootConfigNormalizerSuite extends FunSuite {
     assertEquals(SpringBootConfigNormalizer.normalize("other", config).enabled, true)
   }
 
+  test("jar settings change with the main class, but not with JVM options") {
+    def settings(mainClass: String, jvmOption: String) =
+      SpringBootTasks.jarSettings(ResolvedSpringBootConfig(true, Some(mainClass), Seq(jvmOption)))
+    assertNotEquals(settings("a.Main", "-Xmx1g"), settings("a.Other", "-Xmx1g"))
+    assertEquals(settings("a.Main", "-Xmx1g"), settings("a.Main", "-Xmx2g"))
+  }
+
   test("null override fields fall back to defaults") {
     val d = new Springboot.ModuleDefaults(true, "a.Main", JList.of("-Dx=1"))
     val over = new Springboot.ModuleOverride(null, null, null)
