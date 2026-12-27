@@ -154,6 +154,8 @@ The package installs:
 - the staged application in `/usr/share/<name>`, with a link in `/usr/bin` for each launcher (the `.bat` launchers are left out),
 - its `conf/` directory in `/etc/<name>`, linked from `/usr/share/<name>/conf`. Files in `/etc` are conffiles: `dpkg` keeps your changes to them on upgrade.
 
+In the package version, the `-` before a pre-release part is a `~`: `1.0.0-SNAPSHOT` becomes `1.0.0~SNAPSHOT`. `dpkg` sorts that before `1.0.0`, so the release upgrades it.
+
 It depends on `java17-runtime-headless`, which OpenJDK 17 and every newer OpenJDK package provide; set `debianDepends` for something else. A bundled runtime (`jlink`) is included only when the package is built on Linux: the package is then for that architecture and depends on no Java. Built elsewhere, the runtime is left out with a warning.
 
 ### Server applications
@@ -164,7 +166,7 @@ With `serverApp = true`, the application is installed as a systemd service, like
 - `/usr/lib/systemd/system/<name>.service`, which runs the launcher as that user in `/usr/share/<name>`, restarts it on failure and reads its environment from `/etc/default/<name>` (a conffile, e.g. for `JAVA_OPTS`),
 - `/var/log/<name>`, owned by the user and linked from `/usr/share/<name>/logs`.
 
-On install the service is enabled and (re)started, and on removal stopped and disabled, when systemd is running (not in most containers). Purging the package also deletes the log directory. The user and the group stay, as other packages or files may use them; delete them with `userdel` if you don't need them.
+On install the service is enabled, and started when systemd is running (not in most containers). An upgrade restarts it, but keeps a service disabled that you disabled with `systemctl disable`. On removal it is stopped. Purging the package also deletes the log directory. The user and the group stay, as other packages or files may use them; delete them with `userdel` if you don't need them.
 
 | Field | Default | Purpose |
 |-------|---------|---------|
