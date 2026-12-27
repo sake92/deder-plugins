@@ -29,30 +29,62 @@ object SourcegenGenerationTasks:
           else Seq.empty
       }
 
+  /** The plugin config is not an input Deder tracks: the cached generator depends on this task, so it runs again when
+    * the config changes.
+    */
+  def configTask(config: Sourcegen.SourcegenPluginConfig): PluginTask[String] =
+    TaskBuilder[String]("sourcegenConfig")
+      .withSupportedModuleTypes(allModuleTypes)
+      .withDescription("Hash of the sourcegen plugin config of the module")
+      .withCategory("Sourcegen")
+      .build { ctx =>
+        val resolved = SourcegenConfigNormalizer.normalize(ctx.module, config)
+        configHash(resolved, generatorScalaVersion(ctx.module, resolved))
+      }
+
+  /** A hash, because `extra` can hold secrets and task results are printed and stored on disk. */
+  private[sourcegen] def configHash(resolved: ResolvedModuleConfig, scalaVersion: String): String =
+    summon[Hashable[String]].hash(s"$resolved scalaVersion=$scalaVersion")
+
+  /** The configured Scala version, else the module's own. */
+  private def generatorScalaVersion(module: DederModule, resolved: ResolvedModuleConfig): String =
+    resolved.scalaVersion.getOrElse {
+      module match
+        case m: ScalaTestModule => m.scalaVersion
+        case m: ScalaModule => m.scalaVersion
+        case _ => "3.7.4"
+    }
+
+  /** Empties the task's output directory, so classes and sources of deleted scripts do not stay around, and returns
+    * the directory for generated sources.
+    */
+  private[sourcegen] def prepareOutput(out: os.Path): os.Path =
+    os.remove.all(out)
+    val sourceOut = out / "sources"
+    os.makeDir.all(sourceOut)
+    sourceOut
+
   def sourceGeneratorTask(
       config: Sourcegen.SourcegenPluginConfig,
       scriptsTask: TaskRef[Seq[os.Path]],
+      configTask: TaskRef[String],
       allDependenciesTask: TaskRef[Seq[Dependency]]
   ): PluginTask[os.Path] =
     TaskBuilder.sourceGenerator("sourcegenGenerate").withSupportedModuleTypes(allModuleTypes).withCategory("Sourcegen")
       .dependsOn(scriptsTask)
+      .dependsOn(configTask)
       .dependsOn(allDependenciesTask)
       .buildCached { ctx =>
-        val (scriptPaths, allDeps) = ctx.depResults
+        val (scriptPaths, _, _) = ctx.depResults
         val resolved = SourcegenConfigNormalizer.normalize(ctx.module, config)
+        val sourceOut = prepareOutput(ctx.out)
 
-        if !resolved.enabled || scriptPaths.isEmpty then ctx.out
+        if !resolved.enabled || scriptPaths.isEmpty then sourceOut
         else
           ctx.log.info(s"Sourcegen: discovered ${scriptPaths.size} script(s)")
 
           // Resolve user-specified generator dependencies
-          val scalaVer = resolved.scalaVersion.getOrElse {
-            // Fall back to the module's own Scala version if not specified
-            ctx.module match
-              case m: ScalaTestModule => m.scalaVersion
-              case m: ScalaModule => m.scalaVersion
-              case _ => "3.7.4"
-          }
+          val scalaVer = generatorScalaVersion(ctx.module, resolved)
 
           val userDeps = resolved.deps.map(d => Dependency(d, scalaVer))
           val generatorJars = ctx.fetchDependencies(userDeps)
@@ -72,10 +104,7 @@ object SourcegenGenerationTasks:
             case Right(_) =>
               ctx.log.info("Sourcegen: compilation successful")
 
-          // Prepare output directory and write config
-          val sourceOut = ctx.out / "sources"
-          os.makeDir.all(sourceOut)
-
+          // Write config
           val moduleRoot = resolveModuleRoot(ctx.projectRoot, ctx.module).toString
           val moduleTypeStr = ctx.module.`type`.toString.toLowerCase
           val configFile = ScriptRunner.writeConfig(
