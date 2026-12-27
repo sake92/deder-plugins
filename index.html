@@ -66,7 +66,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
   }
 }
 </code></pre>
-     <p>Every release publishes the packages of all plugins, with the release's version. A plugin's package depends on the oldest Deder version it supports: a project on a newer Deder uses its own. For Deder 0.27 and older, plugin schemas were imported from URLs, e.g. <code>https://sake92.github.io/deder-plugins/config/deder-build-info/v0.8.0/BuildInfoPlugin.pkl</code>.</p>
+     <p>A release publishes only the plugins that changed, so their latest versions can differ: each plugin's page shows its own. A plugin's package depends on the oldest Deder version it supports: a project on a newer Deder uses its own. For Deder 0.27 and older, plugin schemas were imported from URLs, e.g. <code>https://sake92.github.io/deder-plugins/config/deder-build-info/v0.8.0/BuildInfoPlugin.pkl</code>.</p>
      <p>Each plugin also has an <code>examples/</code> folder in this GitHub repository.</p>
      <h3 id="snapshot-only-plugins">Snapshot-only plugins<a href="#snapshot-only-plugins" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h3>
      <p>Only the most used plugins are released to Maven Central. These are published only as snapshots: Avro, Caliban, Header, JaCoCo, JMH, mdoc, missinglink, OWASP Dependency-Check, Play, Protobuf, Scoverage, Smithy4s, Sourcegen, Spring Boot and Twirl.</p>
