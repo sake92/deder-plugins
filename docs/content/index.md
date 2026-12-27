@@ -39,7 +39,7 @@ plugins {
 }
 ```
 
-Every release publishes the packages of all plugins, with the release's version. A plugin's package depends on the oldest Deder version it supports: a project on a newer Deder uses its own.
+A release publishes only the plugins that changed, so their latest versions can differ: each plugin's page shows its own. A plugin's package depends on the oldest Deder version it supports: a project on a newer Deder uses its own.
 For Deder 0.27 and older, plugin schemas were imported from URLs, e.g. `https://sake92.github.io/deder-plugins/config/deder-build-info/v0.8.0/BuildInfoPlugin.pkl`.
 
 Each plugin also has an `examples/` folder in this GitHub repository.
