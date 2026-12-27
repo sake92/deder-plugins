@@ -56,8 +56,8 @@ class Plugin:
     def set_version(self, version: str):
         text = self.schema.read_text(encoding="utf-8")
         self.schema.write_text(PLUGIN_VERSION.sub(rf"\g<1>{version}\g<3>", text), encoding="utf-8")
-        # The docs of a plugin without a release can have a placeholder, e.g. play@<version>
-        package = re.compile(rf"(/deder-plugins/pkl/{re.escape(self.name)}@)({VERSION.pattern}|<version>)")
+        # The dependency of a plugin without a release can have a placeholder: "...play@<version>"
+        package = re.compile(rf'(/deder-plugins/pkl/{re.escape(self.name)}@)({VERSION.pattern}|<version>(?="))')
         for doc in (ROOT / "docs/content").rglob("*.md"):
             old = doc.read_text(encoding="utf-8")
             new = package.sub(rf"\g<1>{version}", old)
