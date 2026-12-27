@@ -95,7 +95,7 @@ object SourcegenGenerationTasks:
           os.makeDir.all(compiledOut)
 
           val scriptFiles = scriptPaths
-          val fullClasspath = (generatorJars ++ compilerJars).map(_.toString).mkString(":")
+          val fullClasspath = (generatorJars ++ compilerJars).distinct
 
           ScriptCompiler.compile(scriptFiles, fullClasspath, compiledOut, ctx.log) match
             case Left(error) =>
@@ -112,8 +112,8 @@ object SourcegenGenerationTasks:
           )
 
           // Run scripts
-          val runClasspath = fullClasspath + ":" + compiledOut.toString
-          ScriptRunner.runScripts(compiledOut, runClasspath, configFile, ctx.log)
+          val runClasspath = (ScriptCompiler.resolveScalaLibrary(ctx.fetchDependencies) ++ fullClasspath).distinct
+          ScriptRunner.runScripts(compiledOut, runClasspath, configFile, ctx.projectRoot, ctx.log.info)
 
           sourceOut
       }
