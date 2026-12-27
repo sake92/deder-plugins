@@ -1,6 +1,8 @@
 package ba.sake.deder.pkl.codegen
 
 import java.nio.file.FileSystems
+import scala.util.Try
+import ba.sake.tupson.{JsonRW, parseJson}
 
 /** Expands the `sourceModules` glob patterns, relative to a module root. */
 object SourceModuleResolver {
@@ -35,31 +37,31 @@ object SourceModuleResolver {
     seen.toSeq
   }
 
-  // import "a.pkl", import*("*.pkl"), amends "a.pkl", extends "a.pkl", read("a.txt"), read?("a.txt"), read*("*.txt")
-  private val Reference = """\b(?:import|amends|extends|read)[*?]?\s*\(?\s*"([^"\\]+)"""".r
-
-  /** Local files a Pkl file refers to. It looks for the keywords instead of parsing Pkl, so one in a comment counts too:
-    * an extra watched file only makes the code generator run more often. Remote ones (`https:`, `package:`) and
-    * dependencies of the Pkl project (`@name/...`, see [[projectFiles]]) are skipped.
+  /** Local files a Pkl file refers to. Remote ones (`https:`, `package:`) and dependencies of the Pkl project
+    * (`@name/...`, see [[projectFiles]]) are skipped.
     */
-  private def references(file: os.Path): Seq[os.Path] =
-    Reference.findAllMatchIn(os.read(file)).map(_.group(1)).toSeq.flatMap { uri =>
-      val dir = file / os.up
+  private def references(file: os.Path): Seq[os.Path] = {
+    val dir = file / os.up
+    PklReferences.parse(os.read(file)).flatMap { case PklReference(uri, isGlob) =>
       if uri.startsWith("file:") then
-        scala.util.Try(os.Path(java.nio.file.Path.of(java.net.URI.create(uri)))).toOption.filter(os.isFile)
+        Try(os.Path(java.nio.file.Path.of(java.net.URI.create(uri)))).toOption.filter(os.isFile)
       else if uri.startsWith("@") || uri.matches("[A-Za-z][A-Za-z0-9+.-]+:.*") then Seq.empty
+      else if isGlob then resolveGlob(dir, uri)
       else if uri.startsWith(".../") then
         // the nearest file of that name in the directories above
-        Iterator.iterate(dir)(_ / os.up).takeWhile(_.segmentCount > 0).drop(1)
-          .map(_ / os.RelPath(uri.stripPrefix(".../"))).find(os.isFile)
-      else if uri.exists(globChars.contains) then resolveGlob(dir, uri)
-      else scala.util.Try(os.Path(uri, dir)).toOption.filter(os.isFile)
+        parents(dir).drop(1).flatMap(d => Try(d / os.RelPath(uri.stripPrefix(".../"))).toOption).find(os.isFile)
+      else Try(os.Path(uri, dir)).toOption.filter(os.isFile)
     }
+  }
+
+  /** `dir` and the directories above it, nearest first. */
+  private def parents(dir: os.Path): Iterator[os.Path] =
+    Iterator.iterate(dir)(_ / os.up).takeWhile(_.segmentCount > 0)
 
   private def resolveGlob(dir: os.Path, uri: String): Seq[os.Path] = {
     val (fixed, globbed) = uri.split('/').toSeq.filter(_.nonEmpty).span(s => !s.exists(globChars.contains))
     val start = if uri.startsWith("/") then os.root else dir
-    scala.util.Try(start / os.RelPath(fixed.mkString("/"))).toOption.toSeq.filter(os.isDir).flatMap { base =>
+    Try(start / os.RelPath(fixed.mkString("/"))).toOption.toSeq.filter(os.isDir).flatMap { base =>
       resolvePattern(base, globbed.mkString("/"))
     }
   }
@@ -68,23 +70,26 @@ object SourceModuleResolver {
     * dependencies: other Pkl projects on this machine. Published packages never change.
     */
   private def projectFiles(module: os.Path): Seq[os.Path] =
-    Iterator.iterate(module / os.up)(_ / os.up).takeWhile(_.segmentCount > 0).find(dir => os.isFile(dir / "PklProject")) match {
-      case None => Seq.empty
-      case Some(dir) =>
-        val resolved = dir / "PklProject.deps.json"
-        val localProjects =
-          if !os.isFile(resolved) then Seq.empty
-          else
-            LocalDependency.findAllMatchIn(os.read(resolved)).map(_.group(1)).toSeq
-              .flatMap(path => scala.util.Try(os.Path(path, dir)).toOption.filter(os.isDir))
-        val localFiles = localProjects.flatMap { project =>
-          os.walk(project, skip = _.last.startsWith(".")).filter(p => os.isFile(p) && (p.ext == "pkl" || p.last == "PklProject"))
-        }
-        Seq(dir / "PklProject", resolved).filter(os.isFile) ++ localFiles
+    parents(module / os.up).find(dir => os.isFile(dir / "PklProject")).toSeq.flatMap { dir =>
+      val resolved = dir / "PklProject.deps.json"
+      val localFiles = localDependencies(resolved).filter(os.isDir).flatMap { project =>
+        os.walk(project, skip = _.last.startsWith("."))
+          .filter(p => os.isFile(p) && (p.ext == "pkl" || p.last == "PklProject"))
+      }
+      Seq(dir / "PklProject", resolved).filter(os.isFile) ++ localFiles
     }
 
-  // Only local dependencies have a "path"
-  private val LocalDependency = """"path"\s*:\s*"([^"]+)"""".r
+  // The parts of PklProject.deps.json used here. Only local dependencies have a path.
+  private case class ResolvedDependencies(resolvedDependencies: Map[String, ResolvedDependency]) derives JsonRW
+  private case class ResolvedDependency(path: Option[String]) derives JsonRW
+
+  /** Directories of the local dependencies. None for a broken file: the code generator reports that. */
+  private def localDependencies(depsJson: os.Path): Seq[os.Path] =
+    if !os.isFile(depsJson) then Seq.empty
+    else
+      Try(os.read(depsJson).parseJson[ResolvedDependencies]).toOption.toSeq
+        .flatMap(_.resolvedDependencies.values.flatMap(_.path))
+        .flatMap(path => Try(os.Path(path, depsJson / os.up)).toOption)
 
   private def resolvePattern(moduleRoot: os.Path, pattern: String): Seq[os.Path] = {
     val segments = pattern.replace('\\', '/').split('/').toSeq.filter(s => s.nonEmpty && s != ".")
