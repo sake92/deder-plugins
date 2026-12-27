@@ -65,19 +65,18 @@ object SpringBootTasks {
       .build { ctx =>
         val (jar, javaHome) = ctx.depResults
         val resolved = SpringBootConfigNormalizer.normalize(ctx.module.id, config)
-        val java = javaHome.map(home => (home / "bin" / "java").toString).getOrElse("java")
-        val cmd = Seq(java) ++ resolved.jvmOptions ++ Seq("-jar", jar.toString) ++ ctx.args
-        val result = os
-          .proc(cmd)
-          .call(
-            cwd = ctx.projectRoot,
-            stdin = os.Inherit,
-            stdout = os.Inherit,
-            stderr = os.Inherit,
-            check = false
-          )
-        if result.exitCode != 0 then
-          throw new RuntimeException(s"Spring Boot app exited with code ${result.exitCode}")
-        s"Spring Boot app finished: ${jar}"
+        // Run by the client, in the user's terminal: the app gets its input and Ctrl-C, and the user sees its output
+        ctx.runSubprocess(runCommand(jar, javaHome, resolved.jvmOptions, ctx.args), Map.empty)
+        s"Running $jar"
       }
+
+  private[springboot] def runCommand(
+      jar: os.Path,
+      javaHome: Option[os.Path],
+      jvmOptions: Seq[String],
+      args: Seq[String]
+  ): Seq[String] = {
+    val java = javaHome.map(home => (home / "bin" / "java").toString).getOrElse("java")
+    Seq(java) ++ jvmOptions ++ Seq("-jar", jar.toString) ++ args
+  }
 }
