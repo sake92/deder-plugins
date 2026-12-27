@@ -55,6 +55,57 @@ plugins {
 }
 ```
 
+## Scala code
+
+[ScalaPB](https://scalapb.github.io) and other generators written in Scala or Java run with the `jvm-maven` resolver.
+Deder fetches them from Maven and starts them with the `java` that runs Deder:
+
+```pkl
+plugins {
+  new PB.ProtobufPlugin {
+    config {
+      defaults {
+        protoc {
+          kind = "binary-maven"
+          dependency = "com.google.protobuf:protoc:4.36.2"
+        }
+        plugins {
+          new {
+            name = "scala"
+            options = "flat_package,scala3_sources,grpc"
+            resolver {
+              kind = "jvm-maven"
+              dependency = "com.thesamet.scalapb::compilerplugin:0.11.22"
+              mainClass = "scalapb.ScalaPbCodeGenerator"
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+The `name` is up to you, but must be unique and not one of protoc's own languages, like `java`.
+Leave out `scala3_sources` in Scala 2 modules, and `grpc` if you don't need ScalaPB's own gRPC services.
+
+These generators only make the services, so add them next to ScalaPB, which makes the message classes:
+
+| Library | `dependency` | `mainClass` | `options` | ScalaPB |
+|---|---|---|---|---|
+| [fs2-grpc](https://github.com/typelevel/fs2-grpc) | `org.typelevel::fs2-grpc-codegen:3.2.0` | `fs2.grpc.codegen.Fs2CodeGenerator` | `flat_package` | `0.11.22`, with `grpc` |
+| [http4s-grpc](https://github.com/http4s/http4s-grpc) | `org.http4s::http4s-grpc-generator:0.5.0` | `org.http4s.grpc.generator.Http4sGrpcCodeGenerator` | `flat_package` | `1.0.0` |
+| [Pekko gRPC](https://pekko.apache.org/docs/pekko-grpc/current/) | `org.apache.pekko::pekko-grpc-codegen:2.0.0` | `org.apache.pekko.grpc.gen.Main` | `flat_package,language=Scala` | `1.0.0-alpha.6` |
+
+- Use the ScalaPB version that the library is built with, as in the table.
+- Give all generators of a module the same `flat_package` setting, or the services won't find the messages.
+- Add the runtime libraries to the module's `deps`.
+
+The [`consumer-scala` example](https://github.com/sake92/deder-plugins/tree/main/deder-protobuf/examples/consumer-scala)
+has a working server and client for each of them.
+
+The `jvm-maven` resolver does not work on Windows yet.
+
 ## Schema
 
 - [source](https://github.com/sake92/deder-plugins/blob/main/deder-protobuf/pkl/ProtobufPlugin.pkl), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/protobuf@<version>`

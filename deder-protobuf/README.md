@@ -55,6 +55,11 @@ plugins {
 }
 ```
 
+## Scala generators
+
+ScalaPB, fs2-grpc, http4s-grpc and Pekko gRPC work through the `jvm-maven` resolver.
+See `examples/consumer-scala` and the [docs](../docs/content/plugins/protobuf.md).
+
 ## Local publish + consumer flow
 
 1. Publish `deder-plugin-api` locally from a sibling Deder checkout if needed.
