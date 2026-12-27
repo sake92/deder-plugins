@@ -81,6 +81,11 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       </thead>
       <tbody>
        <tr>
+        <td><code>scoverageConfig</code></td>
+        <td>Scala, Scala test</td>
+        <td>The config that changes the instrumented classes. It exists so that a config change recompiles them.</td>
+       </tr>
+       <tr>
         <td><code>scoverageCompile</code></td>
         <td>Scala, Scala test</td>
         <td>Compiles a Scala module's sources with instrumentation into <code>.deder/out/&lt;module&gt;/scoverageCompile/</code>. On a test module it compiles nothing and collects the instrumented modules it depends on. Cached.</td>
