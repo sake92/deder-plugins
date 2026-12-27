@@ -181,7 +181,7 @@ deder <span class="hljs-built_in">exec</span> -t universalStage -m app <span cla
        <tr>
         <td><code>mappings</code></td>
         <td><code>{}</code></td>
-        <td>Extra files and directories: path relative to the module root, to path in the package.</td>
+        <td>Extra files and directories: path relative to the module root, to path in the package. Files get the usual permissions there, so everyone can read them: the plugin warns about private ones (e.g. mode <code>600</code>).</td>
        </tr>
        <tr>
         <td><code>extraClasspath</code></td>
