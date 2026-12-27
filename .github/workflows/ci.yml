@@ -49,6 +49,8 @@ jobs:
         run: deder exec -t compile
       - name: Test Deder
         run: deder exec -t test
+      - name: End-to-end checks
+        run: scripts/e2e.sh
       - name: Deder output
         if: failure()
         uses: actions/upload-artifact@v7

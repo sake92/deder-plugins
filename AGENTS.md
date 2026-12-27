@@ -30,6 +30,12 @@ munit supports filtering by name. Pass extra args to the test task:
 deder exec -t test -m deder-protobuf-test -- -F "test name substring"
 ```
 
+### End-to-end checks
+
+`scripts/e2e.sh [plugin...]` publishes the plugins locally and builds a small project per plugin several times, with
+changed inputs and plugin config in between. It finds cached tasks that miss an input, which unit tests cannot see.
+Add a `check_<plugin>` there for a plugin with a cached task. CI runs it too.
+
 ### Pkl bindings
 
 Each plugin's Java bindings (the classes for its `pkl/*Plugin.pkl` schema, plus their Pkl class mappings) are generated at build time by the deder-pkl plugin, configured in the root `deder.pkl`. Nothing to regenerate or commit: edit the `.pkl` file and build.
