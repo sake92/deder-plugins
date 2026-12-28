@@ -68,8 +68,8 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       <span class="hljs-property">modules</span> {
         [<span class="hljs-string">"app"</span>] {
           <span class="hljs-property">name</span> = <span class="hljs-string">"greeter"</span>
-          <span class="hljs-property">jvmOptions</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Listing</span> { <span class="hljs-string">"-Xmx512m"</span> }
-          <span class="hljs-property">mappings</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Mapping</span> { [<span class="hljs-string">"conf/app.conf"</span>] = <span class="hljs-string">"conf/app.conf"</span> }
+          <span class="hljs-property">jvmOptions</span> { <span class="hljs-string">"-Xmx512m"</span> }
+          <span class="hljs-property">mappings</span> { [<span class="hljs-string">"conf/app.conf"</span>] = <span class="hljs-string">"conf/app.conf"</span> }
         }
       }
     }
@@ -140,15 +140,15 @@ deder <span class="hljs-built_in">exec</span> -t universalStage -m app <span cla
      </ol>
      <p>The launchers list the JARs one by one, never as a <code>lib/*</code> wildcard, whose order is up to the JVM.</p>
      <p><code>extraClasspath</code> puts directories of the package first, so files there win over the same resources in the JARs and can be edited after installing, e.g. a <code>logback.xml</code> or an <code>application.conf</code>. Add the files with <code>mappings</code>; the paths must be in the package. <code>"dir/*"</code> adds the JARs of a directory.</p>
-     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">mappings</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Mapping</span> { [<span class="hljs-string">"conf/logback.xml"</span>] = <span class="hljs-string">"conf/logback.xml"</span> }
-<span class="hljs-property">extraClasspath</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Listing</span> { <span class="hljs-string">"conf"</span> }
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">mappings</span> { [<span class="hljs-string">"conf/logback.xml"</span>] = <span class="hljs-string">"conf/logback.xml"</span> }
+<span class="hljs-property">extraClasspath</span> { <span class="hljs-string">"conf"</span> }
 </code></pre>
      <p>JARs keep their file names in <code>lib/</code>. When two have the same name (the same artifact and version from two groups), both get the names of the directories above them, from the group in the coursier cache: <code>org.typelevel-cats-core-2.0.jar</code>.</p>
      <p>To see the exact classpath, run a launcher with <code>-v</code>. The Windows launcher also prints its argument file.</p>
      <h2 id="more-launchers">More launchers<a href="#more-launchers" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p><code>extraLaunchers</code> adds launchers for other main classes, with the same classpath and options, e.g. <code>extraLaunchers = new Mapping { ["greeter-admin"] = "example.Admin" }</code> adds <code>bin/greeter-admin</code>. <code>launcherEnv</code> sets environment variables in all launchers, unless they are set already, e.g. <code>launcherEnv = new Mapping { ["APP_ENV"] = "production" }</code>.</p>
+     <p><code>extraLaunchers</code> adds launchers for other main classes, with the same classpath and options, e.g. <code>extraLaunchers { ["greeter-admin"] = "example.Admin" }</code> adds <code>bin/greeter-admin</code>. <code>launcherEnv</code> sets environment variables in all launchers, unless they are set already, e.g. <code>launcherEnv { ["APP_ENV"] = "production" }</code>.</p>
      <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. In an override, write lists and maps with their type, e.g. <code>jvmOptions = new Listing { ... }</code> and <code>mappings = new Mapping { ... }</code>.</p>
+     <p>Set fields in <code>defaults</code>, for all modules, or in <code>modules { ["module-id"] { ... } }</code>, for one. A module's entry starts from <code>defaults</code> and changes only what it sets. <code>jvmOptions { ... }</code> and <code>mappings { ... }</code> add to the values of <code>defaults</code> (or the field's default below); to replace them, write the type: <code>jvmOptions = new Listing { ... }</code>, <code>mappings = new Mapping { ... }</code>.</p>
      <table>
       <thead>
        <tr>
@@ -349,8 +349,8 @@ deder <span class="hljs-built_in">exec</span> -t universalStage -m app <span cla
      <p><code>deder exec -t jpackage -m app</code> runs the JDK's <a href="https://docs.oracle.com/en/java/javase/21/jpackage/"><code>jpackage</code></a> and returns what it made in <code>.deder/out/app/jpackage/dist/</code>: an app image (a directory with a native launcher and a Java runtime, <code>greeter.app</code> on macOS) or an installer. jpackage makes them only for the OS it runs on, so build each one on its own OS, e.g. in a CI matrix. The same config serves them all:</p>
      <pre><code class="language-pkl hljs" data-highlighted="yes">[<span class="hljs-string">"cli"</span>] {
   <span class="hljs-property">name</span> = <span class="hljs-string">"flatmark"</span>
-  <span class="hljs-property">jpackageTypes</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Mapping</span> { [<span class="hljs-string">"linux"</span>] = <span class="hljs-string">"deb"</span>; [<span class="hljs-string">"macos"</span>] = <span class="hljs-string">"pkg"</span>; [<span class="hljs-string">"windows"</span>] = <span class="hljs-string">"msi"</span> }
-  <span class="hljs-property">jpackageOsOptions</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Mapping</span> {
+  <span class="hljs-property">jpackageTypes</span> { [<span class="hljs-string">"linux"</span>] = <span class="hljs-string">"deb"</span>; [<span class="hljs-string">"macos"</span>] = <span class="hljs-string">"pkg"</span>; [<span class="hljs-string">"windows"</span>] = <span class="hljs-string">"msi"</span> }
+  <span class="hljs-property">jpackageOsOptions</span> {
     [<span class="hljs-string">"linux"</span>] { <span class="hljs-string">"--resource-dir"</span>; <span class="hljs-string">"resources/jpackage/ubuntu"</span>; <span class="hljs-string">"--linux-deb-maintainer"</span>; <span class="hljs-string">"jane@example.com"</span> }
     [<span class="hljs-string">"macos"</span>] { <span class="hljs-string">"--app-version"</span>; <span class="hljs-string">"1.0.0"</span>; <span class="hljs-string">"--mac-package-identifier"</span>; <span class="hljs-string">"com.example.flatmark"</span> }
     [<span class="hljs-string">"windows"</span>] { <span class="hljs-string">"--win-console"</span>; <span class="hljs-string">"--win-dir-chooser"</span>; <span class="hljs-string">"--win-upgrade-uuid"</span>; <span class="hljs-string">"1e8c20e9-f7d8-45da-ba93-22110813ad93"</span> }
