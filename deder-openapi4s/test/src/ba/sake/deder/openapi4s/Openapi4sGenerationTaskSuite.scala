@@ -24,4 +24,17 @@ class Openapi4sGenerationTaskSuite extends munit.FunSuite {
     val reason = Openapi4sGenerationTask.skipReason("api", enabled = false, explicitInput = true, inputExists = true)
     assert(reason.exists(_.contains("disabled")))
   }
+
+  test("the input files are the spec, or the schemas in the input directory") {
+    val root = os.temp.dir()
+    os.write(root / "openapi.json", "{}")
+    os.write(root / "schemas/nested/a.yaml", "", createFolders = true)
+    os.write(root / "schemas/b.JSON", "{}")
+    os.write(root / "schemas/Generated.scala", "")
+    def files(input: String) = Openapi4sGenerationTask.inputFiles(root, input).map(_.relativeTo(root).toString).toSet
+    assertEquals(files("openapi.json"), Set("openapi.json"))
+    assertEquals(files("schemas"), Set("schemas/nested/a.yaml", "schemas/b.JSON"))
+    assertEquals(files("missing.json"), Set.empty)
+    assertEquals(files("https://example.com/openapi.json"), Set.empty)
+  }
 }
