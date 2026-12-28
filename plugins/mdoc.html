@@ -120,6 +120,11 @@ deder <span class="hljs-built_in">exec</span> -t mdocCheck -m core  <span class=
         <td>Scala</td>
         <td>The files under <code>input</code>.</td>
        </tr>
+       <tr>
+        <td><code>mdocConfig</code></td>
+        <td>Scala</td>
+        <td>A hash of the module's merged config. It exists so that the tasks run again in watch mode when the config changes.</td>
+       </tr>
       </tbody>
      </table>
      <p>mdoc runs in its own JVM, with the module's <code>javaHome</code>. Its Scala compiler is raised to the module's <code>scalaVersion</code> (Scala 2.12, 2.13 and 3), and the code fences get the module's <code>scalacOptions</code>. Compiler plugins (<code>scalacPluginDeps</code>) are not passed to mdoc: add <code>-Xplugin:</code> options to <code>scalacOptions</code> if the docs need them. The code fences run on mdoc's Scala library, which can be newer than the module's.</p>

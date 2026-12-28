@@ -95,6 +95,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <h2 id="tasks">Tasks<a href="#tasks" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <ul>
       <li><code>springBootConfig</code> returns the config that changes the jar; it exists so that a config change rebuilds it</li>
+      <li><code>springBootRunConfig</code> returns a hash of the whole config; it exists so that <code>springBootRun</code> runs again in watch mode when <code>jvmOptions</code> change</li>
       <li><code>springBootJar</code> builds <code>&lt;module&gt;-spring-boot.jar</code> in the task output dir</li>
       <li><code>springBootRun</code> builds the jar and runs it with <code>java -jar</code> in your terminal, until it ends or you press Ctrl-C; extra args are passed to the app</li>
      </ul>

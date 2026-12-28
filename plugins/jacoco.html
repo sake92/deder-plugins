@@ -81,6 +81,11 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       </thead>
       <tbody>
        <tr>
+        <td><code>jacocoConfig</code></td>
+        <td>Java, Scala and their test modules</td>
+        <td>A hash of the module's merged config. It exists so that the tasks run again in watch mode when the config changes.</td>
+       </tr>
+       <tr>
         <td><code>jacocoClasses</code></td>
         <td>Java, Scala and their test modules</td>
         <td>Collects the classes and sources of the module (unless it is a test module) and of the modules it depends on.</td>

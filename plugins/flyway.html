@@ -89,6 +89,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <ul>
       <li><code>flywayMigrate</code>, <code>flywayInfo</code>, <code>flywayValidate</code>, <code>flywayBaseline</code>, <code>flywayRepair</code></li>
       <li><code>flywayClean</code> drops all objects in the configured schemas, requires <code>cleanDisabled = false</code></li>
+      <li><code>flywayConfig</code>: a hash of the module's merged config; it exists so that the tasks run again in watch mode when the config changes</li>
      </ul>
     </div>
     <aside aria-label="On this page">
