@@ -24,6 +24,16 @@ private[mdoc] object MdocTasks {
         else Seq.empty
       }
 
+    // The mdoc tasks depend on it, so they run again in watch mode when the config changes. A hash, because the config
+    // can hold secrets and task results are printed and stored on disk.
+    val configTask = TaskBuilder
+      .configValue[String]("mdocConfig")
+      .withDescription("Hash of the mdoc plugin config of the module")
+      .withCategory("mdoc")
+      .withSupportedModuleTypes(supported)
+      .withEnabled(enabled)
+      .build(ctx => summon[Hashable[String]].hash(MdocConfigNormalizer.normalize(ctx.module.id, config).toString))
+
     def mdocTask(name: String, check: Boolean, description: String) =
       TaskBuilder[os.Path](name)
         .withDescription(description)
@@ -35,8 +45,9 @@ private[mdoc] object MdocTasks {
         .dependsOn(core.runClasspath)
         .dependsOn(core.scalaVersion)
         .dependsOn(core.javaHome)
+        .dependsOn(configTask)
         .build { ctx =>
-          val (_, classesDir, runClasspath, scalaVersion, javaHome) = ctx.depResults
+          val (_, classesDir, runClasspath, scalaVersion, javaHome, _) = ctx.depResults
           val settings = MdocConfigNormalizer.normalize(ctx.module.id, config)
           val input = MdocRunner.inputPath(ctx.projectRoot, settings)
           if !os.exists(input) then throw RuntimeException(s"mdoc input $input does not exist")
@@ -88,6 +99,7 @@ private[mdoc] object MdocTasks {
 
     Seq(
       sourceFiles,
+      configTask,
       mdocTask("mdoc", check = false, "Compiles and runs the Scala code fences in the Markdown and writes the result"),
       mdocTask("mdocCheck", check = true, "Fails when the files in `output` differ from what mdoc would write")
     )

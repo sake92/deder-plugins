@@ -182,6 +182,7 @@ On install the service is enabled, and started when systemd is running (not in m
 
 | Task | What it does |
 |------|--------------|
+| `packagerConfig` | A hash of the module's merged config. It exists so that the tasks run again in watch mode when the config changes. |
 | `universalModuleJars` | JARs of the module and of the modules it depends on. |
 | `universalJlink` | Makes the bundled Java runtime, when `jlink` is on. |
 | `universalStage` | Lays out the package directory. |

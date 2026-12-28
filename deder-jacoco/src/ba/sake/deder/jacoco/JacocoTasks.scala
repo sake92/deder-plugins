@@ -21,15 +21,31 @@ object JacocoTasks {
   private val ModuleTypes: Set[ModuleType] = TestModuleTypes ++ Set(ModuleType.JAVA, ModuleType.SCALA)
 
   def all(config: Jacoco.JacocoPluginConfig, core: CoreTasks): Seq[PluginTask[?]] = {
-    val classes = classesTask(config, core)
+    val pluginConfig = configTask(config)
+    val classes = classesTask(config, pluginConfig, core)
     val test = testTask(classes, core)
-    Seq(classes, test, reportTask(config, classes, test))
+    Seq(pluginConfig, classes, test, reportTask(config, pluginConfig, classes, test))
   }
+
+  /** The other tasks depend on this task, so they run again in watch mode when the config changes. A hash, because the
+    * config can hold secrets and task results are printed and stored on disk.
+    */
+  def configTask(config: Jacoco.JacocoPluginConfig): PluginTask[String] =
+    TaskBuilder
+      .configValue[String]("jacocoConfig")
+      .withSupportedModuleTypes(ModuleTypes)
+      .withDescription("Hash of the jacoco plugin config of the module")
+      .withCategory(Category)
+      .build(ctx => summon[Hashable[String]].hash(JacocoConfigNormalizer.normalize(ctx.module.id, config).toString))
 
   /** On a main module: its classes and sources. On any module: also those of the modules it depends on, so a test
     * module gets every module its tests cover.
     */
-  def classesTask(config: Jacoco.JacocoPluginConfig, core: CoreTasks): PluginTask[Seq[CoveredModule]] =
+  def classesTask(
+      config: Jacoco.JacocoPluginConfig,
+      configTask: TaskRef[String],
+      core: CoreTasks
+  ): PluginTask[Seq[CoveredModule]] =
     TaskBuilder[Seq[CoveredModule]]("jacocoClasses")
       .withDescription("Classes and sources of the module and of the modules it depends on, for JaCoCo reports")
       .withCategory(Category)
@@ -37,8 +53,9 @@ object JacocoTasks {
       .withTransitive(true)
       .dependsOn(core.compile)
       .dependsOn(core.sources)
+      .dependsOn(configTask)
       .build { ctx =>
-        val (classesDir, sourceDirs) = ctx.depResults
+        val (classesDir, sourceDirs, _) = ctx.depResults
         val moduleConfig = JacocoConfigNormalizer.normalize(ctx.module.id, config)
         val own = Option.when(!TestModuleTypes(ctx.module.`type`) && moduleConfig.enabled)(
           CoveredModule(ctx.module.id, classesDir, sourceDirs, moduleConfig.includes, moduleConfig.excludes)
@@ -72,6 +89,7 @@ object JacocoTasks {
   /** Writes HTML, XML and CSV reports for the modules a test module covers. */
   def reportTask(
       config: Jacoco.JacocoPluginConfig,
+      configTask: TaskRef[String],
       classes: PluginTask[Seq[CoveredModule]],
       test: PluginTask[os.Path]
   ): PluginTask[String] =
@@ -81,8 +99,9 @@ object JacocoTasks {
       .withSupportedModuleTypes(TestModuleTypes)
       .dependsOn(classes)
       .dependsOn(test)
+      .dependsOn(configTask)
       .build { ctx =>
-        val (covered, execFile) = ctx.depResults
+        val (covered, execFile, _) = ctx.depResults
         val moduleConfig = JacocoConfigNormalizer.normalize(ctx.module.id, config)
         val summary = JacocoReport.write(ctx.module.id, covered, execFile, ctx.out)
         val message = summary.format(ctx.projectRoot)

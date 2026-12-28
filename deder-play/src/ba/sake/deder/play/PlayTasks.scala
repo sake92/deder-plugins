@@ -13,7 +13,8 @@ private[play] object PlayTasks {
 
   /** Everything besides the files that changes the output, so the cached generators run again when it changes. */
   def configTask(config: Play.PlayPluginConfig): PluginTask[String] =
-    TaskBuilder[String]("playConfig")
+    TaskBuilder
+      .configValue[String]("playConfig")
       .withSupportedModuleTypes(moduleTypes)
       .withDescription("The play plugin config of the module")
       .withCategory(category)

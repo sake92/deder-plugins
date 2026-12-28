@@ -93,6 +93,15 @@ class SqueryConfigurationSuite extends FunSuite {
     assertEquals(legacyArgs.sliding(2).filter(_.head == "--newtypes").map(_.last).toSeq, Seq.empty)
   }
 
+  test("arguments are quoted for a java argument file") {
+    val url = """jdbc:h2:C:\db;INIT=RUN "a b"#c"""
+    val args = Seq(s"-Dsquery.url=$url", "-XshowSettings:properties", "-version")
+    val file = os.temp(args.map(SqueryGenerationTask.quoteArg).mkString("\n"))
+    val java = os.Path(System.getProperty("java.home")) / "bin" / "java"
+    val out = os.proc(java, s"@$file").call(mergeErrIntoOut = true).out.text()
+    assert(out.contains(s"squery.url = $url"), out)
+  }
+
   test("modules without a jdbcUrl or disabled ones generate nothing") {
     val resolved = SqueryConfigNormalizer.normalize("app", new Squery.SqueryPluginConfig(defaults, JMap.of()))
     assert(SqueryGenerationTask.shouldGenerate(resolved))

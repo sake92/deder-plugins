@@ -16,7 +16,8 @@ object ProtobufGenerationTasks {
     * the config changes.
     */
   def configTask(config: Protobuf.ProtobufPluginConfig): PluginTask[String] =
-    TaskBuilder[String]("protobufConfig")
+    TaskBuilder
+      .configValue[String]("protobufConfig")
       .withSupportedModuleTypes(supportedModuleTypes)
       .withDescription("Hash of the protobuf plugin config of the module")
       .withCategory("Protobuf")

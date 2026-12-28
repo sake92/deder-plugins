@@ -22,17 +22,34 @@ object FlywayTasks {
     "flywayRepair" -> "repair"
   )
 
-  def all(config: Flyway.FlywayPluginConfig, runClasspathTask: TaskRef[Seq[os.Path]]): Seq[PluginTask[?]] =
-    commands.map { case (taskName, method) => task(config, runClasspathTask, taskName, method) }
+  def all(config: Flyway.FlywayPluginConfig, runClasspathTask: TaskRef[Seq[os.Path]]): Seq[PluginTask[?]] = {
+    val pluginConfig = configTask(config)
+    pluginConfig +: commands.map { case (taskName, method) =>
+      task(config, runClasspathTask, pluginConfig, taskName, method)
+    }
+  }
+
+  /** The Flyway commands depend on this task, so they run again in watch mode when the config changes. A hash, because
+    * the config can hold secrets and task results are printed and stored on disk.
+    */
+  def configTask(config: Flyway.FlywayPluginConfig): PluginTask[String] =
+    TaskBuilder
+      .configValue[String]("flywayConfig")
+      .withSupportedModuleTypes(supportedModuleTypes)
+      .withDescription("Hash of the flyway plugin config of the module")
+      .withCategory("Flyway")
+      .build(ctx => summon[Hashable[String]].hash(FlywayConfigNormalizer.normalize(ctx.module.id, config).toString))
 
   private def task(
       config: Flyway.FlywayPluginConfig,
       runClasspathTask: TaskRef[Seq[os.Path]],
+      configTask: TaskRef[String],
       taskName: String,
       method: String
   ): PluginTask[String] =
     TaskBuilder[String](taskName).withSupportedModuleTypes(supportedModuleTypes).withCategory("Flyway")
       .dependsOn(runClasspathTask)
+      .dependsOn(configTask)
       .build { ctx =>
         val moduleClasspath = ctx.depResults._1
         val resolved = FlywayConfigNormalizer.normalize(ctx.module.id, config)

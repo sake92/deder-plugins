@@ -42,7 +42,8 @@ private[smithy4s] object Smithy4sTasks {
     * again when it changes. A String: derived JSON codecs in plugins need Deder 0.26.0 or newer.
     */
   def configTask(config: Smithy4s.Smithy4sPluginConfig): PluginTask[String] =
-    TaskBuilder[String]("smithy4sConfig")
+    TaskBuilder
+      .configValue[String]("smithy4sConfig")
       .withSupportedModuleTypes(moduleTypes)
       .withDescription("The smithy4s plugin config of the module")
       .withCategory(category)

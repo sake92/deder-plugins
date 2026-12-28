@@ -61,6 +61,7 @@ Mutation score: 71.43% (15 of 21 mutants detected)
 |------|---------|--------------|
 | `stryker` | Scala test | Mutates the Scala modules in the test module's `moduleDeps` and runs its tests against the mutants. Fails when the score is below `thresholdBreak`. Runs on one module at a time, and is not cached. |
 | `strykerModules` | Scala, Scala test | Used by `stryker`: compiles and lists the modules it can mutate. |
+| `strykerConfig` | Scala, Scala test | A hash of the module's merged config. It exists so that the tasks run again in watch mode when the config changes. |
 
 ## Configuration
 

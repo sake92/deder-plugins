@@ -37,18 +37,33 @@ object ScoverageTasks {
     val compileConfig = configTask(config)
     val compile = compileTask(config, compileConfig, core)
     val test = testTask(compile, core)
-    Seq(compileConfig, compile, test, reportTask(config, compile, test))
+    val reportConfig = reportConfigTask(config)
+    Seq(compileConfig, reportConfig, compile, test, reportTask(config, compile, test, reportConfig))
   }
 
   /** The plugin config is not an input Deder tracks: the cached instrumented compile depends on this task, so it runs
     * again when the config changes.
     */
   def configTask(config: Scoverage.ScoveragePluginConfig): PluginTask[String] =
-    TaskBuilder[String]("scoverageConfig")
+    TaskBuilder
+      .configValue[String]("scoverageConfig")
       .withDescription("The scoverage plugin config that changes the instrumented classes")
       .withCategory(Category)
       .withSupportedModuleTypes(Set(ModuleType.SCALA, ModuleType.SCALA_TEST))
       .build(ctx => compileSettings(ScoverageConfigNormalizer.normalize(ctx.module.id, config)))
+
+  /** The config only the report uses, so it is written again in watch mode when the minimums change. */
+  def reportConfigTask(config: Scoverage.ScoveragePluginConfig): PluginTask[String] =
+    TaskBuilder
+      .configValue[String]("scoverageReportConfig")
+      .withDescription("The scoverage plugin config that only the report uses")
+      .withCategory(Category)
+      .withSupportedModuleTypes(Set(ModuleType.SCALA_TEST))
+      .build { ctx =>
+        val resolved = ScoverageConfigNormalizer.normalize(ctx.module.id, config)
+        s"minimumStatementCoverage=${resolved.minimumStatementCoverage} " +
+          s"minimumBranchCoverage=${resolved.minimumBranchCoverage}"
+      }
 
   /** Without the minimums: only the report uses them. */
   private[scoverage] def compileSettings(resolved: ResolvedScoverageConfig): String =
@@ -172,7 +187,8 @@ object ScoverageTasks {
   def reportTask(
       config: Scoverage.ScoveragePluginConfig,
       compile: PluginTask[Seq[InstrumentedModule]],
-      test: PluginTask[TestResults]
+      test: PluginTask[TestResults],
+      reportConfig: TaskRef[String]
   ): PluginTask[String] =
     TaskBuilder[String]("scoverageReport")
       .withDescription("Run the tests with coverage and write HTML, XML and Cobertura reports")
@@ -180,8 +196,9 @@ object ScoverageTasks {
       .withSupportedModuleTypes(Set(ModuleType.SCALA_TEST))
       .dependsOn(compile)
       .dependsOn(test)
+      .dependsOn(reportConfig)
       .build { ctx =>
-        val (instrumented, _) = ctx.depResults
+        val (instrumented, _, _) = ctx.depResults
         val moduleConfig = ScoverageConfigNormalizer.normalize(ctx.module.id, config)
         val summary = CoverageReport.write(instrumented, ctx.projectRoot, ctx.out)
         val message = summary.format(ctx.projectRoot)

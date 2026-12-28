@@ -33,7 +33,8 @@ object SourcegenGenerationTasks:
     * the config changes.
     */
   def configTask(config: Sourcegen.SourcegenPluginConfig): PluginTask[String] =
-    TaskBuilder[String]("sourcegenConfig")
+    TaskBuilder
+      .configValue[String]("sourcegenConfig")
       .withSupportedModuleTypes(allModuleTypes)
       .withDescription("Hash of the sourcegen plugin config of the module")
       .withCategory("Sourcegen")

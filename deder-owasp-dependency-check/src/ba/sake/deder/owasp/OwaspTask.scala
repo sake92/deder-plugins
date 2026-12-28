@@ -39,9 +39,25 @@ private[owasp] object OwaspTask {
     Seq("--project", module, "--out", report.toString, "--data", data.toString) ++ scans ++ formats ++ threshold ++ suppressions ++ config.extraArgs
   }
 
-  def make(config: Owasp.OwaspPluginConfig, classpathTask: TaskRef[Seq[os.Path]]): PluginTask[String] =
+  /** `owaspDependencyCheck` depends on this task, so it runs again in watch mode when the config changes. A hash,
+    * because the config can hold secrets and task results are printed and stored on disk.
+    */
+  def configTask(config: Owasp.OwaspPluginConfig): PluginTask[String] =
+    TaskBuilder
+      .configValue[String]("owaspDependencyCheckConfig")
+      .withSupportedModuleTypes(Set(ModuleType.JAVA, ModuleType.SCALA))
+      .withDescription("Hash of the owasp-dependency-check plugin config of the module")
+      .withCategory("OWASP")
+      .build(ctx => summon[Hashable[String]].hash(normalize(ctx.module.id, config).toString))
+
+  def make(
+      config: Owasp.OwaspPluginConfig,
+      classpathTask: TaskRef[Seq[os.Path]],
+      configTask: TaskRef[String]
+  ): PluginTask[String] =
     TaskBuilder[String]("owaspDependencyCheck").withSupportedModuleTypes(Set(ModuleType.JAVA, ModuleType.SCALA)).withCategory("OWASP")
       .dependsOn(classpathTask)
+      .dependsOn(configTask)
       .build { ctx =>
         val settings = normalize(ctx.module.id, config)
         val jars = ctx.depResults._1.filter(p => os.isFile(p) && p.last.endsWith(".jar"))

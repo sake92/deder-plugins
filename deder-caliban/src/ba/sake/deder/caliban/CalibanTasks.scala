@@ -32,7 +32,8 @@ private[caliban] object CalibanTasks {
     * changes. A hash, because `headers` can hold secrets and task results are printed and stored on disk.
     */
   def configTask(config: Caliban.CalibanPluginConfig): PluginTask[String] =
-    TaskBuilder[String]("calibanConfig")
+    TaskBuilder
+      .configValue[String]("calibanConfig")
       .withSupportedModuleTypes(moduleTypes)
       .withDescription("Hash of the caliban plugin config of the module")
       .withCategory(category)

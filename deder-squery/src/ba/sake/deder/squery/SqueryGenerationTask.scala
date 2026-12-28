@@ -4,17 +4,29 @@ import ba.sake.deder.plugin.{*, given}
 import ba.sake.deder.config.DederProject.ModuleType
 import ba.sake.deder.plugins.Squery
 
-import java.lang.reflect.InvocationTargetException
-import java.net.URLClassLoader
+import java.io.File
 
 object SqueryGenerationTask {
   private val supportedModuleTypes = Set(ModuleType.SCALA, ModuleType.SCALA_TEST)
 
-  def make(config: Squery.SqueryPluginConfig): PluginTask[os.Path] =
+  /** `squeryGenerate` depends on this task, so it runs again in watch mode when the config changes. A hash, because
+    * the config can hold secrets and task results are printed and stored on disk.
+    */
+  def configTask(config: Squery.SqueryPluginConfig): PluginTask[String] =
+    TaskBuilder
+      .configValue[String]("squeryConfig")
+      .withSupportedModuleTypes(supportedModuleTypes)
+      .withDescription("Hash of the squery plugin config of the module")
+      .withCategory("Squery")
+      .build(ctx => summon[Hashable[String]].hash(SqueryConfigNormalizer.normalize(ctx.module.id, config).toString))
+
+  def make(config: Squery.SqueryPluginConfig, configTask: TaskRef[String]): PluginTask[os.Path] =
     TaskBuilder.sourceGenerator("squeryGenerate").withSupportedModuleTypes(supportedModuleTypes).withCategory("Squery")
+      .dependsOn(configTask)
       .build { ctx =>
         val sourceOut = ctx.out / "sources"
         val resolved = SqueryConfigNormalizer.normalize(ctx.module.id, config)
+        os.remove.all(sourceOut) // it can have classes with other names, of a previous config
         os.makeDir.all(sourceOut)
 
         if shouldGenerate(resolved) then {
@@ -24,7 +36,7 @@ object SqueryGenerationTask {
           val jdbcDeps = resolved.jdbcDeps.map(Dependency(_, "2.13.16"))
           val classpath = ctx.fetchDependencies(cli +: jdbcDeps)
           ctx.log.info(s"Generating Squery sources for ${ctx.module.id}")
-          run(classpath, arguments(resolved, sourceOut))
+          run(classpath, arguments(resolved, sourceOut), ctx.out, ctx.projectRoot, ctx.log.info)
         }
 
         sourceOut
@@ -59,20 +71,24 @@ object SqueryGenerationTask {
       repeated("--excludeTables", config.excludeTables)
   }
 
-  private def run(classpath: Seq[os.Path], args: Seq[String]): Unit = {
-    val thread = Thread.currentThread()
-    val previousLoader = thread.getContextClassLoader
-    val loader = new URLClassLoader(classpath.map(_.toNIO.toUri.toURL).toArray, ClassLoader.getPlatformClassLoader)
+  /** Runs the CLI in its own JVM: it exits the JVM when it fails, and JDBC drivers are looked up only once per JVM, so
+    * in the Deder server a second run would not find the driver.
+    */
+  private def run(classpath: Seq[os.Path], args: Seq[String], out: os.Path, cwd: os.Path, log: String => Unit): Unit = {
+    val java = os.Path(System.getProperty("java.home")) / "bin" / "java"
+    val command = Seq("-cp", classpath.mkString(File.pathSeparator), "ba.sake.squery.cli.SqueryMain") ++ args
+    // In a file only its owner can read: the JDBC url can have a password, and everyone can see a process's arguments
+    val argsFile = os.temp(command.map(quoteArg).mkString("\n"), dir = out, prefix = "squery-args")
     try {
-      thread.setContextClassLoader(loader)
-      try loader.loadClass("ba.sake.squery.cli.SqueryMain").getMethod("main", classOf[Array[String]])
-          .invoke(null, args.toArray)
-      catch {
-        case error: InvocationTargetException => throw error.getCause
-      }
-    } finally {
-      thread.setContextClassLoader(previousLoader)
-      loader.close()
-    }
+      val result = os
+        .proc(java, s"@$argsFile")
+        .call(cwd = cwd, stdout = os.ProcessOutput.Readlines(log), mergeErrIntoOut = true, check = false)
+      if result.exitCode != 0 then
+        throw RuntimeException(s"Squery failed with exit code ${result.exitCode}, see its output above")
+    } finally os.remove(argsFile)
   }
+
+  /** Quotes an argument for a `java @argfile`. */
+  private[squery] def quoteArg(arg: String): String =
+    "\"" + arg.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 }

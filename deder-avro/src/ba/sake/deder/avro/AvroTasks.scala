@@ -39,7 +39,8 @@ private[avro] object AvroTasks {
     * changes.
     */
   def configTask(config: Avro.AvroPluginConfig): PluginTask[String] =
-    TaskBuilder[String]("avroConfig")
+    TaskBuilder
+      .configValue[String]("avroConfig")
       .withSupportedModuleTypes(moduleTypes)
       .withDescription("The avro plugin config of the module")
       .withCategory(category)

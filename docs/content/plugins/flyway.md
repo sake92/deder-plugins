@@ -63,3 +63,4 @@ Modules without a `url` are skipped, so set it in `modules["module-id"]` to run 
 
 - `flywayMigrate`, `flywayInfo`, `flywayValidate`, `flywayBaseline`, `flywayRepair`
 - `flywayClean` drops all objects in the configured schemas, requires `cleanDisabled = false`
+- `flywayConfig`: a hash of the module's merged config; it exists so that the tasks run again in watch mode when the config changes

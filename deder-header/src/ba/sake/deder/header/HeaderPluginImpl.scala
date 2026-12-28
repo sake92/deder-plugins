@@ -10,7 +10,12 @@ class HeaderPluginImpl extends DederPlugin {
     try {
       val config = params.evaluateConfig("HeaderPlugin.pkl", classOf[Header]).config
       val core = params.coreTasks
-      Right(PluginSetup(Seq(HeaderTasks.checkTask(config, core), HeaderTasks.createTask(config, core))))
+      val configTask = HeaderTasks.configTask(config)
+      Right(PluginSetup(Seq(
+        configTask,
+        HeaderTasks.checkTask(config, configTask, core),
+        HeaderTasks.createTask(config, configTask, core)
+      )))
     } catch {
       case error: Exception =>
         Left(s"Failed to initialize header plugin config: ${error.getMessage}")

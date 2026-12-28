@@ -10,19 +10,21 @@ object PackagerTasks {
   private val ModuleTypes: Set[ModuleType] = Set(ModuleType.JAVA, ModuleType.SCALA)
 
   def all(config: Packager.PackagerPluginConfig, core: CoreTasks): Seq[PluginTask[?]] = {
+    val pluginConfig = configTask(config)
     val moduleJars = moduleJarsTask(core)
-    val jlink = jlinkTask(config, moduleJars, core)
-    val stage = stageTask(config, moduleJars, jlink, core)
+    val jlink = jlinkTask(config, pluginConfig, moduleJars, core)
+    val stage = stageTask(config, pluginConfig, moduleJars, jlink, core)
     def docker(name: String, description: String, target: TaskContext[?] => DockerImage.Target) =
-      dockerTask(name, description, config, stage, moduleJars, core)(target)
+      dockerTask(name, description, config, pluginConfig, stage, moduleJars, core)(target)
     Seq(
+      pluginConfig,
       moduleJars,
       jlink,
       stage,
       zipTask(stage),
       tgzTask(stage),
-      debianTask(config, stage, core),
-      jpackageTask(config, moduleJars, jlink, core),
+      debianTask(config, pluginConfig, stage, core),
+      jpackageTask(config, pluginConfig, moduleJars, jlink, core),
       docker("dockerImageTar", "Build a container image into a tar file, for `docker load -i`", ctx =>
         DockerImage.Target.Tar(ctx.out / "image.tar")),
       docker("dockerImageBuild", "Build a container image into the local Docker daemon", _ => DockerImage.Target.Daemon),
@@ -30,11 +32,23 @@ object PackagerTasks {
     )
   }
 
+  /** The tasks that read the config depend on this task, so they run again in watch mode when the config changes. A
+    * hash, because the config can hold secrets and task results are printed and stored on disk.
+    */
+  def configTask(config: Packager.PackagerPluginConfig): PluginTask[String] =
+    TaskBuilder
+      .configValue[String]("packagerConfig")
+      .withSupportedModuleTypes(ModuleTypes)
+      .withDescription("Hash of the packager plugin config of the module")
+      .withCategory(Category)
+      .build(ctx => summon[Hashable[String]].hash(PackagerConfigNormalizer.normalize(ctx.module.id, config).toString))
+
   /** Builds a container image of the staged package. */
   def dockerTask(
       name: String,
       description: String,
       config: Packager.PackagerPluginConfig,
+      configTask: TaskRef[String],
       stage: PluginTask[os.Path],
       moduleJars: PluginTask[Seq[os.Path]],
       core: CoreTasks
@@ -48,8 +62,9 @@ object PackagerTasks {
       .dependsOn(core.publishCoordinates)
       .dependsOn(core.runClasspath)
       .dependsOn(core.mainClass)
+      .dependsOn(configTask)
       .build { ctx =>
-        val (stagedDir, jars, coordinates, runClasspath, discoveredMainClass) = ctx.depResults
+        val (stagedDir, jars, coordinates, runClasspath, discoveredMainClass, _) = ctx.depResults
         val moduleConfig = PackagerConfigNormalizer.normalize(ctx.module.id, config)
         os.makeDir.all(ctx.out)
         val images = DockerImage.build(
@@ -82,11 +97,12 @@ object PackagerTasks {
         (jar +: ctx.transitiveResults.flatten.flatten).distinct
       }
 
-  /** Makes the bundled Java runtime, when `jlink` is on. Reuses the one made last time if nothing changed: the plugin's
-    * config is not an input Deder tracks, so this task keeps its own cache key.
+  /** Makes the bundled Java runtime, when `jlink` is on. Reuses the one made last time if nothing changed: most
+    * of the plugin's config does not affect it, so this task keeps its own cache key.
     */
   def jlinkTask(
       config: Packager.PackagerPluginConfig,
+      configTask: TaskRef[String],
       moduleJars: PluginTask[Seq[os.Path]],
       core: CoreTasks
   ): PluginTask[Option[os.Path]] =
@@ -97,8 +113,9 @@ object PackagerTasks {
       .dependsOn(moduleJars)
       .dependsOn(core.runClasspath)
       .dependsOn(core.javaHome)
+      .dependsOn(configTask)
       .build { ctx =>
-        val (jars, runClasspath, javaHome) = ctx.depResults
+        val (jars, runClasspath, javaHome, _) = ctx.depResults
         val jlink = PackagerConfigNormalizer.normalize(ctx.module.id, config).jlink
         Option.when(jlink.enabled) {
           val jdk = Jlink.jdkHome(javaHome)
@@ -121,6 +138,7 @@ object PackagerTasks {
   /** Lays out the package: `bin/` launchers, `lib/` JARs, the bundled runtime and the configured extra files. */
   def stageTask(
       config: Packager.PackagerPluginConfig,
+      configTask: TaskRef[String],
       moduleJars: PluginTask[Seq[os.Path]],
       jlink: PluginTask[Option[os.Path]],
       core: CoreTasks
@@ -134,8 +152,9 @@ object PackagerTasks {
       .dependsOn(core.mainClass)
       .dependsOn(core.publishCoordinates)
       .dependsOn(jlink)
+      .dependsOn(configTask)
       .build { ctx =>
-        val (jars, runClasspath, discoveredMainClass, coordinates, runtime) = ctx.depResults
+        val (jars, runClasspath, discoveredMainClass, coordinates, runtime, _) = ctx.depResults
         val moduleConfig = PackagerConfigNormalizer.normalize(ctx.module.id, config)
         val mainClass = resolveMainClass(ctx.module.id, moduleConfig, discoveredMainClass)
         val name = moduleConfig.name.getOrElse(ctx.module.id)
@@ -171,15 +190,21 @@ object PackagerTasks {
       }
 
   /** Builds a `.deb` package of the staged application. */
-  def debianTask(config: Packager.PackagerPluginConfig, stage: PluginTask[os.Path], core: CoreTasks): PluginTask[os.Path] =
+  def debianTask(
+      config: Packager.PackagerPluginConfig,
+      configTask: TaskRef[String],
+      stage: PluginTask[os.Path],
+      core: CoreTasks
+  ): PluginTask[os.Path] =
     TaskBuilder[os.Path]("debianPackage")
       .withDescription("Package the staged application as a .deb, optionally installed as a systemd service")
       .withCategory(Category)
       .withSupportedModuleTypes(ModuleTypes)
       .dependsOn(stage)
       .dependsOn(core.publishCoordinates)
+      .dependsOn(configTask)
       .build { ctx =>
-        val (stagedDir, coordinates) = ctx.depResults
+        val (stagedDir, coordinates, _) = ctx.depResults
         val moduleConfig = PackagerConfigNormalizer.normalize(ctx.module.id, config)
         val debian = moduleConfig.debian
         val name = Debian.packageName(moduleConfig.name.getOrElse(ctx.module.id))
@@ -219,6 +244,7 @@ object PackagerTasks {
   /** Makes an app image or a native installer with `jpackage`, for the OS Deder runs on. */
   def jpackageTask(
       config: Packager.PackagerPluginConfig,
+      configTask: TaskRef[String],
       moduleJars: PluginTask[Seq[os.Path]],
       jlink: PluginTask[Option[os.Path]],
       core: CoreTasks
@@ -233,8 +259,9 @@ object PackagerTasks {
       .dependsOn(core.publishCoordinates)
       .dependsOn(core.javaHome)
       .dependsOn(jlink)
+      .dependsOn(configTask)
       .build { ctx =>
-        val (jars, runClasspath, discoveredMainClass, coordinates, javaHome, runtime) = ctx.depResults
+        val (jars, runClasspath, discoveredMainClass, coordinates, javaHome, runtime, _) = ctx.depResults
         val moduleConfig = PackagerConfigNormalizer.normalize(ctx.module.id, config)
         val jpackage = moduleConfig.jpackage
         val name = moduleConfig.name.getOrElse(ctx.module.id)

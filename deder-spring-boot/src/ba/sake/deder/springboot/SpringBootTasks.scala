@@ -12,11 +12,23 @@ object SpringBootTasks {
     * config changes.
     */
   def configTask(config: Springboot.SpringBootPluginConfig): PluginTask[String] =
-    TaskBuilder[String]("springBootConfig")
+    TaskBuilder
+      .configValue[String]("springBootConfig")
       .withSupportedModuleTypes(supportedModuleTypes)
       .withCategory("SpringBoot")
       .withDescription("The spring-boot plugin config that changes the jar")
       .build(ctx => jarSettings(SpringBootConfigNormalizer.normalize(ctx.module.id, config)))
+
+  /** Everything `springBootRun` uses, so it runs again in watch mode when `jvmOptions` change. A hash, because they can
+    * hold secrets and task results are printed and stored on disk.
+    */
+  def runConfigTask(config: Springboot.SpringBootPluginConfig): PluginTask[String] =
+    TaskBuilder
+      .configValue[String]("springBootRunConfig")
+      .withSupportedModuleTypes(supportedModuleTypes)
+      .withCategory("SpringBoot")
+      .withDescription("Hash of the spring-boot plugin config of the module")
+      .build(ctx => summon[Hashable[String]].hash(SpringBootConfigNormalizer.normalize(ctx.module.id, config).toString))
 
   /** Without `jvmOptions`: only `springBootRun` uses them. */
   private[springboot] def jarSettings(resolved: ResolvedSpringBootConfig): String =
@@ -55,15 +67,17 @@ object SpringBootTasks {
   def runTask(
       config: Springboot.SpringBootPluginConfig,
       jarTask: TaskRef[os.Path],
-      javaHomeTask: TaskRef[Option[os.Path]]
+      javaHomeTask: TaskRef[Option[os.Path]],
+      runConfigTask: TaskRef[String]
   ): PluginTask[String] =
     TaskBuilder[String]("springBootRun")
       .withSupportedModuleTypes(supportedModuleTypes)
       .withCategory("SpringBoot")
       .dependsOn(jarTask)
       .dependsOn(javaHomeTask)
+      .dependsOn(runConfigTask)
       .build { ctx =>
-        val (jar, javaHome) = ctx.depResults
+        val (jar, javaHome, _) = ctx.depResults
         val resolved = SpringBootConfigNormalizer.normalize(ctx.module.id, config)
         // Run by the client, in the user's terminal: the app gets its input and Ctrl-C, and the user sees its output
         ctx.runSubprocess(runCommand(jar, javaHome, resolved.jvmOptions, ctx.args), Map.empty)

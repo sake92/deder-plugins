@@ -27,13 +27,26 @@ private[stryker] object StrykerTasks {
   val pluginScalaVersion = "3.9.0"
 
   def all(config: Stryker4s.Stryker4sPluginConfig, core: CoreTasks): Seq[PluginTask[?]] = {
-    val modules = modulesTask(config, core)
-    Seq(modules, strykerTask(config, modules, core))
+    val pluginConfig = configTask(config)
+    val modules = modulesTask(config, pluginConfig, core)
+    Seq(pluginConfig, modules, strykerTask(config, pluginConfig, modules, core))
   }
+
+  /** The other tasks depend on this task, so they run again in watch mode when the config changes. A hash, because the
+    * config can hold secrets and task results are printed and stored on disk.
+    */
+  private def configTask(config: Stryker4s.Stryker4sPluginConfig): PluginTask[String] =
+    TaskBuilder
+      .configValue[String]("strykerConfig")
+      .withDescription("Hash of the stryker4s plugin config of the module")
+      .withCategory(Category)
+      .withSupportedModuleTypes(Set(ModuleType.SCALA, ModuleType.SCALA_TEST))
+      .build(ctx => summon[Hashable[String]].hash(StrykerSettings.forModule(ctx.module.id, config).toString))
 
   /** On a Scala module: itself. On a test module: the modules it depends on. */
   private def modulesTask(
       config: Stryker4s.Stryker4sPluginConfig,
+      configTask: TaskRef[String],
       core: CoreTasks
   ): PluginTask[Seq[MutableModule]] =
     TaskBuilder[Seq[MutableModule]]("strykerModules")
@@ -47,8 +60,9 @@ private[stryker] object StrykerTasks {
       .dependsOn(core.scalaVersion)
       .dependsOn(core.scalacOptions)
       .dependsOn(core.scalacPlugins)
+      .dependsOn(configTask)
       .build { ctx =>
-        val (sources, classesDir, compileClasspath, scalaVersion, scalacOptions, scalacPlugins) = ctx.depResults
+        val (sources, classesDir, compileClasspath, scalaVersion, scalacOptions, scalacPlugins, _) = ctx.depResults
         val isTestModule = ctx.module.`type` == ModuleType.SCALA_TEST
         val own = Option.when(!isTestModule && StrykerSettings.forModule(ctx.module.id, config).enabled)(
           MutableModule(
@@ -66,6 +80,7 @@ private[stryker] object StrykerTasks {
 
   private def strykerTask(
       config: Stryker4s.Stryker4sPluginConfig,
+      configTask: TaskRef[String],
       modules: PluginTask[Seq[MutableModule]],
       core: CoreTasks
   ): PluginTask[String] =
@@ -80,8 +95,9 @@ private[stryker] object StrykerTasks {
       .dependsOn(core.runClasspath)
       .dependsOn(core.scalaVersion)
       .dependsOn(core.javaHome)
+      .dependsOn(configTask)
       .build { ctx =>
-        val (available, tests, runClasspath, testScalaVersion, javaHome) = ctx.depResults
+        val (available, tests, runClasspath, testScalaVersion, javaHome, _) = ctx.depResults
         val moduleId = ctx.module.id
         val testModule = ctx.module.asInstanceOf[ScalaTestModule]
         val settings = StrykerSettings.forModule(moduleId, config)

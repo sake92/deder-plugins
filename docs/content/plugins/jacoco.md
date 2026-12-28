@@ -50,6 +50,7 @@ This runs the tests of `calc-test` with the JaCoCo agent and writes reports into
 
 | Task | Modules | What it does |
 |------|---------|--------------|
+| `jacocoConfig` | Java, Scala and their test modules | A hash of the module's merged config. It exists so that the tasks run again in watch mode when the config changes. |
 | `jacocoClasses` | Java, Scala and their test modules | Collects the classes and sources of the module (unless it is a test module) and of the modules it depends on. |
 | `jacocoTest` | Java test, Scala test | Runs the tests with the JaCoCo agent, like `test` (forked JVMs, `forkEnv`, `testParallelism`, JUnit XML). Its result is the execution data file, `.deder/out/<module>/jacocoTest/jacoco.exec`. Fails when a test fails. |
 | `jacocoReport` | Java test, Scala test | Runs `jacocoTest`, then writes the reports. Fails when coverage is below a configured minimum. |
