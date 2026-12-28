@@ -40,8 +40,8 @@ plugins {
       modules {
         ["app"] {
           name = "greeter"
-          jvmOptions = new Listing { "-Xmx512m" }
-          mappings = new Mapping { ["conf/app.conf"] = "conf/app.conf" }
+          jvmOptions { "-Xmx512m" }
+          mappings { ["conf/app.conf"] = "conf/app.conf" }
         }
       }
     }
@@ -97,8 +97,8 @@ The launchers list the JARs one by one, never as a `lib/*` wildcard, whose order
 `extraClasspath` puts directories of the package first, so files there win over the same resources in the JARs and can be edited after installing, e.g. a `logback.xml` or an `application.conf`. Add the files with `mappings`; the paths must be in the package. `"dir/*"` adds the JARs of a directory.
 
 ```pkl
-mappings = new Mapping { ["conf/logback.xml"] = "conf/logback.xml" }
-extraClasspath = new Listing { "conf" }
+mappings { ["conf/logback.xml"] = "conf/logback.xml" }
+extraClasspath { "conf" }
 ```
 
 JARs keep their file names in `lib/`. When two have the same name (the same artifact and version from two groups), both get the names of the directories above them, from the group in the coursier cache: `org.typelevel-cats-core-2.0.jar`.
@@ -107,11 +107,11 @@ To see the exact classpath, run a launcher with `-v`. The Windows launcher also 
 
 ## More launchers
 
-`extraLaunchers` adds launchers for other main classes, with the same classpath and options, e.g. `extraLaunchers = new Mapping { ["greeter-admin"] = "example.Admin" }` adds `bin/greeter-admin`. `launcherEnv` sets environment variables in all launchers, unless they are set already, e.g. `launcherEnv = new Mapping { ["APP_ENV"] = "production" }`.
+`extraLaunchers` adds launchers for other main classes, with the same classpath and options, e.g. `extraLaunchers { ["greeter-admin"] = "example.Admin" }` adds `bin/greeter-admin`. `launcherEnv` sets environment variables in all launchers, unless they are set already, e.g. `launcherEnv { ["APP_ENV"] = "production" }`.
 
 ## Configuration
 
-Set fields in `defaults` or override them in `modules["module-id"]`. In an override, write lists and maps with their type, e.g. `jvmOptions = new Listing { ... }` and `mappings = new Mapping { ... }`.
+Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... } }`, for one. A module's entry starts from `defaults` and changes only what it sets. `jvmOptions { ... }` and `mappings { ... }` add to the values of `defaults` (or the field's default below); to replace them, write the type: `jvmOptions = new Listing { ... }`, `mappings = new Mapping { ... }`.
 
 | Field | Default | Purpose |
 |-------|---------|---------|
@@ -202,8 +202,8 @@ All of them exist for Java and Scala (JVM) modules.
 ```pkl
 ["cli"] {
   name = "flatmark"
-  jpackageTypes = new Mapping { ["linux"] = "deb"; ["macos"] = "pkg"; ["windows"] = "msi" }
-  jpackageOsOptions = new Mapping {
+  jpackageTypes { ["linux"] = "deb"; ["macos"] = "pkg"; ["windows"] = "msi" }
+  jpackageOsOptions {
     ["linux"] { "--resource-dir"; "resources/jpackage/ubuntu"; "--linux-deb-maintainer"; "jane@example.com" }
     ["macos"] { "--app-version"; "1.0.0"; "--mac-package-identifier"; "com.example.flatmark" }
     ["windows"] { "--win-console"; "--win-dir-chooser"; "--win-upgrade-uuid"; "1e8c20e9-f7d8-45da-ba93-22110813ad93" }

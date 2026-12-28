@@ -15,11 +15,14 @@ class HeaderPlugin extends P.DederPlugin {
 }
 
 class HeaderPluginConfig {
-  defaults: ModuleDefaults = new {}
-  modules: Mapping<String, ModuleOverride>
+  /// Settings shared by all modules.
+  defaults: ModuleConfig = new {}
+  /// Settings of single modules, by module id. Each entry starts from `defaults`: `["app"] { ... }` changes only
+  /// what it sets, and adds to listings and mappings. Replace those with `new Listing { ... }` or `new Mapping { ... }`.
+  modules: Mapping<String, ModuleConfig> = new { default = (_) -> defaults }
 }
 
-class ModuleDefaults {
+class ModuleConfig {
   enabled: Boolean = true
   /// SPDX identifier of the license.
   /// Built-in notices: "Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "MPL-2.0",
@@ -38,17 +41,6 @@ class ModuleDefaults {
   commentStyle: CommentStyle = "block"
   /// Globs of source files to skip, relative to the module root, e.g. "src/generated/**".
   excludes: Listing<String> = new {}
-}
-
-class ModuleOverride {
-  enabled: Boolean? = null
-  license: String? = null
-  copyrightOwner: String? = null
-  copyrightYear: String? = null
-  spdx: Boolean? = null
-  text: String? = null
-  commentStyle: CommentStyle? = null
-  excludes: Listing<String>? = null
 }
 
 config: HeaderPluginConfig = new {}
