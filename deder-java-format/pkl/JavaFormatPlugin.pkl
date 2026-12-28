@@ -1,0 +1,39 @@
+module ba.sake.deder.plugins.javaformat
+
+import "@deder/DederPlugins.pkl" as P
+
+/// - "google": google-java-format, Google Java Style (2 spaces)
+/// - "aosp": google-java-format, Android Open Source Project style (4 spaces)
+/// - "palantir": palantir-java-format, Palantir style (4 spaces, lines up to 120 characters)
+typealias Style = "google" | "aosp" | "palantir"
+
+class JavaFormatPlugin extends P.DederPlugin {
+  id = "java-format"
+  version: String = "0.9.1-SNAPSHOT"
+  deps { "ba.sake::deder-java-format:\(version)" }
+  config: JavaFormatPluginConfig = new {}
+}
+
+class JavaFormatPluginConfig {
+  /// Settings shared by all modules.
+  defaults: ModuleConfig = new {}
+  /// Settings of single modules, by module id. Each entry starts from `defaults`: `["app"] { ... }` changes only
+  /// what it sets, and adds to listings and mappings. Replace those with `new Listing { ... }` or `new Mapping { ... }`.
+  modules: Mapping<String, ModuleConfig> = new { default = (_) -> defaults }
+}
+
+class ModuleConfig {
+  enabled: Boolean = true
+  style: Style = "google"
+  /// Version of google-java-format, or of palantir-java-format for the "palantir" style.
+  /// If null, the plugin picks one it was tested with.
+  formatterVersion: String?
+  /// Only sort imports and remove unused ones, leave the rest of the code as it is.
+  importsOnly: Boolean = false
+  /// More command line options of the formatter, e.g. "--skip-sorting-imports" or "--skip-javadoc-formatting".
+  options: Listing<String> = new {}
+  /// Globs of source files to skip, relative to the module root, e.g. "src/generated/**".
+  excludes: Listing<String> = new {}
+}
+
+config: JavaFormatPluginConfig = new {}

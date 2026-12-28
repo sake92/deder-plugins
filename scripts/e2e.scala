@@ -78,6 +78,9 @@ class Project(plugin: String, version: String, val dir: os.Path) {
   def build(args: String*): Unit =
     if deder(dir, log, Seq("exec", "--no-color") ++ args) != 0 then fail(s"deder exec ${args.mkString(" ")}")
 
+  def checkFails(args: String*): Unit =
+    if deder(dir, log, Seq("exec", "--no-color") ++ args) == 0 then fail(s"did not fail: deder exec ${args.mkString(" ")}")
+
   /** The same build again must not run the task with this output directory. */
   def checkCached(taskOut: os.Path, args: String*): Unit = {
     val metadata = taskOut / "metadata.json"
@@ -126,6 +129,26 @@ def checkAvro(p: Project): Unit = {
   p.configure(ScalaModule, """types { arrayType = "ScalaVector" }""")
   p.build("-t", "avroGenerate")
   checkHas(out / "sources", "two: Vector[Int]")
+}
+
+def checkJavaFormat(p: Project): Unit = {
+  val out = p.out("m", "javaFormatCheck")
+  p.write("src/A.java", "class A {\n  int a;\n}\n")
+  p.configure(JavaModule)
+  p.build("-t", "javaFormatCheck")
+  p.checkCached(out, "-t", "javaFormatCheck")
+
+  p.write("src/A.java", "class A{int b;}\n")
+  p.checkFails("-t", "javaFormatCheck")
+  p.build("-t", "javaFormat")
+  checkEquals("A.java", os.read(p.dir / "src/A.java"), "class A {\n  int b;\n}\n")
+  p.build("-t", "javaFormatCheck")
+
+  p.configure(JavaModule, """style = "palantir"""")
+  p.checkFails("-t", "javaFormatCheck")
+  p.build("-t", "javaFormat")
+  checkEquals("A.java", os.read(p.dir / "src/A.java"), "class A {\n    int b;\n}\n")
+  p.build("-t", "javaFormatCheck")
 }
 
 def checkPkl(p: Project): Unit = {
@@ -276,6 +299,7 @@ def checkSpringBoot(p: Project): Unit = {
 
 val checks: Seq[(String, Project => Unit)] = Seq(
   "avro" -> checkAvro,
+  "java-format" -> checkJavaFormat,
   "pkl" -> checkPkl,
   "play" -> checkPlay,
   "protobuf" -> checkProtobuf,
