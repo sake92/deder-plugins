@@ -4,7 +4,7 @@ import ba.sake.deder.config.DederProject.DederModule
 import ba.sake.deder.plugins.Twirl
 import scala.jdk.CollectionConverters.*
 
-/** The plugin config of one module, with `defaults` and the module's override merged. */
+/** The plugin config of one module, from its entry in `modules`, or `defaults` if it has none. */
 private[twirl] case class TwirlSettings(
     enabled: Boolean,
     twirlVersion: String,
@@ -28,21 +28,16 @@ private[twirl] object TwirlSettings {
     resolve(module.id, module.sources.asScala.toSeq, config)
 
   def resolve(moduleId: String, moduleSources: Seq[String], config: Twirl.TwirlPluginConfig): TwirlSettings = {
-    val defaults = config.defaults
-    val moduleOverride = Option(config.modules.get(moduleId))
-    def pick[A](f: Twirl.ModuleOverride => A, default: A): A =
-      moduleOverride.flatMap(o => Option(f(o))).getOrElse(default)
-    def list(f: Twirl.ModuleOverride => java.util.List[String], default: java.util.List[String]) =
-      pick(f, default).asScala.toSeq.map(_.trim).filter(_.nonEmpty)
-    val inputDirs = list(_.inputDirs, defaults.inputDirs)
-    val formats = pick(_.formats, defaults.formats).asScala.toMap.map((ext, format) => ext.trim -> format.trim)
+    val module = Option(config.modules.get(moduleId)).getOrElse(config.defaults)
+    def list(values: java.util.List[String]): Seq[String] = values.asScala.toSeq.map(_.trim).filter(_.nonEmpty)
+    val inputDirs = list(module.inputDirs)
     TwirlSettings(
-      enabled = pick(o => o.enabled, java.lang.Boolean.valueOf(defaults.enabled)).booleanValue(),
-      twirlVersion = pick(_.twirlVersion, defaults.twirlVersion).trim,
+      enabled = module.enabled,
+      twirlVersion = module.twirlVersion.trim,
       inputDirs = if inputDirs.isEmpty then Seq(defaultInputDir(moduleSources)) else inputDirs,
-      imports = list(_.imports, defaults.imports),
-      formats = defaultFormats ++ formats,
-      constructorAnnotations = list(_.constructorAnnotations, defaults.constructorAnnotations)
+      imports = list(module.imports),
+      formats = defaultFormats ++ module.formats.asScala.map((ext, format) => ext.trim -> format.trim),
+      constructorAnnotations = list(module.constructorAnnotations)
     )
   }
 

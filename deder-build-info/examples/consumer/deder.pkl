@@ -4,8 +4,8 @@ import "@build-info/BuildInfoPlugin.pkl" as BI
 
 plugins {
   new BI.BuildInfoPlugin {
-    config = new {
-      defaults = new {
+    config {
+      defaults {
         enabled = true
         packageName = "consumer"
         includeGitHash = true

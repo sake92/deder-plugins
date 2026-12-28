@@ -12,16 +12,17 @@ class AvroPlugin extends P.DederPlugin {
 }
 
 class AvroPluginConfig {
-  defaults: ModuleDefaults = new {}
-  modules: Mapping<String, ModuleOverride> = new Mapping {
-    default = (key) -> new ModuleOverride {}
-  }
+  /// Settings shared by all modules.
+  defaults: ModuleConfig = new {}
+  /// Settings of single modules, by module id. Each entry starts from `defaults`: `["app"] { ... }` changes only
+  /// what it sets, and adds to listings and mappings. Replace those with `new Listing { ... }` or `new Mapping { ... }`.
+  modules: Mapping<String, ModuleConfig> = new { default = (_) -> defaults }
 }
 
 /// `standard`: plain case classes. `specific`: case classes that extend Avro's `SpecificRecordBase` (needs avro).
 typealias Format = "standard" | "specific"
 
-class ModuleDefaults {
+class ModuleConfig {
   enabled: Boolean = true
   /// avrohugger version, the code generator.
   avrohuggerVersion: String(!isEmpty) = "2.19.0"
@@ -70,17 +71,6 @@ class ScalaTypes {
   localTimestampMillisType: ("JavaTimeLocalDateTime" | "UnderlyingPrimitive")? = null
   /// Default: `JavaTimeLocalDateTime`.
   localTimestampMicrosType: ("JavaTimeLocalDateTime" | "UnderlyingPrimitive")? = null
-}
-
-/// Each field set here replaces (does not extend) the matching field of `defaults`.
-/// The fields of `types` are replaced one by one.
-class ModuleOverride {
-  enabled: Boolean? = null
-  avrohuggerVersion: String(!isEmpty)? = null
-  inputDirs: Listing<String>? = null
-  format: Format? = null
-  namespaceMapping: Mapping<String, String>? = null
-  types: ScalaTypes = new {}
 }
 
 config: AvroPluginConfig = new {}

@@ -16,8 +16,11 @@ class MimaPlugin extends P.DederPlugin {
 }
 
 class MimaPluginConfig {
-  defaults: ModuleDefaults = new {}
-  modules: Mapping<String, ModuleOverride>
+  /// Settings shared by all modules.
+  defaults: ModuleConfig = new {}
+  /// Settings of single modules, by module id. Each entry starts from `defaults`: `["app"] { ... }` changes only
+  /// what it sets, and adds to listings and mappings. Replace those with `new Listing { ... }` or `new Mapping { ... }`.
+  modules: Mapping<String, ModuleConfig> = new { default = (_) -> defaults }
 }
 
 /// Excludes problems of a given MiMa problem type whose name matches a glob,
@@ -30,7 +33,7 @@ class ProblemFilter {
   name: String(!isEmpty)
 }
 
-class ModuleDefaults {
+class ModuleConfig {
   enabled: Boolean = true
   /// Previously published versions of this module to check against.
   /// Coordinates are taken from the module's `pomSettings` (groupId, artifactId and Scala suffix).
@@ -50,18 +53,6 @@ class ModuleDefaults {
   excludeAnnotations: Listing<String> = new {}
   /// Report IncompatibleSignatureProblem (generic signature changes); noisy, off by default.
   reportSignatureProblems: Boolean = false
-}
-
-class ModuleOverride {
-  enabled: Boolean? = null
-  previousVersions: Listing<String>? = null
-  previousArtifacts: Listing<String>? = null
-  checkDirection: CheckDirection? = null
-  binaryIssueFilters: Listing<ProblemFilter>? = null
-  backwardIssueFilters: Mapping<String, Listing<ProblemFilter>>? = null
-  forwardIssueFilters: Mapping<String, Listing<ProblemFilter>>? = null
-  excludeAnnotations: Listing<String>? = null
-  reportSignatureProblems: Boolean? = null
 }
 
 config: MimaPluginConfig = new {}

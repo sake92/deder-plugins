@@ -16,13 +16,15 @@ class MicrobenchPlugin extends P.DederPlugin {
 }
 
 class MicrobenchPluginConfig {
-  defaults: ModuleDefaults = new {}
-  modules: Mapping<String, ModuleOverride> = new Mapping {
-    default = (key) -> new ModuleOverride {}
-  }
+  /// Settings shared by all modules.
+  defaults: ModuleConfig = new {}
+  /// Settings of single modules, by module id. Each entry starts from `defaults`: `["app"] { ... }` changes only
+  /// what it sets, and adds to listings and mappings. Replace those with `new Listing { ... }` or `new Mapping { ... }`.
+  /// `microbenchVersion` can be set only in `defaults`.
+  modules: Mapping<String, ModuleConfig>(every((_, m) -> m.microbenchVersion == defaults.microbenchVersion)) = new { default = (_) -> defaults }
 }
 
-class ModuleDefaults {
+class ModuleConfig {
   /// Generate the benchmark entry point and enable `microbenchRun` / `microbenchList`.
   enabled: Boolean = false
   /// Version of the Scala Microbenchmark Harness library, the same for all modules.
@@ -38,15 +40,6 @@ class ModuleDefaults {
   node: String(!isEmpty) = "node"
   /// Node.js options (Scala.js modules only).
   nodeOptions: Listing<String> = new {}
-}
-
-class ModuleOverride {
-  enabled: Boolean?
-  benchmarkClasses: Listing<String>?
-  excludedClasses: Listing<String>?
-  jvmOptions: Listing<String>?
-  node: String(!isEmpty)?
-  nodeOptions: Listing<String>?
 }
 
 config: MicrobenchPluginConfig = new {}

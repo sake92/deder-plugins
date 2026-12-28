@@ -185,7 +185,7 @@ class BuildInfoGenerationTasksSuite extends FunSuite {
     given JsonRW[ArtifactCoordinates] =
       JsonRW[String].bimap(version => ArtifactCoordinates("g", "a", version))(_.version)
     val config = new Buildinfo.BuildInfoPluginConfig(
-      new Buildinfo.ModuleDefaults(true, null, "BuildInfo", false, false, JMap.of()),
+      new Buildinfo.ModuleConfig(true, null, "BuildInfo", false, false, JMap.of()),
       JMap.of()
     )
     val task = BuildInfoGenerationTasks.sourceGeneratorTask(

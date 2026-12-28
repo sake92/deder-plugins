@@ -29,11 +29,14 @@ class StrykerSettingsSuite extends munit.FunSuite {
     )
   }
 
-  test("module overrides shadow defaults, unset fields keep them") {
+  test("module entries start from defaults") {
     val cfg = config(
       """config {
         |  defaults { concurrency = 2; thresholdBreak = 50; excludedMutations { "StringLiteral" } }
-        |  modules { ["app-test"] { thresholdBreak = 0; reporters = new Listing { "json" }; timeoutMillis = 100 } }
+        |  modules {
+        |    ["app-test"] { thresholdBreak = 0; reporters = new Listing { "json" }; timeoutMillis = 100 }
+        |    ["add"] { concurrency = null; reporters { "json" }; excludedMutations { "BooleanLiteral" } }
+        |  }
         |}""".stripMargin
     )
     val settings = StrykerSettings.forModule("app-test", cfg)
@@ -42,6 +45,11 @@ class StrykerSettingsSuite extends munit.FunSuite {
     assertEquals(settings.reporters, Seq("json"))
     assertEquals(settings.timeoutMillis, 100L)
     assertEquals(settings.excludedMutations, Seq("StringLiteral"))
+    val add = StrykerSettings.forModule("add", cfg)
+    assertEquals(add.concurrency, None)
+    assertEquals(add.thresholdBreak, 50)
+    assertEquals(add.reporters, Seq("console", "html", "json"))
+    assertEquals(add.excludedMutations, Seq("StringLiteral", "BooleanLiteral"))
   }
 
   test("unknown reporters and mutations are refused") {

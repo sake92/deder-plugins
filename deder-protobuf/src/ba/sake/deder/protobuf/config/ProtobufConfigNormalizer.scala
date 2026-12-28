@@ -89,125 +89,54 @@ object ProtobufConfigNormalizer {
       sourceSetKind: SourceSetKind,
       config: Protobuf.ProtobufPluginConfig
   ): ResolvedModuleConfig = {
-    val defaults = config.defaults
-    val overrideConfig = Option(config.modules.get(moduleId))
+    val module = Option(config.modules.get(moduleId)).getOrElse(config.defaults)
     val layout = ModuleLayoutInference.infer(sources, resources)
-    val defaultSourceSet =
-      if sourceSetKind == SourceSetKind.Main then defaults.main
-      else defaults.test
-    val overrideSourceSet =
-      overrideConfig.flatMap(overrideValue =>
-        if sourceSetKind == SourceSetKind.Main then Option(overrideValue.main)
-        else Option(overrideValue.test)
-      )
+    val sourceSet = if sourceSetKind == SourceSetKind.Main then module.main else module.test
 
-    val enabled = overrideConfig.flatMap(value => Option(value.enabled).map(_.booleanValue())).getOrElse(defaults.enabled)
-    val sourceDirs = pickStrings(
-      overrideSourceSet.flatMap(value => Option(value.sourceDirs).map(_.asScala.toSeq)),
-      defaults = defaultSourceSet.sourceDirs.asScala.toSeq,
-      fallback = ModuleLayoutInference.defaultProtoSourceDirs(layout, sourceSetKind)
-    )
-    val sourceSet = ResolvedSourceSetConfig(
-      enabled = overrideSourceSet.flatMap(value => Option(value.enabled).map(_.booleanValue())).getOrElse(defaultSourceSet.enabled),
-      sourceDirs = sourceDirs,
-      includeGlobs = pickStrings(
-        overrideSourceSet.flatMap(value => Option(value.includeGlobs).map(_.asScala.toSeq)),
-        defaultSourceSet.includeGlobs.asScala.toSeq,
-        Seq("**/*.proto")
+    ResolvedModuleConfig(
+      enabled = module.enabled,
+      sourceSetKind = sourceSetKind,
+      sourceSet = ResolvedSourceSetConfig(
+        enabled = sourceSet.enabled,
+        sourceDirs = strings(sourceSet.sourceDirs, ModuleLayoutInference.defaultProtoSourceDirs(layout, sourceSetKind)),
+        includeGlobs = strings(sourceSet.includeGlobs, Seq("**/*.proto")),
+        excludeGlobs = strings(sourceSet.excludeGlobs),
+        extraImportPaths = strings(sourceSet.extraImportPaths),
+        extraImportDeps = strings(sourceSet.extraImportDeps),
+        extraArgs = strings(sourceSet.extraArgs),
+        env = sourceSet.env.asScala.toMap.view
+          .mapValues(_.trim)
+          .toMap
+          .filter { case (key, value) => key.trim.nonEmpty && value.nonEmpty }
       ),
-      excludeGlobs = pickStrings(
-        overrideSourceSet.flatMap(value => Option(value.excludeGlobs).map(_.asScala.toSeq)),
-        defaultSourceSet.excludeGlobs.asScala.toSeq,
-        Seq.empty
-      ),
-      extraImportPaths = pickStrings(
-        overrideSourceSet.flatMap(value => Option(value.extraImportPaths).map(_.asScala.toSeq)),
-        defaultSourceSet.extraImportPaths.asScala.toSeq,
-        Seq.empty
-      ),
-      extraImportDeps = pickStrings(
-        overrideSourceSet.flatMap(value => Option(value.extraImportDeps).map(_.asScala.toSeq)),
-        defaultSourceSet.extraImportDeps.asScala.toSeq,
-        Seq.empty
-      ),
-      extraArgs = pickStrings(
-        overrideSourceSet.flatMap(value => Option(value.extraArgs).map(_.asScala.toSeq)),
-        defaultSourceSet.extraArgs.asScala.toSeq,
-        Seq.empty
-      ),
-      env = pickMap(
-        overrideSourceSet.flatMap(value => Option(value.env).map(_.asScala.toMap)),
-        defaultSourceSet.env.asScala.toMap,
-        Map.empty
-      )
-    )
-    val resolvedImports = {
-      val importOverride = overrideConfig.flatMap(value => Option(value.imports))
-      val importConfig = importOverride.getOrElse(defaults.imports)
-      ResolvedImportConfig(
-        includeProjectDependencies = importOverride.flatMap(value =>
-          Option(value.includeProjectDependencies).map(_.booleanValue())
-        ).getOrElse(importConfig.includeProjectDependencies),
-        dependencyArtifacts = pickStrings(
-          importOverride.flatMap(value => Option(value.dependencyArtifacts).map(_.asScala.toSeq)),
-          defaults.imports.dependencyArtifacts.asScala.toSeq,
-          Seq.empty
-        ),
-        paths = pickStrings(
-          importOverride.flatMap(value => Option(value.paths).map(_.asScala.toSeq)),
-          defaults.imports.paths.asScala.toSeq,
-          Seq.empty
-        )
-      )
-    }
-    val protoc = toResolverSpec(
-      overrideConfig.flatMap(value => Option(value.protoc)).getOrElse(defaults.protoc),
-      defaultCommand = "protoc"
-    )
-    val builtins = overrideConfig
-      .flatMap(value => Option(value.builtins).map(_.asScala.toSeq))
-      .getOrElse(defaults.builtins.asScala.toSeq)
-      .map(target =>
+      protoc = toResolverSpec(module.protoc, defaultCommand = "protoc"),
+      builtins = module.builtins.asScala.toSeq.map(target =>
         ConfiguredBuiltinTarget(
           name = target.name,
           options = trimToOption(target.options),
           outputDir = trimToOption(target.outputDir)
         )
-      )
-    val plugins = overrideConfig
-      .flatMap(value => Option(value.plugins).map(_.asScala.toSeq))
-      .getOrElse(defaults.plugins.asScala.toSeq)
-      .map(target =>
+      ),
+      plugins = module.plugins.asScala.toSeq.map(target =>
         ConfiguredPluginTarget(
           name = target.name,
           options = trimToOption(target.options),
           outputDir = trimToOption(target.outputDir),
-          resolver = toResolverSpec(
-            target.resolver,
-            defaultCommand = s"protoc-gen-${target.name}"
-          )
+          resolver = toResolverSpec(target.resolver, defaultCommand = s"protoc-gen-${target.name}")
         )
-      )
-    val descriptor = overrideConfig
-      .flatMap(value => Option(value.descriptor))
-      .orElse(Option(defaults.descriptor))
-      .map(value =>
+      ),
+      imports = ResolvedImportConfig(
+        includeProjectDependencies = module.imports.includeProjectDependencies,
+        dependencyArtifacts = strings(module.imports.dependencyArtifacts),
+        paths = strings(module.imports.paths)
+      ),
+      descriptor = Option(module.descriptor).map(value =>
         ConfiguredDescriptor(
           fileName = value.fileName,
           includeImports = value.includeImports,
           includeSourceInfo = value.includeSourceInfo
         )
       )
-
-    ResolvedModuleConfig(
-      enabled = enabled,
-      sourceSetKind = sourceSetKind,
-      sourceSet = sourceSet,
-      protoc = protoc,
-      builtins = builtins,
-      plugins = plugins,
-      imports = resolvedImports,
-      descriptor = descriptor
     )
   }
 
@@ -243,16 +172,7 @@ object ProtobufConfigNormalizer {
   private def trimToOption(value: String): Option[String] =
     Option(value).map(_.trim).filter(_.nonEmpty)
 
-  private def pickStrings(overrideValue: Option[Seq[String]], defaults: Seq[String], fallback: Seq[String]): Seq[String] =
-    overrideValue.getOrElse(if defaults.nonEmpty then defaults else fallback).map(_.trim).filter(_.nonEmpty).distinct
-
-  private def pickMap(
-      overrideValue: Option[Map[String, String]],
-      defaults: Map[String, String],
-      fallback: Map[String, String]
-  ): Map[String, String] =
-    overrideValue.getOrElse(if defaults.nonEmpty then defaults else fallback).view
-      .mapValues(_.trim)
-      .toMap
-      .filter { case (key, value) => key.trim.nonEmpty && value.nonEmpty }
+  /** `values`, or `fallback` if there are none. */
+  private def strings(values: java.util.List[String], fallback: Seq[String] = Seq.empty): Seq[String] =
+    (if values.isEmpty then fallback else values.asScala.toSeq).map(_.trim).filter(_.nonEmpty).distinct
 }

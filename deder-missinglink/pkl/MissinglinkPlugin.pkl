@@ -10,8 +10,11 @@ class MissinglinkPlugin extends P.DederPlugin {
 }
 
 class MissinglinkPluginConfig {
-  defaults: ModuleDefaults = new {}
-  modules: Mapping<String, ModuleOverride>
+  /// Settings shared by all modules.
+  defaults: ModuleConfig = new {}
+  /// Settings of single modules, by module id. Each entry starts from `defaults`: `["app"] { ... }` changes only
+  /// what it sets, and adds to listings and mappings. Replace those with `new Listing { ... }` or `new Mapping { ... }`.
+  modules: Mapping<String, ModuleConfig> = new { default = (_) -> defaults }
 }
 
 /// A Java package, e.g. `new PackageFilter { name = "com.example.internal" }`.
@@ -29,7 +32,7 @@ class DependencyFilter {
   name: String = ""
 }
 
-class ModuleDefaults {
+class ModuleConfig {
   enabled: Boolean = true
   /// Fail the task when conflicts are found. When false, conflicts are only logged.
   failOnConflicts: Boolean = true
@@ -48,17 +51,6 @@ class ModuleDefaults {
   /// Dependencies left out of the analysis: their classes are not checked, and they don't count as "used".
   /// Their classes still resolve calls from other code.
   excludedDependencies: Listing<DependencyFilter> = new {}
-}
-
-class ModuleOverride {
-  enabled: Boolean? = null
-  failOnConflicts: Boolean? = null
-  scanDependencies: Boolean? = null
-  ignoreSourcePackages: Listing<PackageFilter>? = null
-  targetSourcePackages: Listing<PackageFilter>? = null
-  ignoreDestinationPackages: Listing<PackageFilter>? = null
-  targetDestinationPackages: Listing<PackageFilter>? = null
-  excludedDependencies: Listing<DependencyFilter>? = null
 }
 
 config: MissinglinkPluginConfig = new {}

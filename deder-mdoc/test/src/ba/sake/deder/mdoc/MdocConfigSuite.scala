@@ -47,6 +47,18 @@ class MdocConfigSuite extends munit.FunSuite {
     assertEquals((other.enabled, other.output, other.variables("VERSION")), (false, None, "1.0"))
   }
 
+  test("a module can replace the collections of defaults") {
+    val cfg = config(
+      """config {
+        |  defaults { variables { ["ORG"] = "ba.sake" }; scalacOptions { "-deprecation" } }
+        |  modules { ["docs"] { variables = new Mapping {}; scalacOptions = new Listing { "-feature" } } }
+        |}""".stripMargin
+    )
+    val docs = MdocConfigNormalizer.normalize("docs", cfg)
+    assertEquals(docs.variables, Map.empty)
+    assertEquals(docs.scalacOptions, Seq("-feature"))
+  }
+
   test("empty paths are rejected") {
     intercept[Exception](config("""config { defaults { input = "" } }"""))
   }

@@ -23,22 +23,18 @@ final case class ResolvedMimaConfig(
 object MimaConfigNormalizer {
 
   def normalize(moduleId: String, config: Mima.MimaPluginConfig): ResolvedMimaConfig = {
-    val defaults = config.defaults
-    val module = Option(config.modules.get(moduleId))
-    def pick[A](f: Mima.ModuleOverride => A | Null, default: => A): A =
-      module.flatMap(m => Option(f(m))).map(_.asInstanceOf[A]).getOrElse(default)
+    val module = Option(config.modules.get(moduleId)).getOrElse(config.defaults)
 
     ResolvedMimaConfig(
-      enabled = pick(_.enabled, java.lang.Boolean.valueOf(defaults.enabled)).booleanValue,
-      previousVersions = pick(_.previousVersions, defaults.previousVersions).asScala.toSeq.distinct,
-      previousArtifacts = pick(_.previousArtifacts, defaults.previousArtifacts).asScala.toSeq.distinct,
-      checkDirection = pick(_.checkDirection, defaults.checkDirection),
-      binaryIssueFilters = filters(pick(_.binaryIssueFilters, defaults.binaryIssueFilters)),
-      backwardIssueFilters = versionedFilters(pick(_.backwardIssueFilters, defaults.backwardIssueFilters)),
-      forwardIssueFilters = versionedFilters(pick(_.forwardIssueFilters, defaults.forwardIssueFilters)),
-      excludeAnnotations = pick(_.excludeAnnotations, defaults.excludeAnnotations).asScala.toSeq,
-      reportSignatureProblems =
-        pick(_.reportSignatureProblems, java.lang.Boolean.valueOf(defaults.reportSignatureProblems)).booleanValue
+      enabled = module.enabled,
+      previousVersions = module.previousVersions.asScala.toSeq.distinct,
+      previousArtifacts = module.previousArtifacts.asScala.toSeq.distinct,
+      checkDirection = module.checkDirection,
+      binaryIssueFilters = filters(module.binaryIssueFilters),
+      backwardIssueFilters = versionedFilters(module.backwardIssueFilters),
+      forwardIssueFilters = versionedFilters(module.forwardIssueFilters),
+      excludeAnnotations = module.excludeAnnotations.asScala.toSeq,
+      reportSignatureProblems = module.reportSignatureProblems
     )
   }
 

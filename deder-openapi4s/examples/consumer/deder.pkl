@@ -4,8 +4,8 @@ import "@openapi4s/Openapi4sPlugin.pkl" as OA
 
 plugins {
   new OA.Openapi4sPlugin {
-    config = new {
-      defaults = new {
+    config {
+      defaults {
         basePackage = "demo"
         framework = "none"
         input = "src/main/resources/openapi.json"

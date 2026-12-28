@@ -12,13 +12,14 @@ class PlayPlugin extends P.DederPlugin {
 }
 
 class PlayPluginConfig {
-  defaults: ModuleDefaults = new {}
-  modules: Mapping<String, ModuleOverride> = new Mapping {
-    default = (key) -> new ModuleOverride {}
-  }
+  /// Settings shared by all modules.
+  defaults: ModuleConfig = new {}
+  /// Settings of single modules, by module id. Each entry starts from `defaults`: `["app"] { ... }` changes only
+  /// what it sets, and adds to listings and mappings. Replace those with `new Listing { ... }` or `new Mapping { ... }`.
+  modules: Mapping<String, ModuleConfig> = new { default = (_) -> defaults }
 }
 
-class ModuleDefaults {
+class ModuleConfig {
   enabled: Boolean = true
   /// Version of the routes compiler (Play 3.0 or newer). Keep it equal to the version of Play the module depends on.
   playVersion: String(!isEmpty) = "3.0.12"
@@ -35,18 +36,6 @@ class ModuleDefaults {
   /// Directories with static files, relative to the module root. They go to `public/` on the classpath,
   /// where Play's `Assets` controller finds them.
   assetsDirs: Listing<String> = new { "public" }
-}
-
-/// Each field set here replaces (does not extend) the matching field of `defaults`.
-class ModuleOverride {
-  enabled: Boolean? = null
-  playVersion: String(!isEmpty)? = null
-  routesDirs: Listing<String>? = null
-  routesImports: Listing<String>? = null
-  reverseRouter: Boolean? = null
-  jsReverseRouter: Boolean? = null
-  namespaceReverseRouter: Boolean? = null
-  assetsDirs: Listing<String>? = null
 }
 
 config: PlayPluginConfig = new {}

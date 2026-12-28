@@ -4,8 +4,8 @@ import "@sourcegen/SourcegenPlugin.pkl" as SG
 
 plugins {
   new SG.SourcegenPlugin {
-    config = new {
-      defaults = new {
+    config {
+      defaults {
         deps {
           "com.lihaoyi::upickle:4.4.3"
           "com.lihaoyi::os-lib:0.11.10"

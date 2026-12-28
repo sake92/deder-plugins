@@ -38,9 +38,9 @@ plugins {
     config {
       modules {
         ["web"] {
-          inputDirs = new Listing { "app" }
+          inputDirs { "app" }
           // the same imports as Play's sbt plugin
-          imports = new Listing {
+          imports {
             "models._"
             "controllers._"
             "play.api.i18n._"
@@ -49,7 +49,7 @@ plugins {
             "play.api.mvc._"
             "play.api.data._"
           }
-          constructorAnnotations = new Listing { "@javax.inject.Inject()" }
+          constructorAnnotations { "@javax.inject.Inject()" }
         }
       }
     }
@@ -92,7 +92,7 @@ Notes on the module:
 
 - `compileOrder = "mixed"` is needed because Play generates a `routes.java` that uses generated Scala classes. The plugin warns when it is missing. You can also set `reverseRouter = false`.
 - Play needs a server: `play-pekko-http-server` or `play-netty-server`.
-- For a Java app, set `routesImports = new Listing { "controllers.Assets.Asset"; "play.libs.F" }`, and use the template imports of [Play's Java plugin](https://github.com/playframework/playframework/blob/3.0.x/dev-mode/play-build-link/src/main/java/play/TemplateImports.java) in the Twirl plugin.
+- For a Java app, set `routesImports { "play.libs.F" }`, and use the template imports of [Play's Java plugin](https://github.com/playframework/playframework/blob/3.0.x/dev-mode/play-build-link/src/main/java/play/TemplateImports.java) in the Twirl plugin.
 
 ## Running
 
@@ -126,7 +126,7 @@ They exist for Scala modules, not for their test modules. The routes compiler ru
 
 ## Configuration
 
-Set fields in `defaults` or override them in `modules["module-id"]`. An override replaces the default. Paths are relative to the module root.
+Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... } }`, for one. A module's entry starts from `defaults` and changes only what it sets: `routesImports { ... }` adds to the default, `routesImports = new Listing { ... }` replaces it. Paths are relative to the module root.
 
 | Field | Default | Purpose |
 |-------|---------|---------|

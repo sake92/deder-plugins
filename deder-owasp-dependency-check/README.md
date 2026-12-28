@@ -7,8 +7,8 @@ import "@owasp-dependency-check/OwaspPlugin.pkl" as OWASP
 
 plugins {
   new OWASP.OwaspPlugin {
-    config = new {
-      defaults = new {
+    config {
+      defaults {
         failOnCvss = 7.0
         suppressionFiles { "dependency-check-suppressions.xml" }
       }

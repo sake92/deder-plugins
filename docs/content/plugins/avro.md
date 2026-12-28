@@ -111,7 +111,7 @@ Avro 1.12.2 loads generated classes only from packages you trust. Without the `j
 
 ## Configuration
 
-Set fields in `defaults` or override them in `modules["module-id"]`. An override replaces the default, the fields of `types` one by one. Paths are relative to the module root.
+Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... } }`, for one. A module's entry starts from `defaults` and changes only what it sets: `namespaceMapping { ... }` adds to the default, `namespaceMapping = new Mapping { ... }` replaces it. Paths are relative to the module root.
 
 | Field | Default | Purpose |
 |-------|---------|---------|

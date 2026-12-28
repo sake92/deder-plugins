@@ -12,13 +12,14 @@ class PklPlugin extends P.DederPlugin {
 }
 
 class PklPluginConfig {
-  defaults: ModuleDefaults = new {}
-  modules: Mapping<String, ModuleOverride> = new Mapping {
-    default = (key) -> new ModuleOverride {}
-  }
+  /// Settings shared by all modules.
+  defaults: ModuleConfig = new {}
+  /// Settings of single modules, by module id. Each entry starts from `defaults`: `["app"] { ... }` changes only
+  /// what it sets, and adds to listings and mappings. Replace those with `new Listing { ... }` or `new Mapping { ... }`.
+  modules: Mapping<String, ModuleConfig> = new { default = (_) -> defaults }
 }
 
-class ModuleDefaults {
+class ModuleConfig {
   /// Off by default. Enable it for all modules here, or per module with
   /// `modules { ["my-module"] { enabled = true } }`.
   enabled: Boolean = false
@@ -47,27 +48,6 @@ class JavaCodegen {
   renames: Mapping<String, String> = new Mapping {}
   /// Extra JVM options for the code generator process.
   jvmArgs: Listing<String> = new {}
-}
-
-class ModuleOverride {
-  enabled: Boolean? = null
-  pklVersion: String? = null
-  /// Each option set here shadows the same option of the defaults' `javaCodegen`.
-  javaCodegen: JavaCodegenOverride = new {}
-}
-
-/// `JavaCodegen` with every option unset: `null` means "use the default".
-/// Set collections with `new`, e.g. `sourceModules = new Listing { "conf/*.pkl" }`.
-class JavaCodegenOverride {
-  sourceModules: Listing<String>? = null
-  nonNullAnnotation: String? = null
-  paramsAnnotation: String? = null
-  generateGetters: Boolean? = null
-  generateJavadoc: Boolean? = null
-  implementSerializable: Boolean? = null
-  addGeneratedAnnotation: Boolean? = null
-  renames: Mapping<String, String>? = null
-  jvmArgs: Listing<String>? = null
 }
 
 config: PklPluginConfig = new {}

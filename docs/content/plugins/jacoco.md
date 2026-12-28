@@ -59,7 +59,7 @@ The plugin bundles JaCoCo 0.8.16: the agent and the report must be the same vers
 
 ## Configuration
 
-Set fields in `defaults` or override them in `modules["module-id"]`. `enabled`, `includes` and `excludes` apply to the modules whose classes are reported, the minimums to the test module whose report is checked.
+Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... } }`, for one. A module's entry starts from `defaults` and changes only what it sets: `excludes { ... }` adds to the default, `excludes = new Listing { ... }` replaces it. `enabled`, `includes` and `excludes` apply to the modules whose classes are reported, the minimums to the test module whose report is checked.
 
 | Field | Default | Purpose |
 |-------|---------|---------|

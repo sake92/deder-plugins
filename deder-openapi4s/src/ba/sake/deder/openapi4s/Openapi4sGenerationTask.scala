@@ -99,22 +99,19 @@ private[openapi4s] object Openapi4sGenerationTask:
   )
 
   private[openapi4s] def settingsFor(moduleId: String, config: Openapi4s.Openapi4sPluginConfig): Settings =
-    val defaults = config.defaults
-    val overrideConfig = Option(config.modules.get(moduleId))
-    def value(f: Openapi4s.ModuleOverride => String, default: String): String =
-      overrideConfig.flatMap(v => Option(f(v))).orElse(Option(default)).getOrElse("").trim
+    val module = Option(config.modules.get(moduleId)).getOrElse(config.defaults)
     Settings(
-      enabled = overrideConfig.flatMap(v => Option(v.enabled).map(_.booleanValue())).getOrElse(defaults.enabled),
-      basePackage = value(_.basePackage, defaults.basePackage),
-      models = value(_.models, defaults.models),
-      framework = value(_.framework, defaults.framework),
-      client = value(_.client, defaults.client),
-      validation = value(_.validation, defaults.validation),
-      tags = overrideConfig.flatMap(v => Option(v.tags)).getOrElse(defaults.tags).asScala.toSeq,
-      input = Option(value(_.input, defaults.input)).filter(_.nonEmpty),
-      targetDir = Option(value(_.targetDir, defaults.targetDir)).filter(_.nonEmpty),
-      version = value(_.version, defaults.version),
-      extraArgs = overrideConfig.flatMap(v => Option(v.extraArgs)).getOrElse(defaults.extraArgs).asScala.toSeq
+      enabled = module.enabled,
+      basePackage = module.basePackage.trim,
+      models = module.models.trim,
+      framework = module.framework.trim,
+      client = module.client.trim,
+      validation = module.validation.trim,
+      tags = module.tags.asScala.toSeq,
+      input = Option(module.input).map(_.trim).filter(_.nonEmpty),
+      targetDir = Option(module.targetDir).map(_.trim).filter(_.nonEmpty),
+      version = module.version.trim,
+      extraArgs = module.extraArgs.asScala.toSeq
     )
 
   private def optional(flag: String, value: String): Seq[String] =

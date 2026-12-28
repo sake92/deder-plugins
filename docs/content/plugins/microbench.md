@@ -51,7 +51,7 @@ Arguments after `--` are JMH options. A source generator scans the module's Scal
 
 ## Configuration
 
-Fields in `defaults` apply to all supported modules; fields in `modules["module-id"]` override them for one module.
+Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... } }`, for one. A module's entry starts from `defaults` and changes only what it sets: `jvmOptions { ... }` adds to the default, `jvmOptions = new Listing { ... }` replaces it.
 
 | Field | Default | Purpose |
 |---|---|---|

@@ -12,24 +12,19 @@ class SpringBootPlugin extends P.DederPlugin {
 }
 
 class SpringBootPluginConfig {
-  defaults: ModuleDefaults = new {}
-  modules: Mapping<String, ModuleOverride> = new Mapping {
-    default = (key) -> new ModuleOverride {}
-  }
+  /// Settings shared by all modules.
+  defaults: ModuleConfig = new {}
+  /// Settings of single modules, by module id. Each entry starts from `defaults`: `["app"] { ... }` changes only
+  /// what it sets, and adds to listings and mappings. Replace those with `new Listing { ... }` or `new Mapping { ... }`.
+  modules: Mapping<String, ModuleConfig> = new { default = (_) -> defaults }
 }
 
-class ModuleDefaults {
+class ModuleConfig {
   enabled: Boolean = true
   /// Application main class, falls back to the module's main class
   mainClass: String? = null
   /// JVM options used by `springBootRun`
   jvmOptions: Listing<String> = new Listing {}
-}
-
-class ModuleOverride {
-  enabled: Boolean? = null
-  mainClass: String? = null
-  jvmOptions: Listing<String>? = null
 }
 
 config: SpringBootPluginConfig = new {}

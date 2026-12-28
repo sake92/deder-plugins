@@ -21,44 +21,18 @@ object BuildInfoConfigNormalizer {
       scalaVersion: Option[String],
       config: Buildinfo.BuildInfoPluginConfig
   ): ResolvedBuildInfoConfig = {
-    val defaults = config.defaults
-    val overrideConfig = Option(config.modules.get(moduleId))
-
-    val enabled = overrideConfig
-      .flatMap(value => Option(value.enabled).map(_.booleanValue()))
-      .getOrElse(defaults.enabled)
-
-    val packageName = overrideConfig
-      .flatMap(value => Option(value.packageName))
-      .orElse(trimToOption(defaults.packageName))
-
-    val objectName = overrideConfig
-      .flatMap(value => trimToOption(value.objectName))
-      .getOrElse(defaults.objectName)
-
-    val includeGitHash = overrideConfig
-      .flatMap(value => Option(value.includeGitHash).map(_.booleanValue()))
-      .getOrElse(defaults.includeGitHash)
-
-    val includeTimestamp = overrideConfig
-      .flatMap(value => Option(value.includeTimestamp).map(_.booleanValue()))
-      .getOrElse(defaults.includeTimestamp)
-
-    val extra = overrideConfig
-      .flatMap(value => Option(value.extra).map(_.asScala.toMap))
-      .getOrElse(defaults.extra.asScala.toMap)
-      .view
-      .mapValues(_.trim)
-      .toMap
-      .filter { case (key, value) => key.trim.nonEmpty && value.nonEmpty }
+    val module = Option(config.modules.get(moduleId)).getOrElse(config.defaults)
 
     ResolvedBuildInfoConfig(
-      enabled = enabled,
-      packageName = packageName,
-      objectName = objectName,
-      includeGitHash = includeGitHash,
-      includeTimestamp = includeTimestamp,
-      extra = extra,
+      enabled = module.enabled,
+      packageName = trimToOption(module.packageName),
+      objectName = trimToOption(module.objectName).getOrElse(config.defaults.objectName),
+      includeGitHash = module.includeGitHash,
+      includeTimestamp = module.includeTimestamp,
+      extra = module.extra.asScala.toMap.view
+        .mapValues(_.trim)
+        .toMap
+        .filter { case (key, value) => key.trim.nonEmpty && value.nonEmpty },
       scalaVersion = scalaVersion
     )
   }
