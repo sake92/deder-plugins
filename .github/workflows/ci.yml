@@ -27,6 +27,7 @@ jobs:
       - uses: VirtusLab/scala-cli-setup@v1.20
         with:
           scala-cli-version: 1.20.0
+          jvm: '' # keep the Java from setup-java, Deder needs 21+
       - name: Set up Homebrew
         uses: Homebrew/actions/setup-homebrew@main
       - name: Install deder
