@@ -21,12 +21,7 @@ object ProtobufGenerationTasks {
       .withSupportedModuleTypes(supportedModuleTypes)
       .withDescription("Hash of the protobuf plugin config of the module")
       .withCategory("Protobuf")
-      .build { ctx =>
-        // Deder only logs an error of a config task in watch mode, so an invalid config is a value too:
-        // protobufGenerate then runs, and fails with the error
-        try configHash(ProtobufConfigNormalizer.normalize(ctx.module, config))
-        catch case e: IllegalArgumentException => s"invalid: ${e.getMessage}"
-      }
+      .build(ctx => configHash(ProtobufConfigNormalizer.normalize(ctx.module, config)))
 
   /** A hash, because `env` can hold secrets and task results are printed and stored on disk. */
   private[protobuf] def configHash(resolved: ResolvedModuleConfig): String =

@@ -18,6 +18,7 @@ local const versions = new {
   play = "3.0.12"
   caliban = "3.2.1"
   avrohugger = "2.19.0"
+  stryker4s = "1.1.2"
   // missinglink-core brings ASM 9.6, which cannot read class files of JDK 23+
   asm = "9.11.1"
   // Must match the Pkl version of dederPluginApi: deder-pkl uses this parser, its tests run this code generator
@@ -581,6 +582,27 @@ local const avroModules =
     }
   }.get
 
+local const stryker4sModules =
+  new CreateScalaModules {
+    root = "deder-stryker4s"
+    id = "deder-stryker4s"
+    layout = "default"
+    template = (pluginModuleBase) {
+      deps {
+        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
+        // Mostly for StrykerWorker, which runs in its own JVM with the module's stryker4sVersion.
+        // Not in compileOnlyDeps, for the same reason as in deder-caliban
+        "io.stryker-mutator::stryker4s-core:\(versions.stryker4s)"
+      }
+      pomSettings = pom("deder-stryker4s", "Deder Stryker4s Plugin", "Deder plugin for mutation testing with Stryker4s")
+      publish = true
+      publishTo = publishRepo
+    }
+    testTemplate = (template.asTest()) {
+      deps { "org.scalameta::munit:\(versions.munit)" }
+    }
+  }.get
+
 modules {
   ...owaspModules.all
   ...pluginModules.all
@@ -605,4 +627,5 @@ modules {
   ...playModules.all
   ...calibanModules.all
   ...avroModules.all
+  ...stryker4sModules.all
 }

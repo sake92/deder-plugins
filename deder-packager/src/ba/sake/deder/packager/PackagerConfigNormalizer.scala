@@ -61,65 +61,52 @@ final case class ResolvedPackagerConfig(
 
 object PackagerConfigNormalizer {
 
+  /** The settings of a module. Pkl has already merged `defaults` into the entries of `modules`. */
   def normalize(moduleId: String, config: Packager.PackagerPluginConfig): ResolvedPackagerConfig = {
-    val defaults = config.defaults
-    val module = Option(config.modules.get(moduleId))
-    def pick[A](f: Packager.ModuleOverride => A | Null, default: A | Null): Option[A] =
-      module.flatMap(m => Option(f(m))).orElse(Option(default)).map(_.asInstanceOf[A])
-    def list[A](f: Packager.ModuleOverride => java.util.List[A] | Null, default: java.util.List[A]): Seq[A] =
-      pick(f, default).map(_.asScala.toSeq).getOrElse(Seq.empty)
-    def map(
-        f: Packager.ModuleOverride => java.util.Map[String, String] | Null,
-        default: java.util.Map[String, String]
-    ): Map[String, String] = pick(f, default).map(_.asScala.toMap).getOrElse(Map.empty)
+    val module = Option(config.modules.get(moduleId)).getOrElse(config.defaults)
 
     ResolvedPackagerConfig(
-      name = pick(_.name, defaults.name),
-      version = pick(_.version, defaults.version),
-      mainClass = pick(_.mainClass, defaults.mainClass),
-      jvmOptions = list(_.jvmOptions, defaults.jvmOptions),
-      mappings = map(_.mappings, defaults.mappings).toSeq.sortBy(_._2),
-      extraClasspath = list(_.extraClasspath, defaults.extraClasspath),
-      extraLaunchers = map(_.extraLaunchers, defaults.extraLaunchers).toSeq.sortBy(_._1),
-      launcherEnv = map(_.launcherEnv, defaults.launcherEnv).toSeq.sortBy(_._1),
+      name = Option(module.name),
+      version = Option(module.version),
+      mainClass = Option(module.mainClass),
+      jvmOptions = module.jvmOptions.asScala.toSeq,
+      mappings = module.mappings.asScala.toSeq.sortBy(_._2),
+      extraClasspath = module.extraClasspath.asScala.toSeq,
+      extraLaunchers = module.extraLaunchers.asScala.toSeq.sortBy(_._1),
+      launcherEnv = module.launcherEnv.asScala.toSeq.sortBy(_._1),
       jlink = ResolvedJlinkConfig(
-        enabled = pick(_.jlink, java.lang.Boolean.valueOf(defaults.jlink)).get.booleanValue,
-        modules = list(_.jlinkModules, defaults.jlinkModules),
-        options = list(_.jlinkOptions, defaults.jlinkOptions)
+        enabled = module.jlink,
+        modules = module.jlinkModules.asScala.toSeq,
+        options = module.jlinkOptions.asScala.toSeq
       ),
       jpackage = ResolvedJpackageConfig(
-        types = pick(_.jpackageTypes, defaults.jpackageTypes).map(_.asScala.toMap).getOrElse(Map.empty)
-          .map((os, t) => os.toString -> t.toString),
-        appVersion = pick(_.jpackageAppVersion, defaults.jpackageAppVersion),
-        options = list(_.jpackageOptions, defaults.jpackageOptions),
-        osOptions = pick(_.jpackageOsOptions, defaults.jpackageOsOptions).map(_.asScala.toMap).getOrElse(Map.empty)
-          .map((os, opts) => os.toString -> opts.asScala.toSeq)
+        types = module.jpackageTypes.asScala.toMap.map((os, t) => os.toString -> t.toString),
+        appVersion = Option(module.jpackageAppVersion),
+        options = module.jpackageOptions.asScala.toSeq,
+        osOptions = module.jpackageOsOptions.asScala.toMap.map((os, opts) => os.toString -> opts.asScala.toSeq)
       ),
       debian = ResolvedDebianConfig(
-        maintainer = pick(_.debianMaintainer, defaults.debianMaintainer),
-        summary = pick(_.debianSummary, defaults.debianSummary),
-        description = pick(_.debianDescription, defaults.debianDescription),
-        depends = pick(_.debianDepends, defaults.debianDepends).map(_.asScala.toSeq),
-        section = pick(_.debianSection, defaults.debianSection).get,
-        serverApp = pick(_.serverApp, java.lang.Boolean.valueOf(defaults.serverApp)).get.booleanValue,
-        serverUser = pick(_.serverUser, defaults.serverUser)
+        maintainer = Option(module.debianMaintainer),
+        summary = Option(module.debianSummary),
+        description = Option(module.debianDescription),
+        depends = Option(module.debianDepends).map(_.asScala.toSeq),
+        section = module.debianSection,
+        serverApp = module.serverApp,
+        serverUser = Option(module.serverUser)
       ),
       docker = ResolvedDockerConfig(
-        baseImage = pick(_.dockerBaseImage, defaults.dockerBaseImage).get,
-        entrypoint = pick(_.dockerEntrypoint, defaults.dockerEntrypoint).get.toString,
-        repository = pick(_.dockerRepository, defaults.dockerRepository),
-        tags = list(_.dockerTags, defaults.dockerTags),
-        platforms = list(_.dockerPlatforms, defaults.dockerPlatforms),
-        ports = list[java.lang.Integer](_.dockerPorts, defaults.dockerPorts).map(_.intValue),
-        volumes = list(_.dockerVolumes, defaults.dockerVolumes),
-        cmd = list(_.dockerCmd, defaults.dockerCmd),
-        env = map(_.dockerEnv, defaults.dockerEnv),
-        labels = map(_.dockerLabels, defaults.dockerLabels),
-        user = pick(_.dockerUser, defaults.dockerUser),
-        allowInsecureRegistries = pick(
-          _.dockerAllowInsecureRegistries,
-          java.lang.Boolean.valueOf(defaults.dockerAllowInsecureRegistries)
-        ).get.booleanValue
+        baseImage = module.dockerBaseImage,
+        entrypoint = module.dockerEntrypoint.toString,
+        repository = Option(module.dockerRepository),
+        tags = module.dockerTags.asScala.toSeq,
+        platforms = module.dockerPlatforms.asScala.toSeq,
+        ports = module.dockerPorts.asScala.toSeq.map(_.intValue),
+        volumes = module.dockerVolumes.asScala.toSeq,
+        cmd = module.dockerCmd.asScala.toSeq,
+        env = module.dockerEnv.asScala.toMap,
+        labels = module.dockerLabels.asScala.toMap,
+        user = Option(module.dockerUser),
+        allowInsecureRegistries = module.dockerAllowInsecureRegistries
       )
     )
   }

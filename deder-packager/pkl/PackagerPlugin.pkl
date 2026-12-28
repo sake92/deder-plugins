@@ -28,11 +28,14 @@ typealias DockerEntrypoint = "launcher" | "java"
 typealias DockerPlatform = String(matches(Regex("[a-z0-9]+/[a-z0-9]+")))
 
 class PackagerPluginConfig {
-  defaults: ModuleDefaults = new {}
-  modules: Mapping<String, ModuleOverride>
+  /// Settings shared by all modules.
+  defaults: ModuleConfig = new {}
+  /// Settings of single modules, by module id. Each entry starts from `defaults`: `["app"] { ... }` changes only
+  /// what it sets, and adds to listings and mappings. Replace those with `new Listing { ... }` or `new Mapping { ... }`.
+  modules: Mapping<String, ModuleConfig> = new { default = (_) -> defaults }
 }
 
-class ModuleDefaults {
+class ModuleConfig {
   /// Name of the launcher scripts in `bin/` and of the package. Unset means the module id.
   name: LauncherName? = null
   /// Version in the package's name, e.g. `myapp-1.0.0.zip`. Unset means the version of the module's
@@ -86,7 +89,7 @@ class ModuleDefaults {
   debianDescription: String? = null
   /// Packages the `.deb` package depends on, e.g. "openjdk-21-jre-headless". Unset means
   /// "java17-runtime-headless" (provided by OpenJDK 17 and newer), or none with a bundled runtime.
-  debianDepends: Listing<String>? = null
+  debianDepends: Listing<String>?
   /// Section of the `.deb` package.
   debianSection: String(!isEmpty) = "java"
   /// Install the application as a service in the `.deb` package: a systemd unit, a system user and group,
@@ -121,43 +124,6 @@ class ModuleDefaults {
   dockerUser: String(!isEmpty)? = null
   /// Allow registries without HTTPS (or with a certificate that does not verify), e.g. a local test registry.
   dockerAllowInsecureRegistries: Boolean = false
-}
-
-class ModuleOverride {
-  name: LauncherName? = null
-  version: String(!isEmpty)? = null
-  mainClass: String(!isEmpty)? = null
-  jvmOptions: Listing<String>? = null
-  mappings: Mapping<String, String>? = null
-  extraClasspath: Listing<PackagePath>? = null
-  extraLaunchers: Mapping<LauncherName, String(!isEmpty)>? = null
-  launcherEnv: Mapping<EnvName, String>? = null
-  jlink: Boolean? = null
-  jlinkModules: Listing<String>? = null
-  jlinkOptions: Listing<String>? = null
-  jpackageTypes: Mapping<JpackageOs, JpackageType>? = null
-  jpackageAppVersion: String(matches(Regex("[0-9]+(\\.[0-9]+)*")))? = null
-  jpackageOptions: Listing<String>? = null
-  jpackageOsOptions: Mapping<JpackageOs, Listing<String>>? = null
-  debianMaintainer: String(!isEmpty)? = null
-  debianSummary: String(!isEmpty)? = null
-  debianDescription: String? = null
-  debianDepends: Listing<String>? = null
-  debianSection: String(!isEmpty)? = null
-  serverApp: Boolean? = null
-  serverUser: String(matches(Regex("[a-z_][a-z0-9_-]*")))? = null
-  dockerBaseImage: String(!isEmpty)? = null
-  dockerRepository: String(!isEmpty)? = null
-  dockerTags: Listing<String(!isEmpty)>? = null
-  dockerEntrypoint: DockerEntrypoint? = null
-  dockerPlatforms: Listing<DockerPlatform>(!isEmpty)? = null
-  dockerVolumes: Listing<String(startsWith("/"))>? = null
-  dockerCmd: Listing<String>? = null
-  dockerPorts: Listing<UInt16>? = null
-  dockerEnv: Mapping<String, String>? = null
-  dockerLabels: Mapping<String, String>? = null
-  dockerUser: String(!isEmpty)? = null
-  dockerAllowInsecureRegistries: Boolean? = null
 }
 
 config: PackagerPluginConfig = new {}

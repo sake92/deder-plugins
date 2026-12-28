@@ -40,10 +40,7 @@ private[caliban] object CalibanTasks {
       .build { ctx =>
         val scalafmtConf = ctx.projectRoot / ".scalafmt.conf"
         val scalafmt = if os.isFile(scalafmtConf) then os.read(scalafmtConf).hashCode else 0
-        // Deder only logs an error of a config task in watch mode, so an invalid config is a value too:
-        // calibanGenerate then runs, and fails with the error
-        try configHash(settingsOrThrow(ctx.module, config), scalafmt)
-        catch case e: RuntimeException => s"invalid: ${e.getMessage}"
+        configHash(settingsOrThrow(ctx.module, config), scalafmt)
       }
 
   private[caliban] def configHash(settings: CalibanSettings, scalafmtHash: Int): String =

@@ -56,6 +56,42 @@ class PackagerConfigSuite extends munit.FunSuite {
     assertEquals(PackagerConfigNormalizer.normalize("other", cfg).jvmOptions, Seq("-Xmx1g"))
   }
 
+  test("module entries add to the listings and mappings of defaults, and replace them when written with their type") {
+    val cfg = config(
+      """config {
+        |  defaults { jvmOptions { "-Xmx1g" }; launcherEnv { ["A"] = "1"; ["B"] = "1" }; debianDepends { "jre" } }
+        |  modules {
+        |    ["add"] {
+        |      jvmOptions { "-Xss2m" }
+        |      launcherEnv { ["B"] = "2" }
+        |      debianDepends { "curl" }
+        |      dockerPlatforms { "linux/arm64" }
+        |      jpackageOsOptions { ["windows"] { "--win-console" } }
+        |    }
+        |    ["replace"] {
+        |      jvmOptions = new Listing { "-Xss2m" }
+        |      launcherEnv = new Mapping { ["B"] = "2" }
+        |      debianDepends = null
+        |      dockerPlatforms = new Listing { "linux/arm64" }
+        |      jlinkOptions = new Listing { "--strip-debug" }
+        |    }
+        |  }
+        |}""".stripMargin
+    )
+    val add = PackagerConfigNormalizer.normalize("add", cfg)
+    assertEquals(add.jvmOptions, Seq("-Xmx1g", "-Xss2m"))
+    assertEquals(add.launcherEnv, Seq("A" -> "1", "B" -> "2"))
+    assertEquals(add.debian.depends, Some(Seq("jre", "curl")))
+    assertEquals(add.docker.platforms, Seq("linux/amd64", "linux/arm64"))
+    assertEquals(add.jpackage.optionsFor("windows"), Seq("--win-console"))
+    val replace = PackagerConfigNormalizer.normalize("replace", cfg)
+    assertEquals(replace.jvmOptions, Seq("-Xss2m"))
+    assertEquals(replace.launcherEnv, Seq("B" -> "2"))
+    assertEquals(replace.debian.depends, None)
+    assertEquals(replace.docker.platforms, Seq("linux/arm64"))
+    assertEquals(replace.jlink.options, Seq("--strip-debug"))
+  }
+
   test("extraClasspath, with module overrides; it takes only paths in the package") {
     val cfg = config(
       """config {

@@ -31,6 +31,21 @@ class HeaderConfigSuite extends munit.FunSuite {
     assertEquals(resolve("""config { modules { ["app"] { enabled = false } } }""").enabled, false)
   }
 
+  test("a module entry starts from defaults: it adds to listings and can unset a field") {
+    val pkl =
+      """config {
+        |  defaults { enabled = false; license = "MIT"; copyrightOwner = "Jane"; excludes { "gen/**" } }
+        |  modules { ["app"] { enabled = true; copyrightOwner = null; excludes { "vendor/**" } }; ["same"] {} }
+        |}""".stripMargin
+    val app = resolve(pkl)
+    assertEquals(app.enabled, true)
+    assertEquals(app.license, Some("MIT"))
+    assertEquals(app.copyrightOwner, None)
+    assertEquals(app.excludes, Seq("gen/**", "vendor/**"))
+    assertEquals(resolve(pkl, "same"), resolve(pkl, "not-listed"))
+    assertEquals(resolve(pkl, "not-listed").enabled, false)
+  }
+
   test("built-in notice with copyright line") {
     val text = resolve(
       """config { defaults { license = "Apache-2.0"; copyrightOwner = "Jane Doe"; copyrightYear = "2024" } }"""

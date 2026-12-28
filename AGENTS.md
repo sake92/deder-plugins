@@ -30,6 +30,13 @@ munit supports filtering by name. Pass extra args to the test task:
 deder exec -t test -m deder-protobuf-test -- -F "test name substring"
 ```
 
+### End-to-end checks
+
+`scala-cli scripts/e2e.scala` publishes the plugins locally and builds a small project per plugin several times, with
+changed inputs and plugin config in between. It finds cached tasks that miss an input, which unit tests cannot see.
+Run only some plugins with `scala-cli scripts/e2e.scala -- protobuf pkl`. For a plugin with a cached task, add a check
+to `checks` there. CI runs it too.
+
 ### Pkl bindings
 
 Each plugin's Java bindings (the classes for its `pkl/*Plugin.pkl` schema, plus their Pkl class mappings) are generated at build time by the deder-pkl plugin, configured in the root `deder.pkl`. Nothing to regenerate or commit: edit the `.pkl` file and build.
@@ -56,6 +63,7 @@ The repo contains three Deder plugins, each in its own subdirectory:
 | `deder-play/` | `play` | Play Framework apps: compiles routes files, with the routes compiler in an isolated classloader, and serves `public/` assets |
 | `deder-caliban/` | `caliban` | Caliban GraphQL clients and server types, with caliban-codegen in a forked JVM |
 | `deder-avro/` | `avro` | Scala case classes from Avro schemas, with avrohugger in a forked JVM |
+| `deder-stryker4s/` | `stryker4s` | Mutation testing of Scala code, with Stryker4s in a forked JVM |
 
 Each plugin follows the same structure:
 - `pkl/*Plugin.pkl` — the Pkl schema users import in their `deder.pkl` (`import "@<name>/<Name>Plugin.pkl"`), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/<name>@<version>`. `pkl/PklProject` amends the shared `PluginPklProject.pkl` (which depends on the Deder config package, `@deder/DederPlugins.pkl`); commit `pkl/PklProject.deps.json` (`pkl project resolve`), code generation needs it. The release workflow publishes the packages of the released plugins (see Releasing in `CONTRIBUTING.md`): zips on the GitHub release, metadata committed to `docs/static/pkl/` (GitHub Pages). A published package never changes.
@@ -75,15 +83,22 @@ Each plugin's `*PluginImpl.init(ctx: PluginContext)`:
 Tasks are built with `TaskBuilder[T](name)` plus `withX` options, finished with `build` or `buildCached` (needs a `dependsOn`).
 Generators use `TaskBuilder.sourceGenerator` / `resourceGenerator`, file inputs `TaskBuilder.sourceFiles`.
 Every task that reads the plugin config must depend on a `TaskBuilder.configValue` task (named `<plugin>Config`), so
-`--watch` and cached tasks see config changes. Return a hash when the config can hold secrets, and don't throw from it:
-Deder only logs errors of config tasks in watch mode.
+`--watch` and cached tasks see config changes. Return a hash when the config can hold secrets.
 Use only the `ba.sake.deder.plugin` API: the server's other classes and libraries are not visible to plugins at runtime,
 so declare every library a plugin uses (e.g. coursier in deder-protobuf) in its own `deps`.
 See https://sake92.github.io/deder/howtos/plugins.html.
 
+**Reuse Deder instead of reimplementing it.** Compiling, finding and running tests, resolving dependencies, classpaths:
+Deder already does these, so use `ctx.coreTasks` and the `TaskContext` methods (`compile`, `runTests`,
+`fetchDependencies`...). If the plugin API doesn't offer what a plugin needs, don't write a second implementation in the
+plugin: first expose a new task or method in the plugin API, in the [Deder repo](https://github.com/sake92/deder)
+(`plugin-api/`, see its `AGENTS.md`), then use it from the plugin.
+
 ### Config normalisation pattern
 
-Each plugin has a `*ConfigNormalizer` that merges `ModuleDefaults` with per-module `ModuleOverride` values before the tasks run. Tests for these live in `test/src/.../config/`.
+In deder-header and deder-packager, `defaults` and the entries of `modules` are the same `ModuleConfig` class, and Pkl merges them (`modules: Mapping<String, ModuleConfig> = new { default = (_) -> defaults }`). Their `*ConfigNormalizer` takes the module's entry, or `defaults` if it has none, and converts it to Scala types.
+Declare optional listings, mappings and objects as `x: Listing<String>?`, without `= null`: with it, users cannot write `x { ... }`.
+The other plugins are not converted yet: their `*ConfigNormalizer` merges `ModuleDefaults` with per-module `ModuleOverride` values before the tasks run. Tests for these live in `test/src/.../config/`.
 
 ## Development Workflow
 
@@ -111,6 +126,6 @@ These paths are already covered by `.gitignore`; do not add exceptions.
 - Keep Scala on the 3.9.0 LTS version for future updates.
 - **munit** (`org.scalameta::munit`) for all tests; test classes extend `munit.FunSuite`
 - The root `deder.pkl` uses `CreateScalaModules` helpers to define both the main module and the test module (named `<id>-test`) for each plugin
-- `ModuleDefaults` + `ModuleOverride` pattern: defaults apply to all modules; per-module overrides are `Option`-typed fields that shadow defaults when set
+- `ModuleDefaults` + `ModuleOverride` pattern (plugins not converted to `ModuleConfig` yet): defaults apply to all modules; per-module overrides are `Option`-typed fields that shadow defaults when set
 - `supportedModuleTypes` in each task restricts which Deder module types (Java, Scala, their test variants) the task activates for
 - if `examples/consumer/` projects reference the plugin via a local `SNAPSHOT` version; use `publishLocal` before running them

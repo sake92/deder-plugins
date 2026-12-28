@@ -51,12 +51,7 @@ private[owasp] object OwaspTask {
       .withSupportedModuleTypes(Set(ModuleType.JAVA, ModuleType.SCALA))
       .withDescription("Hash of the owasp-dependency-check plugin config of the module")
       .withCategory("OWASP")
-      .build { ctx =>
-        // Deder only logs an error of a config task in watch mode, so an invalid config is a value too:
-        // owaspDependencyCheck then runs, and fails with the error
-        try summon[Hashable[String]].hash(normalize(ctx.module.id, config).toString)
-        catch case e: IllegalArgumentException => s"invalid: ${e.getMessage}"
-      }
+      .build(ctx => summon[Hashable[String]].hash(normalize(ctx.module.id, config).toString))
 
   def make(
       config: Owasp.OwaspPluginConfig,

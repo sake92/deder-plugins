@@ -47,26 +47,24 @@ final case class ResolvedHeaderConfig(
 
 object HeaderConfigNormalizer {
 
+  /** The settings of a module. Pkl has already merged `defaults` into the entries of `modules`. */
   def normalize(moduleId: String, config: Header.HeaderPluginConfig): ResolvedHeaderConfig = {
-    val defaults = config.defaults
-    val module = Option(config.modules.get(moduleId))
-    def pick[A](f: Header.ModuleOverride => A | Null, default: => A | Null): Option[A] =
-      module.flatMap(m => Option(f(m))).orElse(Option(default)).map(_.asInstanceOf[A])
-    def text(f: Header.ModuleOverride => String | Null, default: String | Null): Option[String] =
-      pick(f, default).map(_.trim).filter(_.nonEmpty)
+    val module = Option(config.modules.get(moduleId)).getOrElse(config.defaults)
+    def text(value: String | Null): Option[String] =
+      Option(value).map(_.trim).filter(_.nonEmpty)
 
     ResolvedHeaderConfig(
-      enabled = pick(_.enabled, java.lang.Boolean.valueOf(defaults.enabled)).forall(_.booleanValue),
-      license = text(_.license, defaults.license),
-      copyrightOwner = text(_.copyrightOwner, defaults.copyrightOwner),
-      copyrightYear = text(_.copyrightYear, defaults.copyrightYear),
-      spdx = pick(_.spdx, java.lang.Boolean.valueOf(defaults.spdx)).exists(_.booleanValue),
-      text = text(_.text, defaults.text),
-      commentStyle = pick(_.commentStyle, defaults.commentStyle) match {
-        case Some(Header.CommentStyle.LINE) => CommentStyle.Line
-        case _                              => CommentStyle.Block
+      enabled = module.enabled,
+      license = text(module.license),
+      copyrightOwner = text(module.copyrightOwner),
+      copyrightYear = text(module.copyrightYear),
+      spdx = module.spdx,
+      text = text(module.text),
+      commentStyle = module.commentStyle match {
+        case Header.CommentStyle.LINE  => CommentStyle.Line
+        case Header.CommentStyle.BLOCK => CommentStyle.Block
       },
-      excludes = pick(_.excludes, defaults.excludes).map(_.asScala.toSeq).getOrElse(Seq.empty)
+      excludes = module.excludes.asScala.toSeq
     )
   }
 }
