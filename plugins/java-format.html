@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Format Java source files and sort their imports">
+  <title>Java Format | Deder Plugins</title>
+  <link rel="canonical" href="https://sake92.github.io/deder-plugins/plugins/java-format.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Java Format">
+  <meta property="og:description" content="Format Java source files and sort their imports">
+  <meta property="og:url" content="https://sake92.github.io/deder-plugins/plugins/java-format.html">
+  <meta property="og:site_name" content="Deder Plugins">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Java Format">
+  <meta name="twitter:description" content="Format Java source files and sort their imports">
+  <link rel="shortcut icon" href="https://sake92.github.io/deder-plugins/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/deder-plugins/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/deder-plugins/">Deder Plugins</a>
+    <div></div>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="java-format">Java Format<a href="#java-format" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>Formats Java source files and checks that they are formatted, with <a href="https://github.com/google/google-java-format">google-java-format</a> or <a href="https://github.com/palantir/palantir-java-format">palantir-java-format</a>. Both also sort imports and remove unused ones. Works for Java and Scala JVM modules and their test modules. Scala files are left alone: use Deder's built-in <code>fmt</code> for them.</p>
+     <p>Add the plugin's package to your project's <code>PklProject</code>, next to Deder's (see <a href="https://sake92.github.io/deder/reference/pkl-project.html">Pkl packages</a>):</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">dependencies</span> {
+  [<span class="hljs-string">"deder"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder/pkl/config@0.28.0"</span> }
+  [<span class="hljs-string">"java-format"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder-plugins/pkl/java-format@0.9.1-SNAPSHOT"</span> }
+}
+</code></pre>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"@java-format/JavaFormatPlugin.pkl"</span> <span class="hljs-keyword">as</span> JF</span>
+
+<span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> JF.<span class="hljs-property">JavaFormatPlugin</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">defaults</span> { <span class="hljs-property">style</span> = <span class="hljs-string">"google"</span> }
+    }
+  }
+}
+</code></pre>
+     <ul>
+      <li><code>deder exec -t javaFormat</code> formats the files.</li>
+      <li><code>deder exec -t javaFormatCheck</code> fails and lists the files that are not formatted. Run it in CI.</li>
+     </ul>
+     <p>Add <code>-m &lt;module-id&gt;</code> to run either task for one module. Only the module's own sources are touched, not generated ones.</p>
+     <p>A file with a syntax error fails both tasks. <code>javaFormat</code> still formats the module's other files.</p>
+     <h2 id="styles">Styles<a href="#styles" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <table>
+      <thead>
+       <tr>
+        <th><code>style</code></th>
+        <th>Formatter</th>
+        <th>Indentation</th>
+        <th>Line length</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>"google"</code></td>
+        <td>google-java-format</td>
+        <td>2 spaces</td>
+        <td>100</td>
+       </tr>
+       <tr>
+        <td><code>"aosp"</code></td>
+        <td>google-java-format</td>
+        <td>4 spaces</td>
+        <td>100</td>
+       </tr>
+       <tr>
+        <td><code>"palantir"</code></td>
+        <td>palantir-java-format</td>
+        <td>4 spaces</td>
+        <td>120</td>
+       </tr>
+      </tbody>
+     </table>
+     <p>These formatters have few settings, on purpose. The order of imports is part of the style and can't be configured.</p>
+     <p>To adopt only the import rules, without reformatting the code, set <code>importsOnly = true</code>.</p>
+     <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Set fields in <code>defaults</code>, for all modules, or in <code>modules { ["module-id"] { ... } }</code>, for one. A module's entry starts from <code>defaults</code> and changes only what it sets: <code>excludes { ... }</code> adds to the globs of <code>defaults</code>, <code>excludes = new Listing { ... }</code> replaces them.</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Field</th>
+        <th>Default</th>
+        <th>Purpose</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>enabled</code></td>
+        <td><code>true</code></td>
+        <td>Enable both tasks.</td>
+       </tr>
+       <tr>
+        <td><code>style</code></td>
+        <td><code>"google"</code></td>
+        <td><code>"google"</code>, <code>"aosp"</code> or <code>"palantir"</code>.</td>
+       </tr>
+       <tr>
+        <td><code>formatterVersion</code></td>
+        <td>tested version</td>
+        <td>Version of google-java-format, or of palantir-java-format for <code>"palantir"</code>. Set it so that a plugin update doesn't reformat your code.</td>
+       </tr>
+       <tr>
+        <td><code>importsOnly</code></td>
+        <td><code>false</code></td>
+        <td>Only sort imports and remove unused ones.</td>
+       </tr>
+       <tr>
+        <td><code>options</code></td>
+        <td>empty</td>
+        <td>More command line options of the formatter, e.g. <code>"--skip-sorting-imports"</code>, <code>"--skip-removing-unused-imports"</code> or <code>"--skip-reflowing-long-strings"</code>.</td>
+       </tr>
+       <tr>
+        <td><code>excludes</code></td>
+        <td>empty</td>
+        <td>Globs of files to skip, relative to the module root, e.g. <code>"src/generated/**"</code>.</td>
+       </tr>
+      </tbody>
+     </table>
+     <p>The formatter runs on the JDK of the Deder server and parses the code with its <code>javac</code>. So sources with newer syntax than that JDK knows can't be formatted, even if the module sets <code>javaHome</code>.</p>
+     <h2 id="markdown-doc-comments">Markdown doc comments<a href="#markdown-doc-comments" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>When Deder runs on JDK 23 or newer, <code>javac</code> parses <code>///</code> comments as Markdown docs. Known problems with the default formatter versions, seen on JDK 25:</p>
+     <ul>
+      <li>palantir-java-format can wrap a long <code>///</code> line without repeating the <code>///</code>. It usually notices this and fails with a syntax error in a file that has none. Use <code>"google"</code> or <code>"aosp"</code> for such code.</li>
+      <li>Both formatters can crash on some <code>///</code> comments with links, because of a bug in the JDK. google-java-format then doesn't name the file.</li>
+     </ul>
+     <p>Add such files to <code>excludes</code>.</p>
+     <h2 id="schema">Schema<a href="#schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li><a href="https://github.com/sake92/deder-plugins/blob/main/deder-java-format/pkl/JavaFormatPlugin.pkl">source</a>, published as the Pkl package <code>package://sake92.github.io/deder-plugins/pkl/java-format@&lt;version&gt;</code></li>
+     </ul>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#java-format">Java Format</a>
+         <ul>
+          <li><a href="#styles">Styles</a></li>
+          <li><a href="#configuration">Configuration</a></li>
+          <li><a href="#markdown-doc-comments">Markdown doc comments</a></li>
+          <li><a href="#schema">Schema</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <style>
+  body > footer.site-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-block: 1.5rem 2rem;
+  }
+
+  .site-footer__identity {
+    display: grid;
+    gap: .1rem;
+  }
+
+  .site-footer__identity strong {
+    color: var(--pico-color);
+    font-size: 1rem;
+  }
+
+  .site-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem;
+  }
+
+  .site-footer__links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    min-height: 2.75rem;
+    padding: .55rem .85rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: .7rem;
+    background: var(--pico-card-background-color);
+    color: var(--pico-color);
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    transition: border-color .15s ease, background-color .15s ease, transform .15s ease;
+  }
+
+  .site-footer__links a:hover {
+    border-color: var(--pico-primary);
+    background: var(--pico-secondary-background);
+    color: var(--pico-color);
+    transform: translateY(-2px);
+  }
+
+  .site-footer__links a:focus-visible {
+    outline: 2px solid var(--pico-primary);
+    outline-offset: 3px;
+  }
+
+  .site-footer__links svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    flex: none;
+  }
+
+  .site-footer__links a[href*="discord"] svg {
+    color: #5865f2;
+  }
+
+  @media (max-width: 600px) {
+    body > footer.site-footer {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 1rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-footer__links a { transition: none; }
+    .site-footer__links a:hover { transform: none; }
+  }
+</style>
+  <footer class="pico container site-footer">
+   <div class="site-footer__identity">
+    <strong>Deder Plugins</strong> <span>Official plugins for the Deder build tool</span>
+   </div>
+   <nav class="site-footer__links" aria-label="Community links">
+    <a href="https://github.com/sake92/deder-plugins" target="_blank" rel="noopener noreferrer"> 
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23A10.94 10.94 0 0 1 12.03 5.79c1.02 0 2.04.135 3 .405 2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57C20.595 21.795 24 17.31 24 12 24 5.37 18.63 0 12 0Z" />
+     </svg> 
+     <span>GitHub</span> 
+    </a> <a href="https://discord.gg/g9KVY3WkMG" target="_blank" rel="noopener noreferrer"> 
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <path d="M19.73 5.29a17.4 17.4 0 0 0-4.27-1.32 12.1 12.1 0 0 0-.55 1.12 16.1 16.1 0 0 0-4.82 0 12.1 12.1 0 0 0-.55-1.12 17.4 17.4 0 0 0-4.27 1.32C2.57 9.29 1.84 13.2 2.2 17.05a17.7 17.7 0 0 0 5.23 2.67c.42-.57.8-1.17 1.12-1.8a11 11 0 0 1-1.7-.82c.14-.1.27-.21.4-.32 3.28 1.54 6.83 1.54 10.07 0 .13.11.26.22.4.32-.54.32-1.11.59-1.7.82.32.63.7 1.23 1.12 1.8a17.7 17.7 0 0 0 5.24-2.67c.42-4.46-.72-8.34-3.1-11.76ZM8.94 14.68c-.98 0-1.78-.89-1.78-1.98 0-1.1.78-1.99 1.78-1.99s1.8.9 1.78 1.99c0 1.09-.79 1.98-1.78 1.98Zm6.12 0c-.98 0-1.78-.89-1.78-1.98 0-1.1.78-1.99 1.78-1.99s1.8.9 1.78 1.99c0 1.09-.79 1.98-1.78 1.98Z" />
+     </svg> 
+     <span>Discord</span> 
+    </a>
+   </nav>
+  </footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/deder-plugins/scripts/code-copy.js"></script>
+ </body>
+</html>
