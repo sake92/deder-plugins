@@ -88,8 +88,9 @@ object SourcegenGenerationTasks:
           val scalaVer = generatorScalaVersion(ctx.module, resolved)
 
           val userDeps = resolved.deps.map(d => Dependency(d, scalaVer))
-          val generatorJars = ctx.fetchDependencies(userDeps)
-          val compilerJars = ScriptCompiler.resolveCompilerClasspath(ctx.fetchDependencies, scalaVer, ctx.log)
+          def fetch(dependencies: Seq[Dependency]): Seq[os.Path] = ctx.fetchDependencies(FetchRequest(dependencies))
+          val generatorJars = fetch(userDeps)
+          val compilerJars = ScriptCompiler.resolveCompilerClasspath(fetch, scalaVer, ctx.log)
 
           // Compile scripts
           val compiledOut = ctx.out / "classes"
@@ -97,7 +98,7 @@ object SourcegenGenerationTasks:
 
           val scriptFiles = scriptPaths
           // The compiler's own library comes first: the one of an older Scala version lacks what it needs
-          val scalaLibrary = ScriptCompiler.resolveScalaLibrary(ctx.fetchDependencies)
+          val scalaLibrary = ScriptCompiler.resolveScalaLibrary(fetch)
           val fullClasspath = (scalaLibrary ++ generatorJars ++ compilerJars).distinct
 
           ScriptCompiler.compile(scriptFiles, fullClasspath, compiledOut, ctx.log) match

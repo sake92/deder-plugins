@@ -89,13 +89,13 @@ private[smithy4s] object Smithy4sTasks {
           // Specs in the module's dependencies (and in smithyDeps) are visible to codegen, but only the namespaces of
           // this module's models are generated: Smithy4s skips the namespaces that upstream jars already generated.
           val localJars = ctx
-            .fetchDependencies(dependencies ++ settings.smithyDeps.map(Dependency(_, scalaVersion)))
+            .fetchDependencies(FetchRequest(dependencies ++ settings.smithyDeps.map(Dependency(_, scalaVersion))))
             .filter(_.ext == "jar")
             .distinct
           val cliClasspath =
-            ctx.fetchDependencies(
+            ctx.fetchDependencies(FetchRequest(
               Seq(Dependency(Smithy4sCodegen.cliDependency(settings.smithy4sVersion), scalaVersion))
-            )
+            ))
           val args = Smithy4sCodegen.generateArgs(
             settings = settings,
             inputs = metadataFile +: inputDirs,

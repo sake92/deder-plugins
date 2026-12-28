@@ -39,14 +39,14 @@ private[jmh] object JmhTasks {
       .dependsOn(core.javaHome)
       .dependsOn(configTask)
       .build { ctx =>
-        val (classesDir, classpath, javaHome, _) = ctx.depResults
+        val (compiled, classpath, javaHome, _) = ctx.depResults
         val settings = JmhSettings.forModule(ctx.module.id, config)
         require(settings.enabled, s"JMH is disabled for module ${ctx.module.id}")
         val expectedCore = s"jmh-core-${settings.version}.jar"
         require(classpath.exists(_.last == expectedCore),
           s"Add org.openjdk.jmh:jmh-core:${settings.version} to module ${ctx.module.id} dependencies")
         val dependency = Dependency(s"org.openjdk.jmh:jmh-generator-bytecode:${settings.version}", "3.9.0")
-        val generator = ctx.fetchDependencies(Seq(dependency))
+        val generator = ctx.fetchDependencies(FetchRequest(Seq(dependency)))
         val work = ctx.out / "jmh"
         os.remove.all(work)
         val sources = work / "sources"
@@ -61,7 +61,7 @@ private[jmh] object JmhTasks {
             throw RuntimeException(s"JMH preparation failed with exit code ${result.exitCode}: ${result.err.text()} ${result.out.text()}")
         }
         run(Seq(jdkTool("java")) ++ settings.jvmOptions ++ Seq("-cp", toolClasspath,
-          "org.openjdk.jmh.generators.bytecode.JmhBytecodeGenerator", classesDir.toString,
+          "org.openjdk.jmh.generators.bytecode.JmhBytecodeGenerator", compiled.classesDir.toString,
           sources.toString, resources.toString, "default"))
         val javaSources = os.walk(sources).filter(p => os.isFile(p) && p.ext == "java")
         if javaSources.nonEmpty then
@@ -69,7 +69,7 @@ private[jmh] object JmhTasks {
         val runtimeClasspath = (Seq(classes, resources) ++ classpath).distinct.map(_.toString).mkString(java.io.File.pathSeparator)
         val args = if list then Seq("-l") ++ ctx.args else ctx.args
         val command = Seq(jdkTool("java")) ++ settings.jvmOptions ++ Seq("-cp", runtimeClasspath, "org.openjdk.jmh.Main") ++ args
-        ctx.runSubprocess(command, Map.empty)
+        ctx.runSubprocess(SubprocessRequest(command))
         "JMH ready"
       }
 }

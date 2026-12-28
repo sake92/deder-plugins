@@ -67,7 +67,7 @@ private[owasp] object OwaspTask {
             reason
           case None =>
             val dependency = Dependency(s"org.owasp:dependency-check-cli:${settings.version}", "2.13.16")
-            val toolClasspath = ctx.fetchDependencies(Seq(dependency))
+            val toolClasspath = ctx.fetchDependencies(FetchRequest(Seq(dependency)))
             val data = os.FilePath(settings.dataDirectory).resolveFrom(ctx.projectRoot) / settings.version
             val report = ctx.out / "reports"
             os.makeDir.all(data)

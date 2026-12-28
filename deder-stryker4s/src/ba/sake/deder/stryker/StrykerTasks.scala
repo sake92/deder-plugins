@@ -62,14 +62,14 @@ private[stryker] object StrykerTasks {
       .dependsOn(core.scalacPlugins)
       .dependsOn(configTask)
       .build { ctx =>
-        val (sources, classesDir, compileClasspath, scalaVersion, scalacOptions, scalacPlugins, _) = ctx.depResults
+        val (sources, compiled, compileClasspath, scalaVersion, scalacOptions, scalacPlugins, _) = ctx.depResults
         val isTestModule = ctx.module.`type` == ModuleType.SCALA_TEST
         val own = Option.when(!isTestModule && StrykerSettings.forModule(ctx.module.id, config).enabled)(
           MutableModule(
             ctx.module.id,
             scalaVersion,
             sources,
-            classesDir,
+            compiled.classesDir,
             compileClasspath,
             scalacOptions,
             scalacPlugins
@@ -107,7 +107,7 @@ private[stryker] object StrykerTasks {
         val mutated = selectModules(moduleId, testScalaVersion, available, directDeps, settings.mutateModules)
 
         def fetch(dependencies: Seq[String]): Seq[os.Path] =
-          ctx.fetchDependencies(dependencies.map(Dependency(_, pluginScalaVersion)))
+          ctx.fetchDependencies(FetchRequest(dependencies.map(Dependency(_, pluginScalaVersion))))
         val testRunner = fetch(Seq(testRunnerDependency(settings.stryker4sVersion, testScalaVersion)))
         checkScalaVersions(mutated, testRunner.map(_.last))
         val mutatedDir = ctx.out / "mutated"

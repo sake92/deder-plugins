@@ -80,7 +80,7 @@ object SpringBootTasks {
         val (jar, javaHome, _) = ctx.depResults
         val resolved = SpringBootConfigNormalizer.normalize(ctx.module.id, config)
         // Run by the client, in the user's terminal: the app gets its input and Ctrl-C, and the user sees its output
-        ctx.runSubprocess(runCommand(jar, javaHome, resolved.jvmOptions, ctx.args), Map.empty)
+        ctx.runSubprocess(SubprocessRequest(runCommand(jar, javaHome, resolved.jvmOptions, ctx.args)))
         s"Running $jar"
       }
 

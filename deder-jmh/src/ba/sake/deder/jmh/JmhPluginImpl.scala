@@ -8,7 +8,7 @@ class JmhPluginImpl extends DederPlugin {
 
   override def init(params: PluginContext): Either[String, PluginSetup] =
     try {
-      val config = params.evaluateConfig("JmhPlugin.pkl", classOf[Jmh]).config
+      val config = params.evaluateConfig(classOf[Jmh]).config
       val core = params.coreTasks
       val configTask = JmhTasks.configTask(config)
       Right(PluginSetup(Seq(

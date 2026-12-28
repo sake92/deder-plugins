@@ -115,7 +115,7 @@ private[microbench] object MicrobenchTasks {
         val cp = classpath.map(_.toString).mkString(java.io.File.pathSeparator)
         val command = Seq(javaBin) ++ settings.jvmOptions ++ Seq("-cp", cp, EntryPoint.mainClass) ++
           benchmarkArgs(list, ctx.args)
-        ctx.runSubprocess(command, Map.empty)
+        ctx.runSubprocess(SubprocessRequest(command))
         command
       }
 
@@ -136,12 +136,12 @@ private[microbench] object MicrobenchTasks {
       .dependsOn(params.scalaNativeTasks.fullNativeLink)
       .dependsOn(configTask)
       .build { ctx =>
-        val (mainClass, binary, _) = ctx.depResults
+        val (mainClass, linked, _) = ctx.depResults
         val settings = MicrobenchSettings.forModule(ctx.module.id, config)
         requireEnabled(settings, ctx.module.id)
         requireEntryPoint(mainClass, ctx.module.id)
-        val command = binary.toString +: benchmarkArgs(list, ctx.args)
-        ctx.runSubprocess(command, Map.empty)
+        val command = linked.executable.toString +: benchmarkArgs(list, ctx.args)
+        ctx.runSubprocess(SubprocessRequest(command))
         command
       }
 
@@ -162,18 +162,18 @@ private[microbench] object MicrobenchTasks {
       .dependsOn(params.scalaJsTasks.fullLinkJs)
       .dependsOn(configTask)
       .build { ctx =>
-        val (mainClass, linkedDir, _) = ctx.depResults
+        val (mainClass, linked, _) = ctx.depResults
         val settings = MicrobenchSettings.forModule(ctx.module.id, config)
         requireEnabled(settings, ctx.module.id)
         requireEntryPoint(mainClass, ctx.module.id)
-        val module = linkedModule(linkedDir)
+        val module = linkedModule(linked.outputDir)
         val args = benchmarkArgs(list, ctx.args)
         // `-gc true` makes the harness call `gc()`, which Node.js only exposes on request.
         val collects = args.sliding(2).contains(Seq("-gc", "true"))
         val exposeGc = Option.when(collects && !settings.nodeOptions.contains("--expose-gc"))("--expose-gc")
         // The SMH runtime relaunches itself under its Node.js host, which needs the module path as argv[1].
         val command = Seq(settings.node) ++ settings.nodeOptions ++ exposeGc ++ Seq(module.toString) ++ args
-        ctx.runSubprocess(command, Map.empty)
+        ctx.runSubprocess(SubprocessRequest(command))
         command
       }
 

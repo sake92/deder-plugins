@@ -76,7 +76,7 @@ The web and TUI dashboards and the Tooling Protocol client now live in the [Dede
 ### Plugin lifecycle
 
 Each plugin's `*PluginImpl.init(ctx: PluginContext)`:
-1. Evaluates the Pkl config via `ctx.evaluateConfig("MyPlugin.pkl", classOf[...])` using the generated Java bindings (tests use `PluginConfigEvaluator.evaluate(PluginSchema.file, ...)`, with the schema file in `pkl/`)
+1. Evaluates the Pkl config via `ctx.evaluateConfig(classOf[...])` using the generated Java bindings (tests use `PluginConfigEvaluator.evaluate(PluginSchema.file, ...)`, with the schema file in `pkl/`)
 2. Returns `PluginSetup(tasks)` with its tasks (wired together with `.dependsOn(...)`, built-in tasks from `ctx.coreTasks`)
 3. Returns `Left(errorMessage)` on config errors
 

@@ -8,7 +8,7 @@ class PackagerPluginImpl extends DederPlugin {
 
   override def init(params: PluginContext): Either[String, PluginSetup] =
     try {
-      val config = params.evaluateConfig("PackagerPlugin.pkl", classOf[Packager]).config
+      val config = params.evaluateConfig(classOf[Packager]).config
       Right(PluginSetup(PackagerTasks.all(config, params.coreTasks)))
     } catch {
       case error: Exception => Left(s"Failed to initialize packager plugin config: ${error.getMessage}")

@@ -8,7 +8,7 @@ class SpringBootPluginImpl extends DederPlugin {
 
   override def init(ctx: PluginContext): Either[String, PluginSetup] =
     try {
-      val config = ctx.evaluateConfig("SpringBootPlugin.pkl", classOf[Springboot]).config
+      val config = ctx.evaluateConfig(classOf[Springboot]).config
       val core = ctx.coreTasks
       val jarConfig = SpringBootTasks.configTask(config)
       val jar = SpringBootTasks.jarTask(config, core.runClasspath, core.mainClass, jarConfig)

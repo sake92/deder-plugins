@@ -8,7 +8,7 @@ class TwirlPluginImpl extends DederPlugin {
 
   override def init(params: PluginContext): Either[String, PluginSetup] =
     try {
-      val config = params.evaluateConfig("TwirlPlugin.pkl", classOf[Twirl]).config
+      val config = params.evaluateConfig(classOf[Twirl]).config
       val sourceFiles = TwirlTasks.sourceFilesTask(config)
       val codegenConfig = TwirlTasks.configTask(config)
       val sourceGenerator =

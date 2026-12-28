@@ -8,7 +8,7 @@ class MimaPluginImpl extends DederPlugin {
 
   override def init(params: PluginContext): Either[String, PluginSetup] =
     try {
-      val config = params.evaluateConfig("MimaPlugin.pkl", classOf[Mima])
+      val config = params.evaluateConfig(classOf[Mima])
         .config
       // Fail fast on unknown problem types instead of at task execution.
       validateFilters(MimaConfigNormalizer.normalize("", config))

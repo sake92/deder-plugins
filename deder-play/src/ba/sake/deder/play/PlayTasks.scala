@@ -59,9 +59,9 @@ private[play] object PlayTasks {
           val module = ctx.module.asInstanceOf[ScalaModule]
           checkCompileOrder(module.compileOrder, settings).foreach(ctx.log.warn)
           val compilerClasspath =
-            ctx.fetchDependencies(
+            ctx.fetchDependencies(FetchRequest(
               Seq(Dependency(RoutesCodegen.compilerDependency(settings.playVersion), module.scalaVersion))
-            )
+            ))
           try {
             val generated = RoutesCodegen.compile(compilerClasspath, files, out, settings)
             ctx.log.info(s"Play routes generated ${generated.size} files")

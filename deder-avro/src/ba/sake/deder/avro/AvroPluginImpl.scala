@@ -8,7 +8,7 @@ class AvroPluginImpl extends DederPlugin {
 
   override def init(params: PluginContext): Either[String, PluginSetup] =
     try {
-      val config = params.evaluateConfig("AvroPlugin.pkl", classOf[Avro]).config
+      val config = params.evaluateConfig(classOf[Avro]).config
       val sourceFiles = AvroTasks.sourceFilesTask(config)
       val codegenConfig = AvroTasks.configTask(config)
       val sourceGenerator = AvroTasks.sourceGeneratorTask(config, sourceFiles, codegenConfig)

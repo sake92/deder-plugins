@@ -53,7 +53,7 @@ object ProtobufGenerationTasks {
             sourceSet = resolved.sourceSet,
             imports = resolved.imports,
             projectDependencies = dependencies,
-            dependencyResolver = ctx.fetchDependencies,
+            dependencyResolver = deps => ctx.fetchDependencies(FetchRequest(deps)),
             notifications = ctx.log,
             workspace = ctx.out / "imports"
           )

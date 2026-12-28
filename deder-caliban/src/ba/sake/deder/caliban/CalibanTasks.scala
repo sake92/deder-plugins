@@ -77,9 +77,9 @@ private[caliban] object CalibanTasks {
         else {
           checkCalibanDependency(dependencies, jobs, settings.calibanVersion).foreach(ctx.log.warn)
           val scalaVersion = ctx.module.asInstanceOf[ScalaModule].scalaVersion
-          val classpath = ctx.fetchDependencies(
+          val classpath = ctx.fetchDependencies(FetchRequest(
             workerDependencies(settings.calibanVersion).map(Dependency(_, scalaVersion))
-          ) :+ workerLocation
+          )) :+ workerLocation
           // They hold the schemas' headers, which can be secrets: deleted after the run
           val jobsDir = ctx.out / "jobs"
           os.remove.all(jobsDir)

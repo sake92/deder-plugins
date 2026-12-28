@@ -8,7 +8,7 @@ class HeaderPluginImpl extends DederPlugin {
 
   override def init(params: PluginContext): Either[String, PluginSetup] =
     try {
-      val config = params.evaluateConfig("HeaderPlugin.pkl", classOf[Header]).config
+      val config = params.evaluateConfig(classOf[Header]).config
       val core = params.coreTasks
       val configTask = HeaderTasks.configTask(config)
       Right(PluginSetup(Seq(

@@ -47,7 +47,7 @@ private[mdoc] object MdocTasks {
         .dependsOn(core.javaHome)
         .dependsOn(configTask)
         .build { ctx =>
-          val (_, classesDir, runClasspath, scalaVersion, javaHome, _) = ctx.depResults
+          val (_, compiled, runClasspath, scalaVersion, javaHome, _) = ctx.depResults
           val settings = MdocConfigNormalizer.normalize(ctx.module.id, config)
           val input = MdocRunner.inputPath(ctx.projectRoot, settings)
           if !os.exists(input) then throw RuntimeException(s"mdoc input $input does not exist")
@@ -62,7 +62,8 @@ private[mdoc] object MdocTasks {
           // mdoc's --check passes when the output does not exist yet
           if check && !os.exists(output) then
             throw RuntimeException(s"mdoc output $output does not exist: run `deder exec -t mdoc -m ${ctx.module.id}`")
-          val mdocClasspath = ctx.fetchDependencies(MdocRunner.mdocDependencies(settings.mdocVersion, scalaVersion))
+          val mdocClasspath =
+            ctx.fetchDependencies(FetchRequest(MdocRunner.mdocDependencies(settings.mdocVersion, scalaVersion)))
           val moduleScalacOptions = ctx.module match {
             case m: ScalaModule => m.scalacOptions.asScala.toSeq
             case _              => Seq.empty
@@ -71,7 +72,7 @@ private[mdoc] object MdocTasks {
             javaCmd = javaHome.map(home => (home / "bin" / "java").toString).getOrElse("java"),
             settings = settings,
             mdocClasspath = mdocClasspath,
-            classpath = (classesDir +: runClasspath).distinct,
+            classpath = (compiled.classesDir +: runClasspath).distinct,
             scalacOptions = moduleScalacOptions ++ settings.scalacOptions,
             input = input,
             output = output,

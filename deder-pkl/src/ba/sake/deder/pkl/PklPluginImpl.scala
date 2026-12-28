@@ -9,7 +9,7 @@ class PklPluginImpl extends DederPlugin {
 
   override def init(params: PluginContext): Either[String, PluginSetup] =
     try {
-      val config = params.evaluateConfig("PklPlugin.pkl", classOf[Pkl]).config
+      val config = params.evaluateConfig(classOf[Pkl]).config
       val sourceFiles = PklTasks.sourceFilesTask(config)
       val codegenConfig = PklTasks.configTask(config)
       val javaCodegen = PklTasks.javaCodegenTask(config, sourceFiles, codegenConfig, params.coreTasks.javaHome)
