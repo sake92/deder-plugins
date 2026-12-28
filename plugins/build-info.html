@@ -56,11 +56,11 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 
 <span class="hljs-property">plugins</span> {
   <span class="hljs-keyword">new</span> BI.<span class="hljs-property">BuildInfoPlugin</span> {
-    <span class="hljs-property">config</span> = <span class="hljs-keyword">new</span> BI.<span class="hljs-property">BuildInfoPluginConfig</span> {
-      <span class="hljs-property">modules</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Mapping</span> {
-        [<span class="hljs-string">"my-module"</span>] = <span class="hljs-keyword">new</span> BI.<span class="hljs-property">ModuleOverride</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">modules</span> {
+        [<span class="hljs-string">"my-module"</span>] {
           <span class="hljs-property">enabled</span> = <span class="hljs-literal">true</span>
-          <span class="hljs-property">extra</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Mapping</span> {
+          <span class="hljs-property">extra</span> {
             [<span class="hljs-string">"appName"</span>] = <span class="hljs-string">"my-service"</span>
             [<span class="hljs-string">"buildProfile"</span>] = <span class="hljs-string">"dev"</span>
           }
@@ -73,20 +73,20 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>Here are the defaults if you need to tweak them:</p>
      <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">plugins</span> {
   <span class="hljs-keyword">new</span> BI.<span class="hljs-property">BuildInfoPlugin</span> {
-    <span class="hljs-property">config</span> = <span class="hljs-keyword">new</span> BI.<span class="hljs-property">BuildInfoPluginConfig</span> {
-      <span class="hljs-property">defaults</span> = <span class="hljs-keyword">new</span> BI.<span class="hljs-property">ModuleDefaults</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">defaults</span> {
         <span class="hljs-property">enabled</span> = <span class="hljs-literal">false</span>
         <span class="hljs-property">packageName</span> = <span class="hljs-literal">null</span>
         <span class="hljs-property">objectName</span> = <span class="hljs-string">"BuildInfo"</span>
         <span class="hljs-property">includeGitHash</span> = <span class="hljs-literal">false</span>
         <span class="hljs-property">includeTimestamp</span> = <span class="hljs-literal">false</span>
-        <span class="hljs-property">extra</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Mapping</span> {}
+        <span class="hljs-property">extra</span> {}
       }
-      <span class="hljs-property">modules</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Mapping</span> {}
     }
   }
 }
 </code></pre>
+     <p>Set fields in <code>defaults</code>, for all modules, or in <code>modules { ["module-id"] { ... } }</code>, for one. A module's entry starts from <code>defaults</code> and changes only what it sets: <code>extra { ... }</code> adds to the default, <code>extra = new Mapping { ... }</code> replaces it.</p>
      <h2 id="generated-code">Generated code<a href="#generated-code" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Scala modules get a <code>BuildInfo</code> object, Java modules a <code>BuildInfo</code> class with static fields, both with a <code>toMap</code>:</p>
      <table>

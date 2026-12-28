@@ -67,9 +67,9 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
     <span class="hljs-property">config</span> {
       <span class="hljs-property">modules</span> {
         [<span class="hljs-string">"web"</span>] {
-          <span class="hljs-property">inputDirs</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Listing</span> { <span class="hljs-string">"app"</span> }
+          <span class="hljs-property">inputDirs</span> { <span class="hljs-string">"app"</span> }
           <span class="hljs-comment">// the same imports as Play's sbt plugin</span>
-          <span class="hljs-property">imports</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Listing</span> {
+          <span class="hljs-property">imports</span> {
             <span class="hljs-string">"models._"</span>
             <span class="hljs-string">"controllers._"</span>
             <span class="hljs-string">"play.api.i18n._"</span>
@@ -78,7 +78,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
             <span class="hljs-string">"play.api.mvc._"</span>
             <span class="hljs-string">"play.api.data._"</span>
           }
-          <span class="hljs-property">constructorAnnotations</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Listing</span> { <span class="hljs-string">"@javax.inject.Inject()"</span> }
+          <span class="hljs-property">constructorAnnotations</span> { <span class="hljs-string">"@javax.inject.Inject()"</span> }
         }
       }
     }
@@ -120,7 +120,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <ul>
       <li><code>compileOrder = "mixed"</code> is needed because Play generates a <code>routes.java</code> that uses generated Scala classes. The plugin warns when it is missing. You can also set <code>reverseRouter = false</code>.</li>
       <li>Play needs a server: <code>play-pekko-http-server</code> or <code>play-netty-server</code>.</li>
-      <li>For a Java app, set <code>routesImports = new Listing { "controllers.Assets.Asset"; "play.libs.F" }</code>, and use the template imports of <a href="https://github.com/playframework/playframework/blob/3.0.x/dev-mode/play-build-link/src/main/java/play/TemplateImports.java">Play's Java plugin</a> in the Twirl plugin.</li>
+      <li>For a Java app, set <code>routesImports { "play.libs.F" }</code>, and use the template imports of <a href="https://github.com/playframework/playframework/blob/3.0.x/dev-mode/play-build-link/src/main/java/play/TemplateImports.java">Play's Java plugin</a> in the Twirl plugin.</li>
      </ul>
      <h2 id="running">Running<a href="#running" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <pre><code class="language-sh hljs language-bash" data-highlighted="yes">deder <span class="hljs-built_in">exec</span> -t run -m web          <span class="hljs-comment"># http://localhost:9000</span>
@@ -166,7 +166,7 @@ play.<span class="hljs-property">server</span>.<span class="hljs-property">pidfi
      </table>
      <p>They exist for Scala modules, not for their test modules. The routes compiler runs in the Deder server, in its own classloader, and its JARs never reach your classpath. An error in a routes file fails the build with its file, line and column.</p>
      <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. An override replaces the default. Paths are relative to the module root.</p>
+     <p>Set fields in <code>defaults</code>, for all modules, or in <code>modules { ["module-id"] { ... } }</code>, for one. A module's entry starts from <code>defaults</code> and changes only what it sets: <code>routesImports { ... }</code> adds to the default, <code>routesImports = new Listing { ... }</code> replaces it. Paths are relative to the module root.</p>
      <table>
       <thead>
        <tr>

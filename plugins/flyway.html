@@ -55,8 +55,8 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 
 <span class="hljs-property">plugins</span> {
   <span class="hljs-keyword">new</span> FW.<span class="hljs-property">FlywayPlugin</span> {
-    <span class="hljs-property">config</span> = <span class="hljs-property">new</span> {
-      <span class="hljs-property">defaults</span> = <span class="hljs-property">new</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">defaults</span> {
         <span class="hljs-property">url</span> = <span class="hljs-string">"jdbc:postgresql://localhost/app"</span>
         <span class="hljs-property">user</span> = <span class="hljs-string">"app"</span>
         <span class="hljs-property">password</span> = <span class="hljs-keyword">read</span>?(<span class="hljs-string">"env:DB_PASSWORD"</span>) ?? <span class="hljs-string">""</span>

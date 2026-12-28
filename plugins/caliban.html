@@ -151,7 +151,7 @@ println(query.toGraphQL().query) <span class="hljs-comment">// query{user(id:"42
       <li>A schema that doesn't parse fails the build with its path and the position of the error.</li>
      </ul>
      <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. An override replaces the default. Paths are relative to the module root.</p>
+     <p>Set fields in <code>defaults</code>, for all modules, or in <code>modules { ["module-id"] { ... } }</code>, for one. A module's entry starts from <code>defaults</code> and changes only what it sets: <code>imports { ... }</code> adds to the default, <code>imports = new Listing { ... }</code> replaces it. Paths are relative to the module root.</p>
      <table>
       <thead>
        <tr>

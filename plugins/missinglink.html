@@ -92,7 +92,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 }
 </code></pre>
      <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. In an override, write a listing as <code>targetSourcePackages = new Listing { new ML.PackageFilter { name = "com.example" } }</code>.</p>
+     <p>Set fields in <code>defaults</code>, for all modules, or in <code>modules { ["module-id"] { ... } }</code>, for one. A module's entry starts from <code>defaults</code> and changes only what it sets: <code>ignoreSourcePackages { ... }</code> adds to the default, <code>ignoreSourcePackages = new Listing { ... }</code> replaces it.</p>
      <table>
       <thead>
        <tr>

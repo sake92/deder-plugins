@@ -124,7 +124,7 @@ deder <span class="hljs-built_in">exec</span> -t mdocCheck -m core  <span class=
      </table>
      <p>mdoc runs in its own JVM, with the module's <code>javaHome</code>. Its Scala compiler is raised to the module's <code>scalaVersion</code> (Scala 2.12, 2.13 and 3), and the code fences get the module's <code>scalacOptions</code>. Compiler plugins (<code>scalacPluginDeps</code>) are not passed to mdoc: add <code>-Xplugin:</code> options to <code>scalacOptions</code> if the docs need them. The code fences run on mdoc's Scala library, which can be newer than the module's.</p>
      <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>Fields in <code>defaults</code> apply to all modules; fields in <code>modules["module-id"]</code> override them for one module. Collections in a module override are added to the defaults' ones.</p>
+     <p>Set fields in <code>defaults</code>, for all modules, or in <code>modules { ["module-id"] { ... } }</code>, for one. A module's entry starts from <code>defaults</code> and changes only what it sets: <code>scalacOptions { ... }</code> adds to the default, <code>scalacOptions = new Listing { ... }</code> replaces it.</p>
      <table>
       <thead>
        <tr>

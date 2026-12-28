@@ -76,7 +76,7 @@ deder <span class="hljs-built_in">exec</span> -t microbenchRun -m benchmarks -- 
 </code></pre>
      <p>Arguments after <code>--</code> are JMH options. A source generator scans the module's Scala sources for top-level classes with <code>@Benchmark</code> methods, including inherited ones, and generates the entry point <code>microbench.generated.BenchmarkMain</code>. JVM modules run it with SMH's own harness. Scala Native modules are linked with release-full mode and full LTO. Scala.js modules are fully linked and run with Node.js. On Scala Native and Scala.js the generated entry point must be the linked main class: it is picked automatically when it is the only main method, otherwise set <code>mainClass = "microbench.generated.BenchmarkMain"</code>.</p>
      <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>Fields in <code>defaults</code> apply to all supported modules; fields in <code>modules["module-id"]</code> override them for one module.</p>
+     <p>Set fields in <code>defaults</code>, for all modules, or in <code>modules { ["module-id"] { ... } }</code>, for one. A module's entry starts from <code>defaults</code> and changes only what it sets: <code>jvmOptions { ... }</code> adds to the default, <code>jvmOptions = new Listing { ... }</code> replaces it.</p>
      <table>
       <thead>
        <tr>

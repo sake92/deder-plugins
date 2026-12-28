@@ -110,7 +110,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       <li>It is not incremental: a source change recompiles the whole module with instrumentation.</li>
      </ul>
      <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. <code>enabled</code>, <code>scoverageVersion</code> and the excludes apply to the instrumented (main) modules, the minimums to the test module whose report is checked.</p>
+     <p>Set fields in <code>defaults</code>, for all modules, or in <code>modules { ["module-id"] { ... } }</code>, for one. A module's entry starts from <code>defaults</code> and changes only what it sets: <code>excludedFiles { ... }</code> adds to the default, <code>excludedFiles = new Listing { ... }</code> replaces it. <code>enabled</code>, <code>scoverageVersion</code> and the excludes apply to the instrumented (main) modules, the minimums to the test module whose report is checked.</p>
      <table>
       <thead>
        <tr>

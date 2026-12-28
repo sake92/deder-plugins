@@ -100,7 +100,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       </tbody>
      </table>
      <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. <code>enabled</code> applies to mutated modules and to test modules, the other fields to the test module that <code>stryker</code> runs on.</p>
+     <p>Set fields in <code>defaults</code>, for all modules, or in <code>modules { ["module-id"] { ... } }</code>, for one. A module's entry starts from <code>defaults</code> and changes only what it sets. <code>enabled</code> applies to mutated modules and to test modules, the other fields to the test module that <code>stryker</code> runs on.</p>
      <table>
       <thead>
        <tr>
@@ -167,7 +167,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
       </tbody>
      </table>
-     <p>In <code>defaults</code>, <code>reporters { "json" }</code> adds to the default reporters and <code>reporters = new { "json" }</code> replaces them. In <code>modules</code>, lists always replace the ones in <code>defaults</code> and need <code>= new Listing { ... }</code>.</p>
+     <p><code>reporters { "json" }</code> adds to the default reporters, <code>reporters = new Listing { "json" }</code> replaces them.</p>
      <p>Stryker4s' <a href="https://stryker-mutator.io/docs/stryker4s/configuration/">other settings</a> can be set in a <code>stryker4s.conf</code> in the project root, which wins over the fields above for all modules. Arguments win over both:</p>
      <pre><code class="language-sh hljs language-bash" data-highlighted="yes">deder <span class="hljs-built_in">exec</span> -t stryker -m core-test -- --concurrency 2 --mutate <span class="hljs-string">'**/Prices.scala'</span>
 </code></pre>

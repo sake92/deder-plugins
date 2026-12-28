@@ -65,9 +65,9 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 
 <span class="hljs-property">plugins</span> {
   <span class="hljs-keyword">new</span> SB.<span class="hljs-property">SpringBootPlugin</span> {
-    <span class="hljs-property">config</span> = <span class="hljs-keyword">new</span> SB.<span class="hljs-property">SpringBootPluginConfig</span> {
-      <span class="hljs-property">defaults</span> = <span class="hljs-keyword">new</span> SB.<span class="hljs-property">ModuleDefaults</span> {
-        <span class="hljs-property">jvmOptions</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Listing</span> { <span class="hljs-string">"-Xmx512m"</span> }
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">defaults</span> {
+        <span class="hljs-property">jvmOptions</span> { <span class="hljs-string">"-Xmx512m"</span> }
       }
     }
   }
@@ -77,17 +77,17 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>Here are the defaults if you need to tweak them:</p>
      <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">plugins</span> {
   <span class="hljs-keyword">new</span> SB.<span class="hljs-property">SpringBootPlugin</span> {
-    <span class="hljs-property">config</span> = <span class="hljs-keyword">new</span> SB.<span class="hljs-property">SpringBootPluginConfig</span> {
-      <span class="hljs-property">defaults</span> = <span class="hljs-keyword">new</span> SB.<span class="hljs-property">ModuleDefaults</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">defaults</span> {
         <span class="hljs-property">enabled</span> = <span class="hljs-literal">true</span>
         <span class="hljs-property">mainClass</span> = <span class="hljs-literal">null</span> <span class="hljs-comment">// falls back to the module's mainClass</span>
-        <span class="hljs-property">jvmOptions</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Listing</span> {} <span class="hljs-comment">// used by springBootRun</span>
+        <span class="hljs-property">jvmOptions</span> {} <span class="hljs-comment">// used by springBootRun</span>
       }
-      <span class="hljs-property">modules</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Mapping</span> {}
     }
   }
 }
 </code></pre>
+     <p>Set fields in <code>defaults</code>, for all modules, or in <code>modules { ["module-id"] { ... } }</code>, for one. A module's entry starts from <code>defaults</code> and changes only what it sets: <code>jvmOptions { ... }</code> adds to the default, <code>jvmOptions = new Listing { ... }</code> replaces it.</p>
      <h2 id="schema">Schema<a href="#schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <ul>
       <li><a href="https://github.com/sake92/deder-plugins/blob/main/deder-spring-boot/pkl/SpringBootPlugin.pkl">source</a>, published as the Pkl package <code>package://sake92.github.io/deder-plugins/pkl/spring-boot@&lt;version&gt;</code></li>

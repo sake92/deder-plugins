@@ -113,7 +113,7 @@ println(page.body) <span class="hljs-comment">// &lt;two&gt; is escaped as &amp;
       <li>A template error fails the build with its file, line and column, e.g. <code>twirl/views/index.scala.html:3:1: Expected '}' but found 'EOF'</code>.</li>
      </ul>
      <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. An override replaces the default. Paths are relative to the module root.</p>
+     <p>Set fields in <code>defaults</code>, for all modules, or in <code>modules { ["module-id"] { ... } }</code>, for one. A module's entry starts from <code>defaults</code> and changes only what it sets: <code>imports { ... }</code> adds to the default, <code>imports = new Listing { ... }</code> replaces it. Paths are relative to the module root.</p>
      <table>
       <thead>
        <tr>

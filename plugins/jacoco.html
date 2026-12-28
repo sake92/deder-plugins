@@ -99,7 +99,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      </table>
      <p>The plugin bundles JaCoCo 0.8.16: the agent and the report must be the same version to read the execution data.</p>
      <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. <code>enabled</code>, <code>includes</code> and <code>excludes</code> apply to the modules whose classes are reported, the minimums to the test module whose report is checked.</p>
+     <p>Set fields in <code>defaults</code>, for all modules, or in <code>modules { ["module-id"] { ... } }</code>, for one. A module's entry starts from <code>defaults</code> and changes only what it sets: <code>excludes { ... }</code> adds to the default, <code>excludes = new Listing { ... }</code> replaces it. <code>enabled</code>, <code>includes</code> and <code>excludes</code> apply to the modules whose classes are reported, the minimums to the test module whose report is checked.</p>
      <table>
       <thead>
        <tr>

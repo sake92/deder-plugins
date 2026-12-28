@@ -61,7 +61,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 </code></pre>
      <p>Run <code>deder exec -t openapi4sGenerate -m &lt;module-id&gt;</code>. Modules without an <code>input</code> set and without the default <code>openapi.json</code> are skipped; an <code>input</code> that is set but missing fails the task. Generation is explicit and writes editable files to the module's first source directory by default. Add the libraries required by the selected generated backends to the module's dependencies. Review regenerated files for changes to hand-written code.</p>
      <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. Paths are relative to the module root unless absolute. An <code>input</code> starting with <code>http://</code> or <code>https://</code> is fetched by OpenAPI4s on every run.</p>
+     <p>Set fields in <code>defaults</code>, for all modules, or in <code>modules { ["module-id"] { ... } }</code>, for one. A module's entry starts from <code>defaults</code> and changes only what it sets: <code>tags { ... }</code> adds to the default, <code>tags = new Listing { ... }</code> replaces it. Paths are relative to the module root unless absolute. An <code>input</code> starting with <code>http://</code> or <code>https://</code> is fetched by OpenAPI4s on every run.</p>
      <table>
       <thead>
        <tr>

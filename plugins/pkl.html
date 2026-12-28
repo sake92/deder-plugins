@@ -72,7 +72,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> evaluator = <span class="hljs-type">ConfigEvaluator</span>.preconfigured()
 <span class="hljs-keyword">val</span> config = evaluator.evaluate(<span class="hljs-type">ModuleSource</span>.modulePath(<span class="hljs-string">"/AppConfig.pkl"</span>)).as(classOf[<span class="hljs-type">AppConfig</span>])
 </code></pre>
-     <p>Per-module options shadow the defaults one by one:</p>
+     <p>A module's entry starts from <code>defaults</code> and changes only what it sets. <code>sourceModules { ... }</code> adds to the default, <code>sourceModules = new Listing { ... }</code> replaces it:</p>
      <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">modules</span> {
   [<span class="hljs-string">"my-module"</span>] {
     <span class="hljs-property">javaCodegen</span> {

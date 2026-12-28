@@ -57,8 +57,8 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 
 <span class="hljs-property">plugins</span> {
   <span class="hljs-keyword">new</span> SG.<span class="hljs-property">SourcegenPlugin</span> {
-    <span class="hljs-property">config</span> = <span class="hljs-property">new</span> {
-      <span class="hljs-property">defaults</span> = <span class="hljs-property">new</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">defaults</span> {
         <span class="hljs-property">deps</span> {
           <span class="hljs-string">"com.lihaoyi::upickle:4.4.3"</span>
           <span class="hljs-string">"com.lihaoyi::os-lib:0.11.10"</span>
@@ -74,20 +74,20 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>Here are the defaults if you need to tweak them:</p>
      <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">plugins</span> {
   <span class="hljs-keyword">new</span> SG.<span class="hljs-property">SourcegenPlugin</span> {
-    <span class="hljs-property">config</span> = <span class="hljs-property">new</span> {
-      <span class="hljs-property">defaults</span> = <span class="hljs-property">new</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">defaults</span> {
         <span class="hljs-property">enabled</span> = <span class="hljs-literal">true</span>
-        <span class="hljs-property">deps</span> = <span class="hljs-property">new</span> {}
+        <span class="hljs-property">deps</span> {}
         <span class="hljs-property">scriptsDir</span> = <span class="hljs-string">"deder/sourcegen"</span>
         <span class="hljs-property">scalaVersion</span> = <span class="hljs-literal">null</span>
         <span class="hljs-property">outputSourceSet</span> = <span class="hljs-string">"main"</span>
-        <span class="hljs-property">extra</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Mapping</span> {}
+        <span class="hljs-property">extra</span> {}
       }
-      <span class="hljs-property">modules</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Mapping</span> {}
     }
   }
 }
 </code></pre>
+     <p>Set fields in <code>defaults</code>, for all modules, or in <code>modules { ["module-id"] { ... } }</code>, for one. A module's entry starts from <code>defaults</code> and changes only what it sets: <code>deps { ... }</code> adds to the default, <code>deps = new Listing { ... }</code> replaces it.</p>
      <h2 id="script-api">Script API<a href="#script-api" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Each script is a <code>.scala</code> file with a <code>@main</code> entry point. The plugin writes a JSON config file and passes its path as the only argument:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">// core/deder/sourcegen/GenerateCodecs.scala</span>

@@ -55,7 +55,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 
 <span class="hljs-property">plugins</span> {
   <span class="hljs-keyword">new</span> Jmh.<span class="hljs-property">JmhPlugin</span> {
-    <span class="hljs-property">config</span> { <span class="hljs-property">modules</span> { [<span class="hljs-string">"benchmarks"</span>] = <span class="hljs-keyword">new</span> Jmh.<span class="hljs-property">ModuleOverride</span> { <span class="hljs-property">enabled</span> = <span class="hljs-literal">true</span> } } }
+    <span class="hljs-property">config</span> { <span class="hljs-property">modules</span> { [<span class="hljs-string">"benchmarks"</span>] { <span class="hljs-property">enabled</span> = <span class="hljs-literal">true</span> } } }
   }
 }
 </code></pre>
@@ -64,7 +64,7 @@ deder <span class="hljs-built_in">exec</span> -t jmhRun -m benchmarks -- -wi 3 -
 </code></pre>
      <p>Arguments after <code>--</code> are passed to JMH. Generation follows module compilation and rebuilds the benchmark harness for each invocation. The runner uses the project's working directory and selected JDK. Avoid other workloads during measurement; Deder does not guarantee exclusive benchmark execution.</p>
      <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>Fields in <code>defaults</code> apply to all supported modules; fields in <code>modules["module-id"]</code> override them for one module.</p>
+     <p>Set fields in <code>defaults</code>, for all modules, or in <code>modules { ["module-id"] { ... } }</code>, for one. A module's entry starts from <code>defaults</code> and changes only what it sets: <code>jvmOptions { ... }</code> adds to the default, <code>jvmOptions = new Listing { ... }</code> replaces it.</p>
      <table>
       <thead>
        <tr>

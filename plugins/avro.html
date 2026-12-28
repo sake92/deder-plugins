@@ -161,7 +161,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 </code></pre>
      <p>Avro 1.12.2 loads generated classes only from packages you trust. Without the <code>jvmOptions</code> line above, reading or writing them fails with <code>SecurityException: Forbidden example.events.Event!</code>.</p>
      <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>Set fields in <code>defaults</code> or override them in <code>modules["module-id"]</code>. An override replaces the default, the fields of <code>types</code> one by one. Paths are relative to the module root.</p>
+     <p>Set fields in <code>defaults</code>, for all modules, or in <code>modules { ["module-id"] { ... } }</code>, for one. A module's entry starts from <code>defaults</code> and changes only what it sets: <code>namespaceMapping { ... }</code> adds to the default, <code>namespaceMapping = new Mapping { ... }</code> replaces it. Paths are relative to the module root.</p>
      <table>
       <thead>
        <tr>

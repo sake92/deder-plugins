@@ -61,28 +61,28 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>Here are the defaults if you need to tweak them:</p>
      <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">plugins</span> {
   <span class="hljs-keyword">new</span> PB.<span class="hljs-property">ProtobufPlugin</span> {
-    <span class="hljs-property">config</span> = <span class="hljs-keyword">new</span> PB.<span class="hljs-property">ProtobufPluginConfig</span> {
-      <span class="hljs-property">defaults</span> = <span class="hljs-keyword">new</span> PB.<span class="hljs-property">ModuleDefaults</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">defaults</span> {
         <span class="hljs-property">enabled</span> = <span class="hljs-literal">true</span>
-        <span class="hljs-property">protoc</span> = <span class="hljs-keyword">new</span> PB.<span class="hljs-property">ResolverConfig</span> {
+        <span class="hljs-property">protoc</span> {
           <span class="hljs-property">kind</span> = <span class="hljs-string">"system-path"</span>
         }
-        <span class="hljs-property">builtins</span> = <span class="hljs-property">new</span> {}
-        <span class="hljs-property">plugins</span> = <span class="hljs-property">new</span> {}
-        <span class="hljs-property">imports</span> = <span class="hljs-keyword">new</span> PB.<span class="hljs-property">ImportConfig</span> {
+        <span class="hljs-property">builtins</span> {}
+        <span class="hljs-property">plugins</span> {}
+        <span class="hljs-property">imports</span> {
           <span class="hljs-property">includeProjectDependencies</span> = <span class="hljs-literal">true</span>
-          <span class="hljs-property">dependencyArtifacts</span> = <span class="hljs-property">new</span> {}
-          <span class="hljs-property">paths</span> = <span class="hljs-property">new</span> {}
+          <span class="hljs-property">dependencyArtifacts</span> {}
+          <span class="hljs-property">paths</span> {}
         }
         <span class="hljs-property">descriptor</span> = <span class="hljs-literal">null</span>
-        <span class="hljs-property">main</span> = <span class="hljs-keyword">new</span> PB.<span class="hljs-property">SourceSetConfig</span> {}
-        <span class="hljs-property">test</span> = <span class="hljs-keyword">new</span> PB.<span class="hljs-property">SourceSetConfig</span> {}
+        <span class="hljs-property">main</span> {}
+        <span class="hljs-property">test</span> {}
       }
-      <span class="hljs-property">modules</span> = <span class="hljs-keyword">new</span> <span class="hljs-property">Mapping</span> {}
     }
   }
 }
 </code></pre>
+     <p>Set fields in <code>defaults</code>, for all modules, or in <code>modules { ["module-id"] { ... } }</code>, for one. A module's entry starts from <code>defaults</code> and changes only what it sets: <code>builtins { ... }</code> adds to the default, <code>builtins = new Listing { ... }</code> replaces it. Nested settings like <code>protoc</code> and <code>main</code> are amended the same way.</p>
      <h2 id="scala-code">Scala code<a href="#scala-code" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p><a href="https://scalapb.github.io">ScalaPB</a> and other generators written in Scala or Java run with the <code>jvm-maven</code> resolver. Deder fetches them from Maven and starts them with the <code>java</code> that runs Deder:</p>
      <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">plugins</span> {
