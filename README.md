@@ -24,6 +24,7 @@ See the [docs website](https://sake92.github.io/deder-plugins/) for setup and us
 | [Scoverage](https://sake92.github.io/deder-plugins/plugins/scoverage.html) | Measures statement and branch coverage of Scala code. | [deder-scoverage](deder-scoverage) |
 | [Microbench](https://sake92.github.io/deder-plugins/plugins/microbench.html) | Runs benchmarks on the JVM, Scala Native and Scala.js. | [deder-microbench](deder-microbench) |
 | [Header](https://sake92.github.io/deder-plugins/plugins/header.html) | Creates and checks license headers in source files. | [deder-header](deder-header) |
+| [Java Format](https://sake92.github.io/deder-plugins/plugins/java-format.html) | Formats Java source files and sorts their imports. | [deder-java-format](deder-java-format) |
 | [mdoc](https://sake92.github.io/deder-plugins/plugins/mdoc.html) | Compiles and runs the Scala code in Markdown docs. | [deder-mdoc](deder-mdoc) |
 | [Smithy4s](https://sake92.github.io/deder-plugins/plugins/smithy4s.html) | Generates Scala code and OpenAPI specs from Smithy models. | [deder-smithy4s](deder-smithy4s) |
 | [missinglink](https://sake92.github.io/deder-plugins/plugins/missinglink.html) | Finds calls to classes and methods missing from the runtime classpath. | [deder-missinglink](deder-missinglink) |

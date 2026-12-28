@@ -48,7 +48,7 @@ Each plugin also has an `examples/` folder in this GitHub repository.
 
 Only the most used plugins are released to Maven Central.
 These are published only as snapshots:
-Avro, Caliban, Header, JaCoCo, JMH, mdoc, missinglink, OWASP Dependency-Check, Play, Protobuf, Scoverage, Smithy4s, Sourcegen, Spring Boot, Stryker4s and Twirl.
+Avro, Caliban, Header, JaCoCo, Java Format, JMH, mdoc, missinglink, OWASP Dependency-Check, Play, Protobuf, Scoverage, Smithy4s, Sourcegen, Spring Boot, Stryker4s and Twirl.
 
 To use a snapshot, add the Sonatype snapshots repository to your `deder.pkl`:
 
@@ -94,6 +94,8 @@ repositories {
 | Runs benchmarks on the JVM, Scala Native and Scala.js. | |
 | **[Header](plugins/header.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-header/pkl/HeaderPlugin.pkl) |
 | Creates and checks license headers in source files. | |
+| **[Java Format](plugins/java-format.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-java-format/pkl/JavaFormatPlugin.pkl) |
+| Formats Java source files and sorts their imports. | |
 | **[mdoc](plugins/mdoc.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-mdoc/pkl/MdocPlugin.pkl) |
 | Compiles and runs the Scala code in Markdown docs. | |
 | **[Smithy4s](plugins/smithy4s.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-smithy4s/pkl/Smithy4sPlugin.pkl) |
