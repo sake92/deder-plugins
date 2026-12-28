@@ -51,7 +51,7 @@ val evaluator = ConfigEvaluator.preconfigured()
 val config = evaluator.evaluate(ModuleSource.modulePath("/AppConfig.pkl")).as(classOf[AppConfig])
 ```
 
-Per-module options shadow the defaults one by one:
+A module's entry starts from `defaults` and changes only what it sets. `sourceModules { ... }` adds to the default, `sourceModules = new Listing { ... }` replaces it:
 ```pkl
 modules {
   ["my-module"] {

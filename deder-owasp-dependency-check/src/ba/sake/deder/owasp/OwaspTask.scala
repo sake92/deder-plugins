@@ -11,18 +11,15 @@ private[owasp] case class ScanConfig(enabled: Boolean, version: String, formats:
 
 private[owasp] object OwaspTask {
   def normalize(id: String, config: Owasp.OwaspPluginConfig): ScanConfig = {
-    val defaults = config.defaults
-    val module = Option(config.modules.get(id))
-    def list(f: Owasp.ModuleOverride => java.util.List[String], default: java.util.List[String]): Seq[String] =
-      module.flatMap(m => Option(f(m))).getOrElse(default).asScala.toSeq
+    val module = Option(config.modules.get(id)).getOrElse(config.defaults)
     val result = ScanConfig(
-      module.flatMap(m => Option(m.enabled).map(_.booleanValue)).getOrElse(defaults.enabled),
-      module.flatMap(m => Option(m.dependencyCheckVersion)).getOrElse(defaults.dependencyCheckVersion),
-      list(_.formats, defaults.formats),
-      module.flatMap(m => Option(m.failOnCvss)).orElse(Option(defaults.failOnCvss)).map(_.doubleValue),
-      list(_.suppressionFiles, defaults.suppressionFiles),
-      module.flatMap(m => Option(m.dataDirectory)).getOrElse(defaults.dataDirectory),
-      list(_.extraArgs, defaults.extraArgs)
+      enabled = module.enabled,
+      version = module.dependencyCheckVersion,
+      formats = module.formats.asScala.toSeq,
+      threshold = Option(module.failOnCvss).map(_.doubleValue),
+      suppressions = module.suppressionFiles.asScala.toSeq,
+      dataDirectory = module.dataDirectory,
+      extraArgs = module.extraArgs.asScala.toSeq
     )
     require(result.version.trim.nonEmpty, "Dependency-Check version must not be empty")
     require(result.formats.nonEmpty, "At least one report format is required")

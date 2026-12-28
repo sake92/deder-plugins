@@ -10,14 +10,17 @@ class ScoveragePlugin extends P.DederPlugin {
 }
 
 class ScoveragePluginConfig {
-  defaults: ModuleDefaults = new {}
-  modules: Mapping<String, ModuleOverride>
+  /// Settings shared by all modules.
+  defaults: ModuleConfig = new {}
+  /// Settings of single modules, by module id. Each entry starts from `defaults`: `["app"] { ... }` changes only
+  /// what it sets, and adds to listings and mappings. Replace those with `new Listing { ... }` or `new Mapping { ... }`.
+  modules: Mapping<String, ModuleConfig> = new { default = (_) -> defaults }
 }
 
 /// Percentage, from 0 to 100.
 typealias Percentage = Number(isBetween(0, 100))
 
-class ModuleDefaults {
+class ModuleConfig {
   /// Instrument this module's Scala sources when a test module that depends on it measures coverage.
   enabled: Boolean = true
   /// Version of the scoverage compiler plugin and runtime, used for Scala 2 modules only:
@@ -32,15 +35,6 @@ class ModuleDefaults {
   minimumStatementCoverage: Percentage = 0
   /// Fail `scoverageReport` (on a test module) when branch coverage is below this.
   minimumBranchCoverage: Percentage = 0
-}
-
-class ModuleOverride {
-  enabled: Boolean? = null
-  scoverageVersion: String(!isEmpty)? = null
-  excludedPackages: Listing<String>? = null
-  excludedFiles: Listing<String>? = null
-  minimumStatementCoverage: Percentage? = null
-  minimumBranchCoverage: Percentage? = null
 }
 
 config: ScoveragePluginConfig = new {}

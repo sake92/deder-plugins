@@ -40,7 +40,7 @@ Set `NVD_API_KEY` to speed up vulnerability data updates. The key is passed to t
 
 ## Configuration
 
-Set fields in `defaults` or override them in `modules["module-id"]`. Relative paths resolve against the project root.
+Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... } }`, for one. A module's entry starts from `defaults` and changes only what it sets: `formats { ... }` adds to the default, `formats = new Listing { ... }` replaces it. Relative paths resolve against the project root.
 
 | Field | Default | Purpose |
 |---|---|---|

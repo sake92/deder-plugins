@@ -41,7 +41,7 @@ class ProtobufGenerationTasksSuite extends FunSuite {
     assert(!withToken.contains("secret-1"), withToken)
   }
 
-  private val defaults = new Protobuf.ModuleDefaults(
+  private val defaults = new Protobuf.ModuleConfig(
     true,
     new Protobuf.ResolverConfig(Protobuf.ResolverKind.SYSTEM_PATH, "protoc", null, null, null, JList.of(), null, null, null, null, false),
     JList.of(new Protobuf.BuiltinLanguageTarget("java", null, null)),

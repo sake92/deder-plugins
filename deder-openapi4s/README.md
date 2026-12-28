@@ -11,8 +11,8 @@ import "path/to/Openapi4sPlugin.pkl" as OA
 
 plugins {
   new OA.Openapi4sPlugin {
-    config = new {
-      defaults = new {
+    config {
+      defaults {
         basePackage = "com.example.api"
       }
     }
@@ -24,7 +24,7 @@ Run `deder exec -t openapi4sGenerate -m <module-id>`. The task writes editable f
 
 ## Settings
 
-Set these fields in `config.defaults`; use `config.modules["module-id"]` to override a field for one module. Paths are relative to the module root unless absolute.
+Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... } }`, for one. A module's entry starts from `defaults` and changes only what it sets: `extraArgs { ... }` adds to the default, `extraArgs = new Listing { ... }` replaces it. Paths are relative to the module root unless absolute.
 
 | Field | Default | Meaning |
 |---|---|---|
@@ -38,7 +38,7 @@ Set these fields in `config.defaults`; use `config.modules["module-id"]` to over
 | `input` | first resource directory + `/openapi.json` | OpenAPI document, JSON Schema file, or JSON Schema directory; or an `http(s)://` URL of an OpenAPI document or JSON Schema |
 | `targetDir` | first source directory | Output base directory |
 | `version` | `"0.10.0"` | OpenAPI4s CLI version |
-| `extraArgs` | empty listing | Arguments appended as is to the CLI command, e.g. `new { "--enumFallback" }`; a module override replaces the defaults |
+| `extraArgs` | empty listing | Arguments appended as is to the CLI command, e.g. `new { "--enumFallback" }` |
 
 Set `framework = "none"` or `client = "none"` to omit those CLI options. Generated files can contain hand-written changes, so review regeneration before committing.
 

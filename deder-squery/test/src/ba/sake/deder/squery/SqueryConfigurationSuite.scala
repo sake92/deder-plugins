@@ -1,12 +1,13 @@
 package ba.sake.deder.squery
 
+import ba.sake.deder.plugin.PluginConfigEvaluator
 import ba.sake.deder.plugins.Squery
 import munit.FunSuite
 
 import java.util.{List as JList, Map as JMap}
 
 class SqueryConfigurationSuite extends FunSuite {
-  private def defaults = new Squery.ModuleDefaults(
+  private def defaults = new Squery.ModuleConfig(
     true,
     "jdbc:h2:mem:default",
     JList.of("com.h2database:h2:2.5.252"),
@@ -22,23 +23,27 @@ class SqueryConfigurationSuite extends FunSuite {
     "0.13.0"
   )
 
-  test("module overrides replace configured collections and inherit other defaults") {
-    val overrideConfig = new Squery.ModuleOverride(
-      null,
-      "jdbc:h2:mem:other",
-      JList.of(),
-      JMap.of("OTHER", "custom"),
-      null,
-      null,
-      null,
-      null,
-      null,
-      JList.of("OTHER\\.ACTOR"),
-      null,
-      null,
-      null
+  private def evaluate(pkl: String): Squery.SqueryPluginConfig =
+    PluginConfigEvaluator.evaluate(PluginSchema.file, pkl, classOf[Squery]).config
+
+  test("module entries replace collections with new, and inherit the other defaults") {
+    val config = evaluate(
+      """config {
+        |  defaults {
+        |    jdbcUrl = "jdbc:h2:mem:default"
+        |    jdbcDeps { "com.h2database:h2:2.5.252" }
+        |    schemaMappings { ["PUBLIC"] = "example" }
+        |  }
+        |  modules {
+        |    ["other"] {
+        |      jdbcUrl = "jdbc:h2:mem:other"
+        |      jdbcDeps = new Listing {}
+        |      schemaMappings = new Mapping { ["OTHER"] = "custom" }
+        |      includeTables { "OTHER\\.ACTOR" }
+        |    }
+        |  }
+        |}""".stripMargin
     )
-    val config = new Squery.SqueryPluginConfig(defaults, JMap.of("other", overrideConfig))
 
     val resolved = SqueryConfigNormalizer.normalize("other", config)
     assertEquals(resolved.jdbcUrl, "jdbc:h2:mem:other")
@@ -51,31 +56,17 @@ class SqueryConfigurationSuite extends FunSuite {
     assertEquals(SqueryConfigNormalizer.normalize("default", config).jdbcDeps, Seq("com.h2database:h2:2.5.252"))
   }
 
-  private def overrideWith(newtypes: String): Squery.ModuleOverride = new Squery.ModuleOverride(
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    newtypes,
-    null
-  )
-
   test("newtypes inherits defaults and allows a module to select either mode") {
-    for (defaultMode <- Seq("none", "iron"); overrideMode <- Seq(null, "none", "iron")) {
-      val moduleDefaults = defaults.withNewtypes(defaultMode)
-      val config = new Squery.SqueryPluginConfig(moduleDefaults, JMap.of("app", overrideWith(overrideMode)))
+    for (defaultMode <- Seq("none", "iron"); moduleMode <- Seq(None, Some("none"), Some("iron"))) {
+      val moduleSettings = moduleMode.map(mode => s"""newtypes = "$mode"""").getOrElse("")
+      val config = evaluate(
+        s"""config { defaults { newtypes = "$defaultMode" }; modules { ["app"] { $moduleSettings } } }"""
+      )
 
       val inherited = SqueryConfigNormalizer.normalize("other", config)
       assertEquals(inherited.newtypes, defaultMode)
       val resolved = SqueryConfigNormalizer.normalize("app", config)
-      val expected = Option(overrideMode).getOrElse(defaultMode)
+      val expected = moduleMode.getOrElse(defaultMode)
       assertEquals(resolved.newtypes, expected)
       val args = SqueryGenerationTask.arguments(resolved, os.Path("/tmp/generated"))
       assertEquals(args.sliding(2).filter(_.head == "--newtypes").map(_.last).toSeq, Seq(expected))

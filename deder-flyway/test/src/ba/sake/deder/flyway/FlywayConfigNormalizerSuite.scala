@@ -1,57 +1,55 @@
 package ba.sake.deder.flyway
 
+import ba.sake.deder.plugin.PluginConfigEvaluator
 import ba.sake.deder.plugins.Flyway
 import munit.FunSuite
 
-import java.util.{List as JList, Map as JMap}
-
 class FlywayConfigNormalizerSuite extends FunSuite {
-  private def defaults = new Flyway.ModuleDefaults(
-    true,
-    "jdbc:h2:mem:default",
-    "sa",
-    "secret",
-    JList.of("classpath:db/migration"),
-    JList.of(),
-    JList.of("com.h2database:h2:2.3.232"),
-    true
-  )
+  private def config(modules: String): Flyway.FlywayPluginConfig =
+    PluginConfigEvaluator
+      .evaluate(
+        PluginSchema.file,
+        s"""config {
+           |  defaults { url = "jdbc:h2:mem:default"; user = "sa"; password = "secret"; jdbcDeps { "com.h2database:h2:2.3.232" } }
+           |  modules { $modules }
+           |}""".stripMargin,
+        classOf[Flyway]
+      )
+      .config
 
-  private def empty = new Flyway.ModuleOverride(null, null, null, null, null, null, null, null)
-
-  test("defaults apply when module has no override") {
-    val config = new Flyway.FlywayPluginConfig(defaults, JMap.of())
-    val resolved = FlywayConfigNormalizer.normalize("app", config)
+  test("defaults apply when module has no entry") {
+    val resolved = FlywayConfigNormalizer.normalize("app", config(""))
     assertEquals(resolved.url, "jdbc:h2:mem:default")
     assertEquals(resolved.locations, Seq("classpath:db/migration"))
     assertEquals(resolved.cleanDisabled, true)
   }
 
-  test("module overrides replace defaults and inherit the rest") {
-    val overrideConfig = new Flyway.ModuleOverride(
-      null,
-      "jdbc:h2:mem:other",
-      null,
-      null,
-      JList.of("filesystem:sql", " "),
-      JList.of("PUBLIC"),
-      null,
-      false
+  test("a module entry starts from defaults") {
+    val cfg = config(
+      """["app"] {
+        |  url = "jdbc:h2:mem:other"
+        |  locations = new Listing { "filesystem:sql"; " " }
+        |  schemas { "PUBLIC" }
+        |  cleanDisabled = false
+        |}
+        |["add"] { locations { "filesystem:sql" } }""".stripMargin
     )
-    val config = new Flyway.FlywayPluginConfig(defaults, JMap.of("app", overrideConfig))
-    val resolved = FlywayConfigNormalizer.normalize("app", config)
+    val resolved = FlywayConfigNormalizer.normalize("app", cfg)
     assertEquals(resolved.url, "jdbc:h2:mem:other")
     assertEquals(resolved.user, "sa")
     assertEquals(resolved.locations, Seq("filesystem:sql"))
     assertEquals(resolved.schemas, Seq("PUBLIC"))
     assertEquals(resolved.jdbcDeps, Seq("com.h2database:h2:2.3.232"))
     assertEquals(resolved.cleanDisabled, false)
-    assertEquals(FlywayConfigNormalizer.normalize("other", config).url, "jdbc:h2:mem:default")
+    assertEquals(FlywayConfigNormalizer.normalize("other", cfg).url, "jdbc:h2:mem:default")
+    assertEquals(
+      FlywayConfigNormalizer.normalize("add", cfg).locations,
+      Seq("classpath:db/migration", "filesystem:sql")
+    )
   }
 
   test("module can be disabled") {
-    val config = new Flyway.FlywayPluginConfig(defaults, JMap.of("app", empty.withEnabled(false)))
-    assert(!FlywayConfigNormalizer.normalize("app", config).enabled)
+    assert(!FlywayConfigNormalizer.normalize("app", config("""["app"] { enabled = false }""")).enabled)
   }
 }
 

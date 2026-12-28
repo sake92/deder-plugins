@@ -24,7 +24,7 @@ import "@jmh/JmhPlugin.pkl" as Jmh
 
 plugins {
   new Jmh.JmhPlugin {
-    config { modules { ["benchmarks"] = new Jmh.ModuleOverride { enabled = true } } }
+    config { modules { ["benchmarks"] { enabled = true } } }
   }
 }
 ```
@@ -38,7 +38,7 @@ Arguments after `--` are passed to JMH. Generation follows module compilation an
 
 ## Configuration
 
-Fields in `defaults` apply to all supported modules; fields in `modules["module-id"]` override them for one module.
+Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... } }`, for one. A module's entry starts from `defaults` and changes only what it sets: `jvmOptions { ... }` adds to the default, `jvmOptions = new Listing { ... }` replaces it.
 
 | Field | Default | Purpose |
 |---|---|---|

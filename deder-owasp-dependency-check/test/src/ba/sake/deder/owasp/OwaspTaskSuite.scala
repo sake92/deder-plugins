@@ -1,19 +1,26 @@
 package ba.sake.deder.owasp
 
+import ba.sake.deder.plugin.PluginConfigEvaluator
 import ba.sake.deder.plugins.Owasp
 import java.util.{List as JList, Map as JMap}
 
 class OwaspTaskSuite extends munit.FunSuite {
-  private def defaults = new Owasp.ModuleDefaults(true, "12.2.2", JList.of("HTML", "JSON"), null, JList.of(), ".deder/data", JList.of())
-  private def empty = new Owasp.ModuleOverride(null, null, null, null, null, null, null)
+  private def defaults = new Owasp.ModuleConfig(true, "12.2.2", JList.of("HTML", "JSON"), null, JList.of(), ".deder/data", JList.of())
 
-  test("module overrides inherit defaults and can configure a threshold") {
-    val overrideConfig = empty.withFailOnCvss(7.0).withFormats(JList.of("SARIF"))
-    val config = new Owasp.OwaspPluginConfig(defaults, JMap.of("app", overrideConfig))
+  test("module entries start from defaults and can configure a threshold") {
+    val pkl =
+      """config {
+        |  modules {
+        |    ["app"] { failOnCvss = 7.0; formats = new Listing { "SARIF" } }
+        |    ["add"] { formats { "SARIF" } }
+        |  }
+        |}""".stripMargin
+    val config = PluginConfigEvaluator.evaluate(PluginSchema.file, pkl, classOf[Owasp]).config
     val result = OwaspTask.normalize("app", config)
     assertEquals(result.threshold, Some(7.0))
     assertEquals(result.formats, Seq("SARIF"))
     assertEquals(result.version, "12.2.2")
+    assertEquals(OwaspTask.normalize("add", config).formats, Seq("HTML", "JSON", "SARIF"))
     assertEquals(OwaspTask.normalize("other", config).threshold, None)
   }
 

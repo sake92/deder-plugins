@@ -16,7 +16,7 @@ class MicrobenchSettingsSuite extends munit.FunSuite {
     )
   }
 
-  test("module overrides replace defaults field by field") {
+  test("module entries start from defaults") {
     val config = evaluate(
       """config {
         |  defaults { microbenchVersion = "1.1.0"; jvmOptions { "-Xmx1g" }; nodeOptions { "--stack-size=4096" } }
@@ -24,7 +24,8 @@ class MicrobenchSettingsSuite extends munit.FunSuite {
         |    ["bench"] {
         |      enabled = true
         |      benchmarkClasses { "example.Extra" }
-        |      jvmOptions {}
+        |      jvmOptions = new Listing {}
+        |      nodeOptions { "--no-warnings" }
         |      node = "/usr/local/bin/node"
         |    }
         |  }
@@ -39,9 +40,13 @@ class MicrobenchSettingsSuite extends munit.FunSuite {
         Seq.empty,
         Seq.empty,
         "/usr/local/bin/node",
-        Seq("--stack-size=4096")
+        Seq("--stack-size=4096", "--no-warnings")
       )
     )
+  }
+
+  test("microbenchVersion can be set only in defaults") {
+    intercept[Exception](evaluate("""config { modules { ["bench"] { microbenchVersion = "1.1.0" } } }"""))
   }
 
   test("finds the library jar of every platform at the configured version") {

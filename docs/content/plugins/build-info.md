@@ -25,11 +25,11 @@ import "@build-info/BuildInfoPlugin.pkl" as BI
 
 plugins {
   new BI.BuildInfoPlugin {
-    config = new BI.BuildInfoPluginConfig {
-      modules = new Mapping {
-        ["my-module"] = new BI.ModuleOverride {
+    config {
+      modules {
+        ["my-module"] {
           enabled = true
-          extra = new Mapping {
+          extra {
             ["appName"] = "my-service"
             ["buildProfile"] = "dev"
           }
@@ -44,20 +44,21 @@ Here are the defaults if you need to tweak them:
 ```pkl
 plugins {
   new BI.BuildInfoPlugin {
-    config = new BI.BuildInfoPluginConfig {
-      defaults = new BI.ModuleDefaults {
+    config {
+      defaults {
         enabled = false
         packageName = null
         objectName = "BuildInfo"
         includeGitHash = false
         includeTimestamp = false
-        extra = new Mapping {}
+        extra {}
       }
-      modules = new Mapping {}
     }
   }
 }
 ```
+
+Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... } }`, for one. A module's entry starts from `defaults` and changes only what it sets: `extra { ... }` adds to the default, `extra = new Mapping { ... }` replaces it.
 
 ## Generated code
 

@@ -77,7 +77,7 @@ They exist for Scala and Scala.js modules, and their test modules. Twirl isn't p
 
 ## Configuration
 
-Set fields in `defaults` or override them in `modules["module-id"]`. An override replaces the default. Paths are relative to the module root.
+Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... } }`, for one. A module's entry starts from `defaults` and changes only what it sets: `imports { ... }` adds to the default, `imports = new Listing { ... }` replaces it. Paths are relative to the module root.
 
 | Field | Default | Purpose |
 |-------|---------|---------|

@@ -9,13 +9,8 @@ private[jmh] final case class JmhSettings(enabled: Boolean, version: String, jvm
 
 private[jmh] object JmhSettings {
   def forModule(moduleId: String, config: Jmh.JmhPluginConfig): JmhSettings = {
-    val defaults = config.defaults
-    val overrideConfig = Option(config.modules.get(moduleId))
-    JmhSettings(
-      overrideConfig.flatMap(v => Option(v.enabled).map(_.booleanValue())).getOrElse(defaults.enabled),
-      overrideConfig.flatMap(v => Option(v.jmhVersion)).getOrElse(defaults.jmhVersion),
-      overrideConfig.flatMap(v => Option(v.jvmOptions).map(_.asScala.toSeq)).getOrElse(defaults.jvmOptions.asScala.toSeq)
-    )
+    val module = Option(config.modules.get(moduleId)).getOrElse(config.defaults)
+    JmhSettings(module.enabled, module.jmhVersion, module.jvmOptions.asScala.toSeq)
   }
 }
 

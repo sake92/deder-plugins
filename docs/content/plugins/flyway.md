@@ -24,8 +24,8 @@ import "@flyway/FlywayPlugin.pkl" as FW
 
 plugins {
   new FW.FlywayPlugin {
-    config = new {
-      defaults = new {
+    config {
+      defaults {
         url = "jdbc:postgresql://localhost/app"
         user = "app"
         password = read?("env:DB_PASSWORD") ?? ""

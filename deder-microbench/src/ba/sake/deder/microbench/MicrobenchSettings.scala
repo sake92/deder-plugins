@@ -15,21 +15,15 @@ private[microbench] final case class MicrobenchSettings(
 
 private[microbench] object MicrobenchSettings {
   def forModule(moduleId: String, config: Microbench.MicrobenchPluginConfig): MicrobenchSettings = {
-    val defaults = config.defaults
-    val overrides = Option(config.modules.get(moduleId))
-    def list(
-        fromOverride: Microbench.ModuleOverride => java.util.List[String],
-        default: java.util.List[String]
-    ): Seq[String] =
-      overrides.flatMap(o => Option(fromOverride(o))).getOrElse(default).asScala.toSeq
+    val module = Option(config.modules.get(moduleId)).getOrElse(config.defaults)
     MicrobenchSettings(
-      enabled = overrides.flatMap(o => Option(o.enabled).map(_.booleanValue())).getOrElse(defaults.enabled),
-      microbenchVersion = defaults.microbenchVersion,
-      benchmarkClasses = list(_.benchmarkClasses, defaults.benchmarkClasses),
-      excludedClasses = list(_.excludedClasses, defaults.excludedClasses),
-      jvmOptions = list(_.jvmOptions, defaults.jvmOptions),
-      node = overrides.flatMap(o => Option(o.node)).getOrElse(defaults.node),
-      nodeOptions = list(_.nodeOptions, defaults.nodeOptions)
+      enabled = module.enabled,
+      microbenchVersion = module.microbenchVersion,
+      benchmarkClasses = module.benchmarkClasses.asScala.toSeq,
+      excludedClasses = module.excludedClasses.asScala.toSeq,
+      jvmOptions = module.jvmOptions.asScala.toSeq,
+      node = module.node,
+      nodeOptions = module.nodeOptions.asScala.toSeq
     )
   }
 

@@ -80,9 +80,9 @@ See https://sake92.github.io/deder/howtos/plugins.html.
 
 ### Config normalisation pattern
 
-In deder-header and deder-packager, `defaults` and the entries of `modules` are the same `ModuleConfig` class, and Pkl merges them (`modules: Mapping<String, ModuleConfig> = new { default = (_) -> defaults }`). Their `*ConfigNormalizer` takes the module's entry, or `defaults` if it has none, and converts it to Scala types.
+`defaults` and the entries of `modules` are the same `ModuleConfig` class, and Pkl merges them (`modules: Mapping<String, ModuleConfig> = new { default = (_) -> defaults }`). Each plugin's `*ConfigNormalizer` or `*Settings` takes the module's entry, or `defaults` if it has none, and converts it to Scala types. Test it with Pkl text, not with the generated Java classes: those skip the merging.
 Declare optional listings, mappings and objects as `x: Listing<String>?`, without `= null`: with it, users cannot write `x { ... }`.
-The other plugins are not converted yet: their `*ConfigNormalizer` merges `ModuleDefaults` with per-module `ModuleOverride` values before the tasks run. Tests for these live in `test/src/.../config/`.
+In docs, write `modules { ["module-id"] { ... } }`: with `= new ...` for `modules` or an entry, `defaults` is lost.
 
 ## Development Workflow
 
@@ -110,6 +110,6 @@ These paths are already covered by `.gitignore`; do not add exceptions.
 - Keep Scala on the 3.9.0 LTS version for future updates.
 - **munit** (`org.scalameta::munit`) for all tests; test classes extend `munit.FunSuite`
 - The root `deder.pkl` uses `CreateScalaModules` helpers to define both the main module and the test module (named `<id>-test`) for each plugin
-- `ModuleDefaults` + `ModuleOverride` pattern (plugins not converted to `ModuleConfig` yet): defaults apply to all modules; per-module overrides are `Option`-typed fields that shadow defaults when set
+- `defaults` + `modules` pattern: `defaults` applies to all modules; a module's entry in `modules` starts from it and changes only what it sets
 - `supportedModuleTypes` in each task restricts which Deder module types (Java, Scala, their test variants) the task activates for
 - if `examples/consumer/` projects reference the plugin via a local `SNAPSHOT` version; use `publishLocal` before running them

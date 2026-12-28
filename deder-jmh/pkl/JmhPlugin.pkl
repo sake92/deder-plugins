@@ -10,22 +10,17 @@ class JmhPlugin extends P.DederPlugin {
 }
 
 class JmhPluginConfig {
-  defaults: ModuleDefaults = new {}
-  modules: Mapping<String, ModuleOverride> = new Mapping {
-    default = (key) -> new ModuleOverride {}
-  }
+  /// Settings shared by all modules.
+  defaults: ModuleConfig = new {}
+  /// Settings of single modules, by module id. Each entry starts from `defaults`: `["app"] { ... }` changes only
+  /// what it sets, and adds to listings and mappings. Replace those with `new Listing { ... }` or `new Mapping { ... }`.
+  modules: Mapping<String, ModuleConfig> = new { default = (_) -> defaults }
 }
 
-class ModuleDefaults {
+class ModuleConfig {
   enabled: Boolean = false
   jmhVersion: String(!isEmpty) = "1.37"
   jvmOptions: Listing<String> = new {}
-}
-
-class ModuleOverride {
-  enabled: Boolean?
-  jmhVersion: String(!isEmpty)?
-  jvmOptions: Listing<String>?
 }
 
 config: JmhPluginConfig = new {}

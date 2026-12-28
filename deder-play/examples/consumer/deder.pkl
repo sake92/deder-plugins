@@ -13,9 +13,9 @@ plugins {
     config {
       modules {
         ["example"] {
-          inputDirs = new Listing { "app" }
+          inputDirs { "app" }
           // the same imports as Play's sbt plugin
-          imports = new Listing {
+          imports {
             "models._"
             "controllers._"
             "play.api.i18n._"
@@ -24,7 +24,7 @@ plugins {
             "play.api.mvc._"
             "play.api.data._"
           }
-          constructorAnnotations = new Listing { "@javax.inject.Inject()" }
+          constructorAnnotations { "@javax.inject.Inject()" }
         }
       }
     }

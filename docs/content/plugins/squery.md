@@ -26,8 +26,8 @@ import "@squery/SqueryPlugin.pkl" as SQ
 
 plugins {
   new SQ.SqueryPlugin {
-    config = new {
-      defaults = new {
+    config {
+      defaults {
         jdbcUrl = "jdbc:h2:./database"
         jdbcDeps { "com.h2database:h2:2.5.252" }
         schemaMappings { ["PUBLIC"] = "example.db" }
@@ -43,8 +43,9 @@ compile the module to generate sources automatically.
 
 ## Configuration
 
-`defaults` applies to each Scala module. Set fields in `modules["module-id"]`
-to override them for one module. Modules without a `jdbcUrl` are skipped. Set
+`defaults` applies to each Scala module. Set fields in `modules { ["module-id"] { ... } }`
+for one module: its entry starts from `defaults` and changes only what it sets.
+`jdbcDeps { ... }` adds to the default, `jdbcDeps = new Listing { ... }` replaces it. Modules without a `jdbcUrl` are skipped. Set
 `enabled = false` to skip generation explicitly.
 
 | Field | Default | Purpose |

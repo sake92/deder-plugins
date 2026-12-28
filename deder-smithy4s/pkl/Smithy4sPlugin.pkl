@@ -12,13 +12,14 @@ class Smithy4sPlugin extends P.DederPlugin {
 }
 
 class Smithy4sPluginConfig {
-  defaults: ModuleDefaults = new {}
-  modules: Mapping<String, ModuleOverride> = new Mapping {
-    default = (key) -> new ModuleOverride {}
-  }
+  /// Settings shared by all modules.
+  defaults: ModuleConfig = new {}
+  /// Settings of single modules, by module id. Each entry starts from `defaults`: `["app"] { ... }` changes only
+  /// what it sets, and adds to listings and mappings. Replace those with `new Listing { ... }` or `new Mapping { ... }`.
+  modules: Mapping<String, ModuleConfig> = new { default = (_) -> defaults }
 }
 
-class ModuleDefaults {
+class ModuleConfig {
   enabled: Boolean = true
   /// Smithy4s codegen version. Keep it equal to the version of the smithy4s libraries the module depends on.
   smithy4sVersion: String = "0.19.14"
@@ -38,19 +39,6 @@ class ModuleDefaults {
   transformers: Listing<String> = new {}
   /// Arguments appended as is to the Smithy4s CLI `generate` command.
   extraArgs: Listing<String> = new {}
-}
-
-/// Each field set here replaces (does not extend) the matching field of `defaults`.
-class ModuleOverride {
-  enabled: Boolean? = null
-  smithy4sVersion: String? = null
-  inputDirs: Listing<String>? = null
-  smithyDeps: Listing<String>? = null
-  generateOpenApi: Boolean? = null
-  smithyLibrary: Boolean? = null
-  smithyBuild: String? = null
-  transformers: Listing<String>? = null
-  extraArgs: Listing<String>? = null
 }
 
 config: Smithy4sPluginConfig = new {}
