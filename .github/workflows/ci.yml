@@ -24,6 +24,10 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
+      - uses: VirtusLab/scala-cli-setup@v1.20
+        with:
+          scala-cli-version: 1.20.0
+          jvm: '' # keep the Java from setup-java, Deder needs 21+
       - name: Set up Homebrew
         uses: Homebrew/actions/setup-homebrew@main
       - name: Install deder
@@ -49,6 +53,8 @@ jobs:
         run: deder exec -t compile
       - name: Test Deder
         run: deder exec -t test
+      - name: End-to-end checks
+        run: scala-cli scripts/e2e.scala
       - name: Deder output
         if: failure()
         uses: actions/upload-artifact@v7
