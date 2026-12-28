@@ -7,6 +7,7 @@ import scala.jdk.CollectionConverters.*
 
 private[openapi4s] object Openapi4sGenerationTask:
   private val mainClass = "ba.sake.openapi4s.cli.OpenApi4sMain"
+  private val schemaExtensions = Set("json", "yaml", "yml")
   private val moduleTypes = Set(ModuleType.SCALA, ModuleType.SCALA_JS, ModuleType.SCALA_NATIVE)
 
   /** `openapi4sGenerate` depends on this task, so it runs again in watch mode when the config changes. A hash, because
@@ -25,8 +26,35 @@ private[openapi4s] object Openapi4sGenerationTask:
         summon[Hashable[String]].hash(s"${settingsFor(ctx.module.id, config)} module=$module")
       }
 
-  def make(config: Openapi4s.Openapi4sPluginConfig, configTask: TaskRef[String]): PluginTask[String] =
+  /** `openapi4sGenerate` depends on this task, so it runs again in watch mode when the spec changes. */
+  def sourceFilesTask(config: Openapi4s.Openapi4sPluginConfig): PluginTask[Seq[os.Path]] =
+    TaskBuilder
+      .sourceFiles("openapi4sSourceFiles")
+      .withSupportedModuleTypes(moduleTypes)
+      .withDescription("The local OpenAPI or JSON Schema files read by openapi4sGenerate")
+      .withCategory("OpenAPI4s")
+      .build { ctx =>
+        val settings = settingsFor(ctx.module.id, config)
+        val input = settings.input.getOrElse(defaultInput(ctx.module))
+        if settings.enabled then inputFiles(moduleRoot(ctx.projectRoot, ctx.module), input) else Seq.empty
+      }
+
+  /** The files of a local `input`, which can be a directory. Empty for a URL, or when it does not exist. */
+  private[openapi4s] def inputFiles(root: os.Path, input: String): Seq[os.Path] =
+    if isRemote(input) then Seq.empty
+    else
+      val path = resolve(root, input)
+      if os.isDir(path) then os.walk(path).filter(p => os.isFile(p) && schemaExtensions.contains(p.ext.toLowerCase)).sorted
+      else if os.isFile(path) then Seq(path)
+      else Seq.empty
+
+  def make(
+      config: Openapi4s.Openapi4sPluginConfig,
+      sourceFiles: TaskRef[Seq[os.Path]],
+      configTask: TaskRef[String]
+  ): PluginTask[String] =
     TaskBuilder[String]("openapi4sGenerate").withSupportedModuleTypes(moduleTypes).withCategory("OpenAPI4s")
+      .dependsOn(sourceFiles)
       .dependsOn(configTask)
       .build { ctx =>
         val settings = settingsFor(ctx.module.id, config)
