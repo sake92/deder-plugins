@@ -43,7 +43,7 @@ class HeaderEditorSuite extends munit.FunSuite {
 
   test("replaces an outdated line header but keeps Scala CLI directives") {
     val line = editor(CommentStyle.Line, "New")
-    assertEquals(line.update("// Old\n// header\n//> using scala 3\n"), Some("// New\n\n//> using scala 3\n"))
+    assertEquals(line.update("// Copyright 2020 Old\n// header\n//> using scala 3\n"), Some("// New\n\n//> using scala 3\n"))
   }
 
   test("keeps the shebang line first") {
@@ -66,5 +66,38 @@ class HeaderEditorSuite extends munit.FunSuite {
 
   test("text that would end a block comment is rejected") {
     assert(HeaderEditor(CommentStyle.Block, "a */ b").isLeft)
+  }
+
+  test("text that would start a nested block comment is rejected, but works in line comments") {
+    assert(HeaderEditor(CommentStyle.Block, "See https://example.com/legal/*").isLeft)
+    assert(HeaderEditor(CommentStyle.Line, "See https://example.com/legal/*").isRight)
+  }
+
+  test("keeps a leading comment that is not a header") {
+    val blockComment = "/* Explains the algorithm.\n   Parses license files. */\nclass A\n"
+    assertEquals(block.update(blockComment), Some(s"$blockHeader\n\n$blockComment"))
+    val line = editor(CommentStyle.Line)
+    val lineComment = "// Explains the algorithm\nclass A\n"
+    assertEquals(line.update(lineComment), Some(s"${line.comment}\n\n$lineComment"))
+  }
+
+  test("replaces an old custom header that starts with the same line") {
+    val old = editor(CommentStyle.Block, "ACME Corp\nInternal")
+    val updated = editor(CommentStyle.Block, "ACME Corp\nConfidential")
+    assertEquals(updated.update(s"${old.comment}\n\nclass A\n"), Some(s"${updated.comment}\n\nclass A\n"))
+  }
+
+  test("every built-in notice is recognized as a header, also without a copyright line") {
+    for (id, notice) <- Licenses.builtIn; style <- CommentStyle.values do {
+      val old = editor(style, notice.text)
+      val updated = editor(style, "New")
+      assertEquals(updated.update(s"${old.comment}\n\nclass A\n"), Some(s"${updated.comment}\n\nclass A\n"), id)
+    }
+  }
+
+  test("keeps a byte order mark first") {
+    val updated = block.update("\uFEFFclass A\n")
+    assertEquals(updated, Some(s"\uFEFF$blockHeader\n\nclass A\n"))
+    assertEquals(block.update(updated.get), None)
   }
 }

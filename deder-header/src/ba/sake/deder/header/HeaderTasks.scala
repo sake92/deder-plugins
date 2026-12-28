@@ -1,5 +1,7 @@
 package ba.sake.deder.header
 
+import java.nio.ByteBuffer
+import java.nio.charset.{CharacterCodingException, StandardCharsets}
 import java.nio.file.{FileSystems, PathMatcher}
 import ba.sake.deder.plugin.*
 import ba.sake.deder.config.DederProject.ModuleType
@@ -35,13 +37,26 @@ private[header] object HeaderTasks {
         .flatMap(HeaderEditor(resolved.commentStyle, _))
         .fold(error => throw IllegalArgumentException(s"Header plugin config for module $moduleId: $error"), identity)
       val excludes = resolved.excludes.map(glob => FileSystems.getDefault.getPathMatcher(s"glob:$glob"))
-      sourceFiles
+      val contents = sourceFiles
         .filter(os.isFile)
         .filterNot(file => isExcluded(file, moduleRoot, excludes))
         .sortBy(_.toString)
-        .flatMap(file => editor.update(os.read(file)).map(Change(file, _)))
+        .map(file => file -> readUtf8(file))
+      // Writing such a file back would replace its non-ASCII characters
+      val notUtf8 = contents.collect { case (file, None) => file }
+      if notUtf8.nonEmpty then
+        throw RuntimeException(
+          s"${notUtf8.size} source file(s) of module $moduleId are not UTF-8; convert them or add them to excludes:\n" +
+            notUtf8.map(file => s"  $file").mkString("\n")
+        )
+      contents.collect { case (file, Some(content)) => editor.update(content).map(Change(file, _)) }.flatten
     }
   }
+
+  /** The text of a file, or None when it is not valid UTF-8. */
+  private def readUtf8(file: os.Path): Option[String] =
+    try Some(StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(os.read.bytes(file))).toString)
+    catch { case _: CharacterCodingException => None }
 
   private def isExcluded(file: os.Path, moduleRoot: os.Path, excludes: Seq[PathMatcher]): Boolean =
     file.startsWith(moduleRoot) && {

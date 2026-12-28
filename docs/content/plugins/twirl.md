@@ -114,7 +114,7 @@ plugins {
 }
 ```
 
-That covers the templates only. Running a Play app also needs its routes compiled, which Deder can't do yet.
+That covers the templates only. The [Play plugin](play.html) compiles the routes and adds the static files.
 
 ### Custom formats
 

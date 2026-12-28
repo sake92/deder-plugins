@@ -10,7 +10,7 @@ class PklTasksSuite extends munit.FunSuite {
     val config = PluginConfigEvaluator.evaluate(PluginSchema.file, "", classOf[Pkl]).config
     val sourceFiles = PklTasks.sourceFilesTask(config)
     val javaHome = TaskBuilder[Option[os.Path]]("javaHome").build(_ => None)
-    val javaCodegen = PklTasks.javaCodegenTask(config, sourceFiles, javaHome)
+    val javaCodegen = PklTasks.javaCodegenTask(config, sourceFiles, PklTasks.configTask(config), javaHome)
     val resources = PklTasks.javaCodegenResourcesTask(javaCodegen)
     assertEquals(
       Seq(sourceFiles.name, javaCodegen.name, resources.name),

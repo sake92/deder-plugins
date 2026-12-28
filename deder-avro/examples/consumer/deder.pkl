@@ -1,0 +1,37 @@
+amends "@deder/DederProject.pkl"
+
+import "@avro/AvroPlugin.pkl" as A
+
+plugins {
+  new A.AvroPlugin {
+    config {
+      defaults {
+        types { unionType = "OptionScala3UnionType" }
+      }
+      modules {
+        ["example-specific"] { format = "specific" }
+      }
+    }
+  }
+}
+
+modules {
+  new ScalaModule {
+    id = "example"
+    root = "."
+    scalaVersion = "3.9.0"
+    mainClass = "example.Main"
+  }
+  // Classes for Avro's own serialization
+  new ScalaModule {
+    id = "example-specific"
+    root = "specific"
+    scalaVersion = "3.9.0"
+    mainClass = "example.specific.Main"
+    // Avro 1.12.2 loads generated classes only from the packages listed here
+    jvmOptions { "-Dorg.apache.avro.SERIALIZABLE_PACKAGES=example.events" }
+    deps {
+      "org.apache.avro:avro:1.12.2"
+    }
+  }
+}

@@ -1,7 +1,8 @@
 package ba.sake.deder.packager
 
 import java.io.{BufferedOutputStream, OutputStream}
-import java.nio.file.attribute.PosixFilePermission
+import java.nio.file.attribute.{FileTime, PosixFilePermission}
+import java.time.{LocalDateTime, ZoneOffset}
 import scala.util.Using
 import org.apache.commons.compress.archivers.ArchiveOutputStream
 import org.apache.commons.compress.archivers.tar.{TarArchiveEntry, TarArchiveOutputStream}
@@ -9,13 +10,16 @@ import org.apache.commons.compress.archivers.zip.{ZipArchiveEntry, ZipArchiveOut
 import org.apache.commons.compress.compressors.gzip.GzipCompressorOutputStream
 
 /** Zip and tar.gz archives of a staged package. Entries are sorted and keep whether a file is executable, so the
-  * launchers stay runnable after unpacking.
+  * launchers stay runnable after unpacking. They have a fixed time, so the same files give the same archive.
   */
 object Archives {
 
   private val FileMode = 0x81a4 // regular file, rw-r--r--
   private val ExecutableMode = 0x81ed // regular file, rwxr-xr-x
   private val DirMode = 0x41ed // directory, rwxr-xr-x
+
+  /** Zip files cannot hold times before 1980, and Gradle uses this one too. */
+  private val EntryTime = LocalDateTime.of(1980, 2, 1, 0, 0)
 
   /** Files and directories of `dir`, with their path in the archive: under `rootName/`. */
   private def entries(dir: os.Path, rootName: String): Seq[(os.Path, String)] =
@@ -30,6 +34,7 @@ object Archives {
       write(out, dir, rootName) { (path, name) =>
         val entry = ZipArchiveEntry(if os.isDir(path) then name + "/" else name)
         entry.setUnixMode(if os.isDir(path) then DirMode else if isExecutable(path) then ExecutableMode else FileMode)
+        entry.setTimeLocal(EntryTime)
         entry
       }
     }
@@ -44,6 +49,7 @@ object Archives {
         write(out, dir, rootName) { (path, name) =>
           val entry = TarArchiveEntry(if os.isDir(path) then name + "/" else name)
           entry.setMode(if os.isDir(path) then DirMode else if isExecutable(path) then ExecutableMode else FileMode)
+          entry.setLastModifiedTime(FileTime.from(EntryTime.toInstant(ZoneOffset.UTC)))
           if os.isFile(path) then entry.setSize(os.size(path))
           entry
         }

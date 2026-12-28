@@ -28,7 +28,9 @@ See the [docs website](https://sake92.github.io/deder-plugins/) for setup and us
 | [Smithy4s](https://sake92.github.io/deder-plugins/plugins/smithy4s.html) | Generates Scala code and OpenAPI specs from Smithy models. | [deder-smithy4s](deder-smithy4s) |
 | [missinglink](https://sake92.github.io/deder-plugins/plugins/missinglink.html) | Finds calls to classes and methods missing from the runtime classpath. | [deder-missinglink](deder-missinglink) |
 | [Twirl](https://sake92.github.io/deder-plugins/plugins/twirl.html) | Compiles Twirl templates (HTML, text, XML, JavaScript) to Scala code. | [deder-twirl](deder-twirl) |
+| [Play](https://sake92.github.io/deder-plugins/plugins/play.html) | Compiles Play routes files and adds static assets, to build and run Play apps. | [deder-play](deder-play) |
 | [Caliban](https://sake92.github.io/deder-plugins/plugins/caliban.html) | Generates Caliban GraphQL clients and server types from GraphQL schemas. | [deder-caliban](deder-caliban) |
+| [Avro](https://sake92.github.io/deder-plugins/plugins/avro.html) | Generates Scala case classes from Avro schemas. | [deder-avro](deder-avro) |
 | [Stryker4s](https://sake92.github.io/deder-plugins/plugins/stryker4s.html) | Tests the tests of Scala code with mutation testing. | [deder-stryker4s](deder-stryker4s) |
 
 ## License

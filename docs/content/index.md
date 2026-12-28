@@ -39,7 +39,7 @@ plugins {
 }
 ```
 
-Every release publishes the packages of all plugins, with the release's version. A plugin's package depends on the oldest Deder version it supports: a project on a newer Deder uses its own.
+A release publishes only the plugins that changed, so their latest versions can differ: each plugin's page shows its own. A plugin's package depends on the oldest Deder version it supports: a project on a newer Deder uses its own.
 For Deder 0.27 and older, plugin schemas were imported from URLs, e.g. `https://sake92.github.io/deder-plugins/config/deder-build-info/v0.8.0/BuildInfoPlugin.pkl`.
 
 Each plugin also has an `examples/` folder in this GitHub repository.
@@ -48,7 +48,7 @@ Each plugin also has an `examples/` folder in this GitHub repository.
 
 Only the most used plugins are released to Maven Central.
 These are published only as snapshots:
-Caliban, Header, JaCoCo, JMH, mdoc, missinglink, OWASP Dependency-Check, Protobuf, Scoverage, Smithy4s, Sourcegen, Spring Boot, Stryker4s and Twirl.
+Avro, Caliban, Header, JaCoCo, JMH, mdoc, missinglink, OWASP Dependency-Check, Play, Protobuf, Scoverage, Smithy4s, Sourcegen, Spring Boot, Stryker4s and Twirl.
 
 To use a snapshot, add the Sonatype snapshots repository to your `deder.pkl`:
 
@@ -102,7 +102,11 @@ repositories {
 | Finds calls to classes and methods missing from the runtime classpath. | |
 | **[Twirl](plugins/twirl.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-twirl/pkl/TwirlPlugin.pkl) |
 | Compiles Twirl templates (HTML, text, XML, JavaScript) to Scala code. | |
+| **[Play](plugins/play.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-play/pkl/PlayPlugin.pkl) |
+| Compiles Play routes files and adds static assets, to build and run Play apps. | |
 | **[Caliban](plugins/caliban.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-caliban/pkl/CalibanPlugin.pkl) |
 | Generates Caliban GraphQL clients and server types from GraphQL schemas. | |
+| **[Avro](plugins/avro.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-avro/pkl/AvroPlugin.pkl) |
+| Generates Scala case classes from Avro schemas. | |
 | **[Stryker4s](plugins/stryker4s.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-stryker4s/pkl/Stryker4sPlugin.pkl) |
 | Tests the tests of Scala code with mutation testing. | |

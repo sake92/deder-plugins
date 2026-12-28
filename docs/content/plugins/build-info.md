@@ -59,6 +59,22 @@ plugins {
 }
 ```
 
+## Generated code
+
+Scala modules get a `BuildInfo` object, Java modules a `BuildInfo` class with static fields, both with a `toMap`:
+
+| Field | Value |
+|---|---|
+| `moduleName` | the module id |
+| `moduleVersion` | the version of the module's `pomSettings`, or `0.1.0-SNAPSHOT` for a module without them |
+| `scalaVersion` | Scala modules only |
+| `javaVersion` | version of the Java that runs Deder |
+| `gitHead` | commit hash, with `includeGitHash = true` |
+| `builtAtMillis` | build time, with `includeTimestamp = true` |
+| each key of `extra` | its value |
+
+A key of `extra` that is not a plain name, like `build-number`, is in backticks in Scala. In Java it is only in `toMap()`.
+
 ## Schema
 
 - [source](https://github.com/sake92/deder-plugins/blob/main/deder-build-info/pkl/BuildInfoPlugin.pkl), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/build-info@<version>`

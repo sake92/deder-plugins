@@ -88,7 +88,9 @@ defaults {
 
 ## Existing headers
 
-A file that already starts with the expected header is left alone. Otherwise `headerCreate` treats a leading comment of the configured style as an old header and replaces it: a `/* ... */` block comment for `"block"`, consecutive `//` lines for `"line"`. A leading Scaladoc or Javadoc comment (`/** ... */`) and Scala CLI `//> using` directives are not headers, so the header goes above them. A shebang line stays first. Line endings are kept.
+A file that already starts with the expected header is left alone. Otherwise `headerCreate` looks at the leading comment of the configured style (a `/* ... */` block comment for `"block"`, consecutive `//` lines for `"line"`) and replaces it when it is an old header: it contains a phrase of a copyright or license notice, like "Copyright" or "Licensed under", or starts with the same line as the new header. Any other comment is kept below the header. So when you change the first line of a custom `text` without such a phrase, remove the old headers yourself. A leading Scaladoc or Javadoc comment (`/** ... */`) and Scala CLI `//> using` directives are not headers, so the header goes above them. A byte order mark and a shebang line stay first. Line endings are kept.
+
+Source files must be UTF-8. Both tasks fail and list the files that are not, without changing any file of the module: convert them, or add them to `excludes`.
 
 ## Configuration
 
@@ -101,7 +103,7 @@ Set fields in `defaults` or override them in `modules["module-id"]`. In an overr
 | `copyrightOwner` | none | Copyright holder. Leave unset to write no copyright line. |
 | `copyrightYear` | none | Year or range in the copyright line, e.g. `"2019-2026"`. |
 | `spdx` | `false` | Write only an `SPDX-License-Identifier` line instead of the notice. |
-| `text` | none | Custom header text; takes precedence over `license`. |
+| `text` | none | Custom header text; takes precedence over `license`. With the `"block"` style it must not contain `/*` or `*/`. |
 | `commentStyle` | `"block"` | `"block"` (`/* ... */`) or `"line"` (`//`). |
 | `excludes` | empty | Globs of files to skip, relative to the module root, e.g. `"src/generated/**"`. |
 

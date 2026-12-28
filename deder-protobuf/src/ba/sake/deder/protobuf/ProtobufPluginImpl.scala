@@ -12,9 +12,11 @@ class ProtobufPluginImpl extends DederPlugin {
       val pluginModule = params.evaluateConfig("ProtobufPlugin.pkl", classOf[Protobuf])
       val config = pluginModule.config
       val protoSourceFiles = ProtoInputTasks.protoSourceFilesTask(config)
-      val sourceGenerator = ProtobufGenerationTasks.sourceGeneratorTask(config, protoSourceFiles, params.coreTasks.allDependencies)
+      val configHash = ProtobufGenerationTasks.configTask(config)
+      val sourceGenerator = ProtobufGenerationTasks
+        .sourceGeneratorTask(config, protoSourceFiles, configHash, params.coreTasks.allDependencies)
       val resourceGenerator = ProtobufGenerationTasks.resourceGeneratorTask(config, sourceGenerator)
-      Right(PluginSetup(Seq(protoSourceFiles, sourceGenerator, resourceGenerator)))
+      Right(PluginSetup(Seq(protoSourceFiles, configHash, sourceGenerator, resourceGenerator)))
     } catch {
       case error: Exception =>
         Left(s"Failed to initialize protobuf plugin config: ${error.getMessage}")

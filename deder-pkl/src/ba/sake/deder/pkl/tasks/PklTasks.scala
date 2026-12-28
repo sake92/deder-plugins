@@ -26,12 +26,26 @@ object PklTasks {
         val resolved = PklConfigNormalizer.normalize(ctx.module.id, config)
         if !resolved.enabled then Seq.empty
         else
-          SourceModuleResolver.watchedFiles(moduleRoot(ctx.projectRoot, ctx.module), resolved.javaCodegen.sourceModules)
+          // Deder tracks only files in the project
+          SourceModuleResolver
+            .watchedFiles(moduleRoot(ctx.projectRoot, ctx.module), resolved.javaCodegen.sourceModules)
+            .filter(_.startsWith(ctx.projectRoot))
       }
+
+  /** The plugin config is not an input Deder tracks: the cached code generator depends on this task, so it runs again
+    * when the config changes.
+    */
+  def configTask(config: Pkl.PklPluginConfig): PluginTask[String] =
+    TaskBuilder[String]("pklConfig")
+      .withSupportedModuleTypes(supportedModuleTypes)
+      .withDescription("The pkl plugin config of the module")
+      .withCategory(category)
+      .build(ctx => PklConfigNormalizer.normalize(ctx.module.id, config).toString)
 
   def javaCodegenTask(
       config: Pkl.PklPluginConfig,
       sourceFiles: TaskRef[Seq[os.Path]],
+      codegenConfig: TaskRef[String],
       javaHome: TaskRef[Option[os.Path]]
   ): PluginTask[os.Path] =
     TaskBuilder
@@ -41,9 +55,10 @@ object PklTasks {
       .withCategory(category)
       .withCacheVersion(cacheVersion)
       .dependsOn(sourceFiles)
+      .dependsOn(codegenConfig)
       .dependsOn(javaHome)
       .buildCached { ctx =>
-        val (_, javaHomeDir) = ctx.depResults
+        val (_, _, javaHomeDir) = ctx.depResults
         val resolved = PklConfigNormalizer.normalize(ctx.module.id, config)
         val root = moduleRoot(ctx.projectRoot, ctx.module)
         val sourceModules =
