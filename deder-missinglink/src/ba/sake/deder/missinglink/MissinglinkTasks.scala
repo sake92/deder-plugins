@@ -10,13 +10,31 @@ object MissinglinkTasks {
   private val supportedModuleTypes: Set[ModuleType] =
     Set(ModuleType.JAVA, ModuleType.JAVA_TEST, ModuleType.SCALA, ModuleType.SCALA_TEST)
 
-  def checkTask(config: Missinglink.MissinglinkPluginConfig, core: CoreTasks): PluginTask[String] =
+  /** `missinglinkCheck` depends on this task, so it runs again in watch mode when the config changes. A hash, because
+    * the config can hold secrets and task results are printed and stored on disk.
+    */
+  def configTask(config: Missinglink.MissinglinkPluginConfig): PluginTask[String] =
+    TaskBuilder
+      .configValue[String]("missinglinkConfig")
+      .withSupportedModuleTypes(supportedModuleTypes)
+      .withDescription("Hash of the missinglink plugin config of the module")
+      .withCategory("missinglink")
+      .build { ctx =>
+        summon[Hashable[String]].hash(MissinglinkConfigNormalizer.normalize(ctx.module.id, config).toString)
+      }
+
+  def checkTask(
+      config: Missinglink.MissinglinkPluginConfig,
+      configTask: TaskRef[String],
+      core: CoreTasks
+  ): PluginTask[String] =
     TaskBuilder[String]("missinglinkCheck").withSupportedModuleTypes(supportedModuleTypes).withCategory("missinglink")
       .withDescription("Find calls to classes and methods missing from the runtime classpath with missinglink")
       .dependsOn(core.compile)
       .dependsOn(core.runClasspath)
+      .dependsOn(configTask)
       .build { ctx =>
-        val (classes, classpath) = ctx.depResults
+        val (classes, classpath, _) = ctx.depResults
         val moduleId = ctx.module.id
         val resolved = MissinglinkConfigNormalizer.normalize(moduleId, config)
         if !resolved.enabled then {

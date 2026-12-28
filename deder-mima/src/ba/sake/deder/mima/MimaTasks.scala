@@ -47,8 +47,24 @@ object MimaTasks {
   private def intransitive(declaration: String): String =
     if declaration.contains(",") then declaration else s"$declaration,intransitive"
 
+  /** `mimaReportBinaryIssues` depends on this task, so it runs again in watch mode when the config changes. A hash,
+    * because the config can hold secrets and task results are printed and stored on disk.
+    */
+  def configTask(config: Mima.MimaPluginConfig): PluginTask[String] =
+    TaskBuilder
+      .configValue[String]("mimaConfig")
+      .withSupportedModuleTypes(supportedModuleTypes)
+      .withDescription("Hash of the mima plugin config of the module")
+      .withCategory("MiMa")
+      .build { ctx =>
+        // the check also reads `publish` of the module
+        val resolved = MimaConfigNormalizer.normalize(ctx.module.id, config)
+        summon[Hashable[String]].hash(s"$resolved publish=${isPublished(ctx.module)}")
+      }
+
   def reportBinaryIssuesTask(
       config: Mima.MimaPluginConfig,
+      configTask: TaskRef[String],
       core: CoreTasks
   ): PluginTask[String] =
     TaskBuilder[String]("mimaReportBinaryIssues").withSupportedModuleTypes(supportedModuleTypes).withCategory("MiMa")
@@ -57,8 +73,9 @@ object MimaTasks {
       .dependsOn(core.runClasspath)
       .dependsOn(core.publishCoordinates)
       .dependsOn(core.scalaVersion)
+      .dependsOn(configTask)
       .build { ctx =>
-        val (jar, classpath, pom, scalaVersion) = ctx.depResults
+        val (jar, classpath, pom, scalaVersion, _) = ctx.depResults
         val moduleId = ctx.module.id
         val resolved = MimaConfigNormalizer.normalize(moduleId, config)
         def info(msg: String): Unit = ctx.log.info(msg)

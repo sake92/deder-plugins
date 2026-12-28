@@ -13,7 +13,8 @@ class MimaPluginImpl extends DederPlugin {
       // Fail fast on unknown problem types instead of at task execution.
       validateFilters(MimaConfigNormalizer.normalize("", config))
       config.modules.keySet.forEach(id => validateFilters(MimaConfigNormalizer.normalize(id, config)))
-      Right(PluginSetup(Seq(MimaTasks.reportBinaryIssuesTask(config, params.coreTasks))))
+      val configTask = MimaTasks.configTask(config)
+      Right(PluginSetup(Seq(configTask, MimaTasks.reportBinaryIssuesTask(config, configTask, params.coreTasks))))
     } catch {
       case error: Exception => Left(s"Failed to initialize mima plugin config: ${error.getMessage}")
     }

@@ -36,7 +36,8 @@ object PklTasks {
     * when the config changes.
     */
   def configTask(config: Pkl.PklPluginConfig): PluginTask[String] =
-    TaskBuilder[String]("pklConfig")
+    TaskBuilder
+      .configValue[String]("pklConfig")
       .withSupportedModuleTypes(supportedModuleTypes)
       .withDescription("The pkl plugin config of the module")
       .withCategory(category)

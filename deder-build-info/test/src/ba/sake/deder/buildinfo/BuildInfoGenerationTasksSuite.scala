@@ -190,7 +190,8 @@ class BuildInfoGenerationTasksSuite extends FunSuite {
     )
     val task = BuildInfoGenerationTasks.sourceGeneratorTask(
       config,
-      TaskBuilder[Option[ArtifactCoordinates]]("publishCoordinates").build(_ => None)
+      TaskBuilder[Option[ArtifactCoordinates]]("publishCoordinates").build(_ => None),
+      BuildInfoGenerationTasks.configTask(config)
     )
 
     assertEquals(task.name, "buildInfoGenerate")

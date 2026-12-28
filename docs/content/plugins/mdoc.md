@@ -87,6 +87,7 @@ deder exec -t mdocCheck -m core  # fails when README.md differs from what mdoc w
 | `mdoc` | Scala | Runs mdoc on `input` and writes `output`. Fails when a code fence fails. Runs on every invocation. |
 | `mdocCheck` | Scala | Like `mdoc`, but writes nothing: fails when the files in `output` are missing or differ from what mdoc would write. Needs `output`. |
 | `mdocSourceFiles` | Scala | The files under `input`. |
+| `mdocConfig` | Scala | A hash of the module's merged config. It exists so that the tasks run again in watch mode when the config changes. |
 
 mdoc runs in its own JVM, with the module's `javaHome`. Its Scala compiler is raised to the module's `scalaVersion` (Scala 2.12, 2.13 and 3), and the code fences get the module's `scalacOptions`. Compiler plugins (`scalacPluginDeps`) are not passed to mdoc: add `-Xplugin:` options to `scalacOptions` if the docs need them. The code fences run on mdoc's Scala library, which can be newer than the module's.
 

@@ -4,7 +4,7 @@ import "@pkl/PklPlugin.pkl" as PklP
 
 local const versions = new {
   scala = "3.9.0"
-  dederPluginApi = "0.28.0"
+  dederPluginApi = "0.28.1-SNAPSHOT"
   scoverage = "2.5.2"
   jacoco = "0.8.16"
   commonsCompress = "1.28.0"

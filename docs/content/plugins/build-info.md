@@ -82,3 +82,4 @@ A key of `extra` that is not a plain name, like `build-number`, is in backticks 
 ## Tasks
 
 - `buildInfoGenerate` (source generator)
+- `buildInfoConfig`: a hash of the module's merged config; it exists so that `buildInfoGenerate` runs again in watch mode when the config changes

@@ -8,7 +8,8 @@ class OwaspPluginImpl extends DederPlugin {
   override def init(params: PluginContext): Either[String, PluginSetup] =
     try {
       val config = params.evaluateConfig("OwaspPlugin.pkl", classOf[Owasp]).config
-      Right(PluginSetup(Seq(OwaspTask.make(config, params.coreTasks.runClasspath))))
+      val configTask = OwaspTask.configTask(config)
+      Right(PluginSetup(Seq(configTask, OwaspTask.make(config, params.coreTasks.runClasspath, configTask))))
     } catch {
       case error: Exception => Left(s"Failed to initialize OWASP plugin config: ${error.getMessage}")
     }

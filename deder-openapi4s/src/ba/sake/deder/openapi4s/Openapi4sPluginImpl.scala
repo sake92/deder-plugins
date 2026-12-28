@@ -9,6 +9,7 @@ class Openapi4sPluginImpl extends DederPlugin:
   override def init(params: PluginContext): Either[String, PluginSetup] =
     try
       val pluginModule = params.evaluateConfig("Openapi4sPlugin.pkl", classOf[Openapi4s])
-      Right(PluginSetup(Seq(Openapi4sGenerationTask.make(pluginModule.config))))
+      val configTask = Openapi4sGenerationTask.configTask(pluginModule.config)
+      Right(PluginSetup(Seq(configTask, Openapi4sGenerationTask.make(pluginModule.config, configTask))))
     catch
       case error: Exception => Left(s"Failed to initialize openapi4s plugin config: ${error.getMessage}")

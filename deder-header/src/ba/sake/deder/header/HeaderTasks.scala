@@ -67,12 +67,24 @@ private[header] object HeaderTasks {
   private def moduleRoot(ctx: TaskContext[?]): os.Path =
     os.Path(ctx.module.root, ctx.projectRoot)
 
-  def checkTask(config: Header.HeaderPluginConfig, core: CoreTasks): PluginTask[String] =
+  /** `headerCheck` and `headerCreate` depend on this task, so they run again in watch mode when the config changes. A
+    * hash, because the config can hold secrets and task results are printed and stored on disk.
+    */
+  def configTask(config: Header.HeaderPluginConfig): PluginTask[String] =
+    TaskBuilder
+      .configValue[String]("headerConfig")
+      .withSupportedModuleTypes(ModuleTypes)
+      .withDescription("Hash of the header plugin config of the module")
+      .withCategory("Header")
+      .build(ctx => summon[Hashable[String]].hash(HeaderConfigNormalizer.normalize(ctx.module.id, config).toString))
+
+  def checkTask(config: Header.HeaderPluginConfig, configTask: TaskRef[String], core: CoreTasks): PluginTask[String] =
     TaskBuilder[String]("headerCheck")
       .withSupportedModuleTypes(ModuleTypes)
       .withCategory("Header")
       .withDescription("Check that every source file starts with the license header")
       .dependsOn(core.sourceFiles)
+      .dependsOn(configTask)
       .build { ctx =>
         val moduleId = ctx.module.id
         changes(moduleId, moduleRoot(ctx), ctx.depResults._1, config) match {
@@ -92,12 +104,13 @@ private[header] object HeaderTasks {
         }
       }
 
-  def createTask(config: Header.HeaderPluginConfig, core: CoreTasks): PluginTask[String] =
+  def createTask(config: Header.HeaderPluginConfig, configTask: TaskRef[String], core: CoreTasks): PluginTask[String] =
     TaskBuilder[String]("headerCreate")
       .withSupportedModuleTypes(ModuleTypes)
       .withCategory("Header")
       .withDescription("Add or update the license header in source files")
       .dependsOn(core.sourceFiles)
+      .dependsOn(configTask)
       .build { ctx =>
         val moduleId = ctx.module.id
         changes(moduleId, moduleRoot(ctx), ctx.depResults._1, config) match {

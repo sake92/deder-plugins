@@ -9,14 +9,30 @@ private[microbench] object MicrobenchTasks {
   private val category = "Microbench"
   private val supportedModuleTypes = Set(ModuleType.SCALA, ModuleType.SCALA_NATIVE, ModuleType.SCALA_JS)
 
+  /** The other tasks depend on this task, so they run again in watch mode when the config changes. A hash, because the
+    * config can hold secrets and task results are printed and stored on disk.
+    */
+  def configTask(config: Microbench.MicrobenchPluginConfig): PluginTask[String] =
+    TaskBuilder
+      .configValue[String]("microbenchConfig")
+      .withSupportedModuleTypes(supportedModuleTypes)
+      .withDescription("Hash of the microbench plugin config of the module")
+      .withCategory(category)
+      .build(ctx => summon[Hashable[String]].hash(MicrobenchSettings.forModule(ctx.module.id, config).toString))
+
   /** Writes `microbench.generated.BenchmarkMain`, listing the benchmark classes found in the module sources. */
-  def generateTask(config: Microbench.MicrobenchPluginConfig, core: CoreTasks): PluginTask[os.Path] =
+  def generateTask(
+      config: Microbench.MicrobenchPluginConfig,
+      configTask: TaskRef[String],
+      core: CoreTasks
+  ): PluginTask[os.Path] =
     TaskBuilder.sourceGenerator("microbenchGenerate").withSupportedModuleTypes(supportedModuleTypes).withCategory(category)
       .withDescription("Generate the Scala Microbenchmark Harness entry point")
       .dependsOn(core.sourceFiles)
       .dependsOn(core.compileClasspath)
+      .dependsOn(configTask)
       .build { ctx =>
-        val (sourceFiles, classpath) = ctx.depResults
+        val (sourceFiles, classpath, _) = ctx.depResults
         val settings = MicrobenchSettings.forModule(ctx.module.id, config)
         val out = ctx.out / "sources"
         os.remove.all(out)
@@ -44,13 +60,17 @@ private[microbench] object MicrobenchTasks {
       }
 
   /** One `microbenchRun` / `microbenchList` per platform; Deder picks the one matching the module type. */
-  def runTasks(params: PluginContext, config: Microbench.MicrobenchPluginConfig): Seq[PluginTask[?]] =
+  def runTasks(
+      params: PluginContext,
+      config: Microbench.MicrobenchPluginConfig,
+      configTask: TaskRef[String]
+  ): Seq[PluginTask[?]] =
     for {
       (name, list) <- Seq("microbenchRun" -> false, "microbenchList" -> true)
       task <- Seq(
-        jvmTask(name, list, config, params.coreTasks),
-        nativeTask(name, list, config, params),
-        jsTask(name, list, config, params)
+        jvmTask(name, list, config, configTask, params.coreTasks),
+        nativeTask(name, list, config, configTask, params),
+        jsTask(name, list, config, configTask, params)
       )
     } yield task
 
@@ -75,6 +95,7 @@ private[microbench] object MicrobenchTasks {
       name: String,
       list: Boolean,
       config: Microbench.MicrobenchPluginConfig,
+      configTask: TaskRef[String],
       core: CoreTasks
   ): PluginTask[Seq[String]] =
     TaskBuilder[Seq[String]](name)
@@ -85,8 +106,9 @@ private[microbench] object MicrobenchTasks {
       .dependsOn(core.compile)
       .dependsOn(core.runClasspath)
       .dependsOn(core.javaHome)
+      .dependsOn(configTask)
       .build { ctx =>
-        val (_, classpath, javaHome) = ctx.depResults
+        val (_, classpath, javaHome, _) = ctx.depResults
         val settings = MicrobenchSettings.forModule(ctx.module.id, config)
         requireEnabled(settings, ctx.module.id)
         val javaBin = javaHome.map(home => (home / "bin" / "java").toString).getOrElse("java")
@@ -101,6 +123,7 @@ private[microbench] object MicrobenchTasks {
       name: String,
       list: Boolean,
       config: Microbench.MicrobenchPluginConfig,
+      configTask: TaskRef[String],
       params: PluginContext
   ): PluginTask[Seq[String]] =
     TaskBuilder[Seq[String]](name)
@@ -111,8 +134,9 @@ private[microbench] object MicrobenchTasks {
       .dependsOn(params.coreTasks.mainClass)
       // Release-full mode with full LTO, whatever the module's own `mode` is.
       .dependsOn(params.scalaNativeTasks.fullNativeLink)
+      .dependsOn(configTask)
       .build { ctx =>
-        val (mainClass, binary) = ctx.depResults
+        val (mainClass, binary, _) = ctx.depResults
         val settings = MicrobenchSettings.forModule(ctx.module.id, config)
         requireEnabled(settings, ctx.module.id)
         requireEntryPoint(mainClass, ctx.module.id)
@@ -125,6 +149,7 @@ private[microbench] object MicrobenchTasks {
       name: String,
       list: Boolean,
       config: Microbench.MicrobenchPluginConfig,
+      configTask: TaskRef[String],
       params: PluginContext
   ): PluginTask[Seq[String]] =
     TaskBuilder[Seq[String]](name)
@@ -135,8 +160,9 @@ private[microbench] object MicrobenchTasks {
       .dependsOn(params.coreTasks.mainClass)
       // Optimized output with production semantics.
       .dependsOn(params.scalaJsTasks.fullLinkJs)
+      .dependsOn(configTask)
       .build { ctx =>
-        val (mainClass, linkedDir) = ctx.depResults
+        val (mainClass, linkedDir, _) = ctx.depResults
         val settings = MicrobenchSettings.forModule(ctx.module.id, config)
         requireEnabled(settings, ctx.module.id)
         requireEntryPoint(mainClass, ctx.module.id)

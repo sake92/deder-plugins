@@ -13,7 +13,10 @@ class MissinglinkPluginImpl extends DederPlugin {
       val errors = ("" +: config.modules.keySet.asScala.toSeq)
         .flatMap(id => MissinglinkConfigNormalizer.normalize(id, config).validationErrors(id))
       if errors.nonEmpty then Left(s"Invalid missinglink plugin config: ${errors.mkString("; ")}")
-      else Right(PluginSetup(Seq(MissinglinkTasks.checkTask(config, params.coreTasks))))
+      else {
+        val configTask = MissinglinkTasks.configTask(config)
+        Right(PluginSetup(Seq(configTask, MissinglinkTasks.checkTask(config, configTask, params.coreTasks))))
+      }
     } catch {
       case error: Exception => Left(s"Failed to initialize missinglink plugin config: ${error.getMessage}")
     }

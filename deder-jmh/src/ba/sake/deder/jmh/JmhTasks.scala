@@ -20,13 +20,31 @@ private[jmh] object JmhSettings {
 }
 
 private[jmh] object JmhTasks {
-  def runTask(name: String, list: Boolean, config: Jmh.JmhPluginConfig, core: CoreTasks): PluginTask[String] =
+  /** `jmhRun` and `jmhList` depend on this task, so they run again in watch mode when the config changes. A hash,
+    * because the config can hold secrets and task results are printed and stored on disk.
+    */
+  def configTask(config: Jmh.JmhPluginConfig): PluginTask[String] =
+    TaskBuilder
+      .configValue[String]("jmhConfig")
+      .withSupportedModuleTypes(Set(ModuleType.JAVA, ModuleType.SCALA))
+      .withDescription("Hash of the jmh plugin config of the module")
+      .withCategory("JMH")
+      .build(ctx => summon[Hashable[String]].hash(JmhSettings.forModule(ctx.module.id, config).toString))
+
+  def runTask(
+      name: String,
+      list: Boolean,
+      config: Jmh.JmhPluginConfig,
+      configTask: TaskRef[String],
+      core: CoreTasks
+  ): PluginTask[String] =
     TaskBuilder[String](name).withSupportedModuleTypes(Set(ModuleType.JAVA, ModuleType.SCALA)).withCategory("JMH").withSingleton(true)
       .dependsOn(core.compile)
       .dependsOn(core.runClasspath)
       .dependsOn(core.javaHome)
+      .dependsOn(configTask)
       .build { ctx =>
-        val (classesDir, classpath, javaHome) = ctx.depResults
+        val (classesDir, classpath, javaHome, _) = ctx.depResults
         val settings = JmhSettings.forModule(ctx.module.id, config)
         require(settings.enabled, s"JMH is disabled for module ${ctx.module.id}")
         val expectedCore = s"jmh-core-${settings.version}.jar"

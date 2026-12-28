@@ -9,8 +9,25 @@ private[openapi4s] object Openapi4sGenerationTask:
   private val mainClass = "ba.sake.openapi4s.cli.OpenApi4sMain"
   private val moduleTypes = Set(ModuleType.SCALA, ModuleType.SCALA_JS, ModuleType.SCALA_NATIVE)
 
-  def make(config: Openapi4s.Openapi4sPluginConfig): PluginTask[String] =
+  /** `openapi4sGenerate` depends on this task, so it runs again in watch mode when the config changes. A hash, because
+    * the config can hold secrets and task results are printed and stored on disk.
+    */
+  def configTask(config: Openapi4s.Openapi4sPluginConfig): PluginTask[String] =
+    TaskBuilder
+      .configValue[String]("openapi4sConfig")
+      .withSupportedModuleTypes(moduleTypes)
+      .withDescription("Hash of the openapi4s plugin config of the module")
+      .withCategory("OpenAPI4s")
+      .build { ctx =>
+        // the module's settings the generator uses too
+        val scalaVersion = ctx.module.asInstanceOf[ScalaModule].scalaVersion
+        val module = Seq(defaultInput(ctx.module), defaultTarget(ctx.module), scalaVersion)
+        summon[Hashable[String]].hash(s"${settingsFor(ctx.module.id, config)} module=$module")
+      }
+
+  def make(config: Openapi4s.Openapi4sPluginConfig, configTask: TaskRef[String]): PluginTask[String] =
     TaskBuilder[String]("openapi4sGenerate").withSupportedModuleTypes(moduleTypes).withCategory("OpenAPI4s")
+      .dependsOn(configTask)
       .build { ctx =>
         val settings = settingsFor(ctx.module.id, config)
         val root = moduleRoot(ctx.projectRoot, ctx.module)

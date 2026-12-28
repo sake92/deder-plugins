@@ -31,7 +31,8 @@ private[twirl] object TwirlTasks {
     * changes. A String: derived JSON codecs in plugins need Deder 0.26.0 or newer.
     */
   def configTask(config: Twirl.TwirlPluginConfig): PluginTask[String] =
-    TaskBuilder[String]("twirlConfig")
+    TaskBuilder
+      .configValue[String]("twirlConfig")
       .withSupportedModuleTypes(moduleTypes)
       .withDescription("The twirl plugin config of the module")
       .withCategory(category)

@@ -39,11 +39,17 @@ private[avro] object AvroTasks {
     * changes.
     */
   def configTask(config: Avro.AvroPluginConfig): PluginTask[String] =
-    TaskBuilder[String]("avroConfig")
+    TaskBuilder
+      .configValue[String]("avroConfig")
       .withSupportedModuleTypes(moduleTypes)
       .withDescription("The avro plugin config of the module")
       .withCategory(category)
-      .build { ctx => s"${settingsOrThrow(ctx.module, config)} scalaVersion=${scalaVersion(ctx.module)}" }
+      .build { ctx =>
+        // Deder only logs an error of a config task in watch mode, so an invalid config is a value too:
+        // avroGenerate then runs, and fails with the error
+        try s"${settingsOrThrow(ctx.module, config)} scalaVersion=${scalaVersion(ctx.module)}"
+        catch case e: RuntimeException => s"invalid: ${e.getMessage}"
+      }
 
   def sourceGeneratorTask(
       config: Avro.AvroPluginConfig,

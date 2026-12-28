@@ -19,23 +19,36 @@ object BuildInfoGenerationTasks {
   private val supportedModuleTypes: Set[ModuleType] =
     Set(ModuleType.JAVA, ModuleType.JAVA_TEST, ModuleType.SCALA, ModuleType.SCALA_TEST)
 
+  /** `buildInfoGenerate` depends on this task, so it runs again in watch mode when the config changes. A hash, because
+    * the config can hold secrets and task results are printed and stored on disk.
+    */
+  def configTask(config: Buildinfo.BuildInfoPluginConfig): PluginTask[String] =
+    TaskBuilder
+      .configValue[String]("buildInfoConfig")
+      .withSupportedModuleTypes(supportedModuleTypes)
+      .withDescription("Hash of the build-info plugin config of the module")
+      .withCategory("BuildInfo")
+      .build(ctx => summon[Hashable[String]].hash(resolve(ctx.module, config).toString))
+
+  private def resolve(module: DederModule, config: Buildinfo.BuildInfoPluginConfig): ResolvedBuildInfoConfig = {
+    val (moduleType, scalaVersion) = extractModuleMeta(module)
+    BuildInfoConfigNormalizer.normalize(module.id, moduleType, scalaVersion, config)
+  }
+
   def sourceGeneratorTask(
       config: Buildinfo.BuildInfoPluginConfig,
-      publishCoordinatesTask: TaskRef[Option[ArtifactCoordinates]]
+      publishCoordinatesTask: TaskRef[Option[ArtifactCoordinates]],
+      configTask: TaskRef[String]
   ): PluginTask[os.Path] =
     TaskBuilder.sourceGenerator("buildInfoGenerate").withSupportedModuleTypes(supportedModuleTypes).withCategory("BuildInfo")
       .dependsOn(publishCoordinatesTask)
+      .dependsOn(configTask)
       .build { ctx =>
-        val Tuple1(coordinates) = ctx.depResults
+        val (coordinates, _) = ctx.depResults
         val moduleVersion = coordinates.map(_.version).getOrElse(UnknownVersion)
         val moduleName = ctx.module.id
-        val (moduleType, scalaVersion) = extractModuleMeta(ctx.module)
-        val resolved = BuildInfoConfigNormalizer.normalize(
-          moduleId = moduleName,
-          moduleType = moduleType,
-          scalaVersion = scalaVersion,
-          config = config
-        )
+        val (moduleType, _) = extractModuleMeta(ctx.module)
+        val resolved = resolve(ctx.module, config)
         val sourceOut = ctx.out / "sources"
         prepareDirectory(sourceOut)
 

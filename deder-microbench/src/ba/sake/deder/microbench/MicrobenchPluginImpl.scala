@@ -10,7 +10,9 @@ class MicrobenchPluginImpl extends DederPlugin {
     try {
       val config = params.evaluateConfig("MicrobenchPlugin.pkl", classOf[Microbench])
         .config
-      Right(PluginSetup(MicrobenchTasks.generateTask(config, params.coreTasks) +: MicrobenchTasks.runTasks(params, config)))
+      val configTask = MicrobenchTasks.configTask(config)
+      val generator = MicrobenchTasks.generateTask(config, configTask, params.coreTasks)
+      Right(PluginSetup(Seq(configTask, generator) ++ MicrobenchTasks.runTasks(params, config, configTask)))
     } catch {
       case error: Exception => Left(s"Failed to initialize microbench plugin config: ${error.getMessage}")
     }

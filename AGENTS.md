@@ -74,6 +74,9 @@ Each plugin's `*PluginImpl.init(ctx: PluginContext)`:
 
 Tasks are built with `TaskBuilder[T](name)` plus `withX` options, finished with `build` or `buildCached` (needs a `dependsOn`).
 Generators use `TaskBuilder.sourceGenerator` / `resourceGenerator`, file inputs `TaskBuilder.sourceFiles`.
+Every task that reads the plugin config must depend on a `TaskBuilder.configValue` task (named `<plugin>Config`), so
+`--watch` and cached tasks see config changes. Return a hash when the config can hold secrets, and don't throw from it:
+Deder only logs errors of config tasks in watch mode.
 Use only the `ba.sake.deder.plugin` API: the server's other classes and libraries are not visible to plugins at runtime,
 so declare every library a plugin uses (e.g. coursier in deder-protobuf) in its own `deps`.
 See https://sake92.github.io/deder/howtos/plugins.html.
