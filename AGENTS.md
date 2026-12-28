@@ -32,9 +32,10 @@ deder exec -t test -m deder-protobuf-test -- -F "test name substring"
 
 ### End-to-end checks
 
-`scripts/e2e.sh [plugin...]` publishes the plugins locally and builds a small project per plugin several times, with
+`scala-cli scripts/e2e.scala` publishes the plugins locally and builds a small project per plugin several times, with
 changed inputs and plugin config in between. It finds cached tasks that miss an input, which unit tests cannot see.
-Add a `check_<plugin>` there for a plugin with a cached task. CI runs it too.
+Run only some plugins with `scala-cli scripts/e2e.scala -- protobuf pkl`. For a plugin with a cached task, add a check
+to `checks` there. CI runs it too.
 
 ### Pkl bindings
 
