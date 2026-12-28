@@ -77,6 +77,12 @@ Use only the `ba.sake.deder.plugin` API: the server's other classes and librarie
 so declare every library a plugin uses (e.g. coursier in deder-protobuf) in its own `deps`.
 See https://sake92.github.io/deder/howtos/plugins.html.
 
+**Reuse Deder instead of reimplementing it.** Compiling, finding and running tests, resolving dependencies, classpaths:
+Deder already does these, so use `ctx.coreTasks` and the `TaskContext` methods (`compile`, `runTests`,
+`fetchDependencies`...). If the plugin API doesn't offer what a plugin needs, don't write a second implementation in the
+plugin: first expose a new task or method in the plugin API, in the [Deder repo](https://github.com/sake92/deder)
+(`plugin-api/`, see its `AGENTS.md`), then use it from the plugin.
+
 ### Config normalisation pattern
 
 Each plugin has a `*ConfigNormalizer` that merges `ModuleDefaults` with per-module `ModuleOverride` values before the tasks run. Tests for these live in `test/src/.../config/`.
