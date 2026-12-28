@@ -32,28 +32,29 @@ Here are the defaults if you need to tweak them:
 ```pkl
 plugins {
   new PB.ProtobufPlugin {
-    config = new PB.ProtobufPluginConfig {
-      defaults = new PB.ModuleDefaults {
+    config {
+      defaults {
         enabled = true
-        protoc = new PB.ResolverConfig {
+        protoc {
           kind = "system-path"
         }
-        builtins = new {}
-        plugins = new {}
-        imports = new PB.ImportConfig {
+        builtins {}
+        plugins {}
+        imports {
           includeProjectDependencies = true
-          dependencyArtifacts = new {}
-          paths = new {}
+          dependencyArtifacts {}
+          paths {}
         }
         descriptor = null
-        main = new PB.SourceSetConfig {}
-        test = new PB.SourceSetConfig {}
+        main {}
+        test {}
       }
-      modules = new Mapping {}
     }
   }
 }
 ```
+
+Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... } }`, for one. A module's entry starts from `defaults` and changes only what it sets: `builtins { ... }` adds to the default, `builtins = new Listing { ... }` replaces it. Nested settings like `protoc` and `main` are amended the same way.
 
 ## Scala code
 

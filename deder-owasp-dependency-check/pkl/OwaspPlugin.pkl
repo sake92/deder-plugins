@@ -9,12 +9,13 @@ class OwaspPlugin extends P.DederPlugin {
   config: OwaspPluginConfig = new {}
 }
 class OwaspPluginConfig {
-  defaults: ModuleDefaults = new {}
-  modules: Mapping<String, ModuleOverride> = new Mapping {
-    default = (key) -> new ModuleOverride {}
-  }
+  /// Settings shared by all modules.
+  defaults: ModuleConfig = new {}
+  /// Settings of single modules, by module id. Each entry starts from `defaults`: `["app"] { ... }` changes only
+  /// what it sets, and adds to listings and mappings. Replace those with `new Listing { ... }` or `new Mapping { ... }`.
+  modules: Mapping<String, ModuleConfig> = new { default = (_) -> defaults }
 }
-class ModuleDefaults {
+class ModuleConfig {
   enabled: Boolean = true
   dependencyCheckVersion: String = "12.2.2"
   formats: Listing<String> = new { "HTML"; "JSON" }
@@ -22,14 +23,5 @@ class ModuleDefaults {
   suppressionFiles: Listing<String> = new {}
   dataDirectory: String = ".deder/owasp-dependency-check-data"
   extraArgs: Listing<String> = new {}
-}
-class ModuleOverride {
-  enabled: Boolean? = null
-  dependencyCheckVersion: String? = null
-  formats: Listing<String>? = null
-  failOnCvss: Float? = null
-  suppressionFiles: Listing<String>? = null
-  dataDirectory: String? = null
-  extraArgs: Listing<String>? = null
 }
 config: OwaspPluginConfig = new {}

@@ -37,9 +37,9 @@ import "@spring-boot/SpringBootPlugin.pkl" as SB
 
 plugins {
   new SB.SpringBootPlugin {
-    config = new SB.SpringBootPluginConfig {
-      defaults = new SB.ModuleDefaults {
-        jvmOptions = new Listing { "-Xmx512m" }
+    config {
+      defaults {
+        jvmOptions { "-Xmx512m" }
       }
     }
   }
@@ -52,17 +52,18 @@ Here are the defaults if you need to tweak them:
 ```pkl
 plugins {
   new SB.SpringBootPlugin {
-    config = new SB.SpringBootPluginConfig {
-      defaults = new SB.ModuleDefaults {
+    config {
+      defaults {
         enabled = true
         mainClass = null // falls back to the module's mainClass
-        jvmOptions = new Listing {} // used by springBootRun
+        jvmOptions {} // used by springBootRun
       }
-      modules = new Mapping {}
     }
   }
 }
 ```
+
+Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... } }`, for one. A module's entry starts from `defaults` and changes only what it sets: `jvmOptions { ... }` adds to the default, `jvmOptions = new Listing { ... }` replaces it.
 
 ## Schema
 

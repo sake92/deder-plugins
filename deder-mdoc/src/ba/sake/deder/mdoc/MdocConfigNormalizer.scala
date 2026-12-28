@@ -17,20 +17,17 @@ final case class ResolvedMdocConfig(
 object MdocConfigNormalizer {
 
   def normalize(moduleId: String, config: Mdoc.MdocPluginConfig): ResolvedMdocConfig = {
-    val defaults = config.defaults
-    val module = Option(config.modules.get(moduleId))
-    def pick[A](f: Mdoc.ModuleOverride => A | Null, default: => A): A =
-      module.flatMap(m => Option(f(m))).map(_.asInstanceOf[A]).getOrElse(default)
+    val module = Option(config.modules.get(moduleId)).getOrElse(config.defaults)
 
     ResolvedMdocConfig(
-      enabled = pick(_.enabled, java.lang.Boolean.valueOf(defaults.enabled)).booleanValue,
-      mdocVersion = pick(_.mdocVersion, defaults.mdocVersion),
-      input = pick(_.input, defaults.input),
-      output = Option(pick(_.output, defaults.output)),
-      variables = defaults.variables.asScala.toMap ++ module.map(_.variables.asScala.toMap).getOrElse(Map.empty),
-      scalacOptions = defaults.scalacOptions.asScala.toSeq ++ module.map(_.scalacOptions.asScala.toSeq).getOrElse(Nil),
-      jvmOptions = defaults.jvmOptions.asScala.toSeq ++ module.map(_.jvmOptions.asScala.toSeq).getOrElse(Nil),
-      extraArgs = defaults.extraArgs.asScala.toSeq ++ module.map(_.extraArgs.asScala.toSeq).getOrElse(Nil)
+      enabled = module.enabled,
+      mdocVersion = module.mdocVersion,
+      input = module.input,
+      output = Option(module.output),
+      variables = module.variables.asScala.toMap,
+      scalacOptions = module.scalacOptions.asScala.toSeq,
+      jvmOptions = module.jvmOptions.asScala.toSeq,
+      extraArgs = module.extraArgs.asScala.toSeq
     )
   }
 }

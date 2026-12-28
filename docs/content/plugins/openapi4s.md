@@ -33,7 +33,7 @@ Run `deder exec -t openapi4sGenerate -m <module-id>`. Modules without an `input`
 
 ## Configuration
 
-Set fields in `defaults` or override them in `modules["module-id"]`. Paths are relative to the module root unless absolute. An `input` starting with `http://` or `https://` is fetched by OpenAPI4s on every run.
+Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... } }`, for one. A module's entry starts from `defaults` and changes only what it sets: `tags { ... }` adds to the default, `tags = new Listing { ... }` replaces it. Paths are relative to the module root unless absolute. An `input` starting with `http://` or `https://` is fetched by OpenAPI4s on every run.
 
 | Field | Default | Purpose |
 |---|---|---|

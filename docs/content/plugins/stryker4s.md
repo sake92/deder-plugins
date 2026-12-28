@@ -64,7 +64,7 @@ Mutation score: 71.43% (15 of 21 mutants detected)
 
 ## Configuration
 
-Set fields in `defaults` or override them in `modules["module-id"]`. `enabled` applies to mutated modules and to test modules, the other fields to the test module that `stryker` runs on.
+Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... } }`, for one. A module's entry starts from `defaults` and changes only what it sets. `enabled` applies to mutated modules and to test modules, the other fields to the test module that `stryker` runs on.
 
 | Field | Default | Purpose |
 |-------|---------|---------|
@@ -80,7 +80,7 @@ Set fields in `defaults` or override them in `modules["module-id"]`. `enabled` a
 | `timeoutMillis`, `timeoutFactor` | `5000`, `1.5` | A mutant counts as detected when its tests take longer than `timeoutFactor` × their normal time + `timeoutMillis`. |
 | `concurrency` | CPU cores / 4 + 1 | Number of test JVMs that run in parallel. |
 
-In `defaults`, `reporters { "json" }` adds to the default reporters and `reporters = new { "json" }` replaces them. In `modules`, lists always replace the ones in `defaults` and need `= new Listing { ... }`.
+`reporters { "json" }` adds to the default reporters, `reporters = new Listing { "json" }` replaces them.
 
 Stryker4s' [other settings](https://stryker-mutator.io/docs/stryker4s/configuration/) can be set in a `stryker4s.conf` in the project root, which wins over the fields above for all modules. Arguments win over both:
 

@@ -10,7 +10,7 @@ plugins {
       }
       modules {
         // core is only an indirect dependency of app-test
-        ["app-test"] { mutateModules = new Listing { "app"; "core" }; thresholdBreak = 0 }
+        ["app-test"] { mutateModules { "app"; "core" }; thresholdBreak = 0 }
       }
     }
   }

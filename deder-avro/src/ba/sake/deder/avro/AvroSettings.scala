@@ -4,7 +4,7 @@ import ba.sake.deder.config.DederProject.DederModule
 import ba.sake.deder.plugins.Avro
 import scala.jdk.CollectionConverters.*
 
-/** The plugin config of one module, with `defaults` and the module's override merged.
+/** The plugin config of one module, from its entry in `modules`, or `defaults` if it has none.
   * @param types
   *   avrohugger type names by field of the config's `ScalaTypes`, only those that are set, sorted by field
   */
@@ -27,13 +27,10 @@ private[avro] object AvroSettings {
 
   /** @throws IllegalArgumentException for an `enumType` that the format does not support */
   def resolve(moduleId: String, moduleSources: Seq[String], config: Avro.AvroPluginConfig): AvroSettings = {
-    val defaults = config.defaults
-    val moduleOverride = Option(config.modules.get(moduleId))
-    def pick[A](f: Avro.ModuleOverride => A, default: A): A =
-      moduleOverride.flatMap(o => Option(f(o))).getOrElse(default)
-    val inputDirs = pick(_.inputDirs, defaults.inputDirs).asScala.toSeq.map(_.trim).filter(_.nonEmpty)
-    val format = pick(_.format, defaults.format).toString
-    val types = typeNames(defaults.types) ++ moduleOverride.map(o => typeNames(o.types)).getOrElse(Map.empty)
+    val module = Option(config.modules.get(moduleId)).getOrElse(config.defaults)
+    val inputDirs = module.inputDirs.asScala.toSeq.map(_.trim).filter(_.nonEmpty)
+    val format = module.format.toString
+    val types = typeNames(module.types)
     types.get("enumType").filter(_ => format == "specific").foreach { enumType =>
       require(
         specificEnumTypes.contains(enumType),
@@ -42,11 +39,11 @@ private[avro] object AvroSettings {
       )
     }
     AvroSettings(
-      enabled = pick(o => o.enabled, java.lang.Boolean.valueOf(defaults.enabled)).booleanValue(),
-      avrohuggerVersion = pick(_.avrohuggerVersion, defaults.avrohuggerVersion).trim,
+      enabled = module.enabled,
+      avrohuggerVersion = module.avrohuggerVersion.trim,
       inputDirs = if inputDirs.isEmpty then Seq(defaultInputDir(moduleSources)) else inputDirs,
       format = format,
-      namespaceMapping = pick(_.namespaceMapping, defaults.namespaceMapping).asScala.toSeq.sortBy(_._1),
+      namespaceMapping = module.namespaceMapping.asScala.toSeq.sortBy(_._1),
       types = types.toSeq.sortBy(_._1)
     )
   }

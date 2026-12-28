@@ -17,25 +17,19 @@ final case class ResolvedFlywayConfig(
 object FlywayConfigNormalizer {
 
   def normalize(moduleId: String, config: Flyway.FlywayPluginConfig): ResolvedFlywayConfig = {
-    val defaults = config.defaults
-    val module = Option(config.modules.get(moduleId))
-
-    def string(value: Flyway.ModuleOverride => String, default: String): String =
-      module.flatMap(m => Option(value(m))).getOrElse(default)
-
-    def listing(value: Flyway.ModuleOverride => java.util.List[String], default: java.util.List[String]): Seq[String] =
-      module.flatMap(m => Option(value(m))).getOrElse(default).asScala.toSeq.map(_.trim).filter(_.nonEmpty)
+    val module = Option(config.modules.get(moduleId)).getOrElse(config.defaults)
+    def list(values: java.util.List[String]): Seq[String] =
+      values.asScala.toSeq.map(_.trim).filter(_.nonEmpty)
 
     ResolvedFlywayConfig(
-      enabled = module.flatMap(m => Option(m.enabled).map(_.booleanValue())).getOrElse(defaults.enabled),
-      url = string(_.url, defaults.url).trim,
-      user = string(_.user, defaults.user),
-      password = string(_.password, defaults.password),
-      locations = listing(_.locations, defaults.locations),
-      schemas = listing(_.schemas, defaults.schemas),
-      jdbcDeps = listing(_.jdbcDeps, defaults.jdbcDeps),
-      cleanDisabled =
-        module.flatMap(m => Option(m.cleanDisabled).map(_.booleanValue())).getOrElse(defaults.cleanDisabled)
+      enabled = module.enabled,
+      url = module.url.trim,
+      user = module.user,
+      password = module.password,
+      locations = list(module.locations),
+      schemas = list(module.schemas),
+      jdbcDeps = list(module.jdbcDeps),
+      cleanDisabled = module.cleanDisabled
     )
   }
 }

@@ -12,13 +12,14 @@ class TwirlPlugin extends P.DederPlugin {
 }
 
 class TwirlPluginConfig {
-  defaults: ModuleDefaults = new {}
-  modules: Mapping<String, ModuleOverride> = new Mapping {
-    default = (key) -> new ModuleOverride {}
-  }
+  /// Settings shared by all modules.
+  defaults: ModuleConfig = new {}
+  /// Settings of single modules, by module id. Each entry starts from `defaults`: `["app"] { ... }` changes only
+  /// what it sets, and adds to listings and mappings. Replace those with `new Listing { ... }` or `new Mapping { ... }`.
+  modules: Mapping<String, ModuleConfig> = new { default = (_) -> defaults }
 }
 
-class ModuleDefaults {
+class ModuleConfig {
   enabled: Boolean = true
   /// Twirl compiler version. Keep it equal to the version of twirl-api the module depends on (Play 3.0 uses 2.0.x).
   twirlVersion: String(!isEmpty) = "2.0.9"
@@ -34,16 +35,6 @@ class ModuleDefaults {
   formats: Mapping<String, String> = new {}
   /// Annotations on the constructor of generated templates, e.g. `@javax.inject.Inject()` for Play's DI.
   constructorAnnotations: Listing<String> = new {}
-}
-
-/// Each field set here replaces (does not extend) the matching field of `defaults`.
-class ModuleOverride {
-  enabled: Boolean? = null
-  twirlVersion: String(!isEmpty)? = null
-  inputDirs: Listing<String>? = null
-  imports: Listing<String>? = null
-  formats: Mapping<String, String>? = null
-  constructorAnnotations: Listing<String>? = null
 }
 
 config: TwirlPluginConfig = new {}

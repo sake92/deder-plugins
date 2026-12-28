@@ -13,8 +13,8 @@ import "@protobuf/ProtobufPlugin.pkl" as PB
 
 plugins {
   new PB.ProtobufPlugin {
-    config = new PB.ProtobufPluginConfig {
-      defaults = new PB.ModuleDefaults {
+    config {
+      defaults {
         builtins {
           new PB.BuiltinLanguageTarget {
             name = "java"
@@ -33,8 +33,8 @@ import "@protobuf/ProtobufPlugin.pkl" as PB
 
 plugins {
   new PB.ProtobufPlugin {
-    config = new PB.ProtobufPluginConfig {
-      defaults = new PB.ModuleDefaults {
+    config {
+      defaults {
         builtins {
           new PB.BuiltinLanguageTarget {
             name = "java"

@@ -36,7 +36,7 @@ plugins {
 }
 ```
 
-Run `deder exec -t mimaReportBinaryIssues` for all modules, or add `-m <module-id>`. The task fails when it finds problems and prints a `ProblemFilter` you can paste into the config for each one. Modules with `publish = false` and modules without previous versions are skipped, so set `previousVersions` in `defaults` and override it only for modules published after that version.
+Run `deder exec -t mimaReportBinaryIssues` for all modules, or add `-m <module-id>`. The task fails when it finds problems and prints a `ProblemFilter` you can paste into the config for each one. Modules with `publish = false` and modules without previous versions are skipped, so set `previousVersions` in `defaults` and replace it (`previousVersions = new Listing { ... }`) only for modules published after that version.
 
 ## Previous artifacts
 
@@ -64,7 +64,7 @@ backwardIssueFilters {
 
 ## Configuration
 
-Set fields in `defaults` or override them in `modules["module-id"]`.
+Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... } }`, for one. A module's entry starts from `defaults` and changes only what it sets: `previousVersions { ... }` adds to the default, `previousVersions = new Listing { ... }` replaces it.
 
 | Field | Default | Purpose |
 |---|---|---|

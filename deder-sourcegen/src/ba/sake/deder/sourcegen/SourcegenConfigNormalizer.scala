@@ -16,34 +16,14 @@ case class ResolvedModuleConfig(
 object SourcegenConfigNormalizer:
 
   def normalize(module: DederModule, config: Sourcegen.SourcegenPluginConfig): ResolvedModuleConfig =
-    val moduleId = module.id
     val defaults = config.defaults
-    val overrideConfig = Option(config.modules.get(moduleId))
+    val moduleConfig = Option(config.modules.get(module.id)).getOrElse(defaults)
 
-    val enabled = overrideConfig
-      .flatMap(v => Option(v.enabled).map(_.booleanValue()))
-      .getOrElse(defaults.enabled)
-
-    val deps = overrideConfig
-      .flatMap(v => Option(v.deps).map(_.asScala.toSeq))
-      .getOrElse(defaults.deps.asScala.toSeq)
-
-    val scriptsDir = overrideConfig
-      .flatMap(v => Option(v.scriptsDir))
-      .filter(_.nonEmpty)
-      .getOrElse(defaults.scriptsDir)
-
-    val scalaVersion = overrideConfig
-      .flatMap(v => Option(v.scalaVersion))
-      .orElse(Option(defaults.scalaVersion))
-
-    val outputSourceSet = overrideConfig
-      .flatMap(v => Option(v.outputSourceSet))
-      .filter(_.nonEmpty)
-      .getOrElse(defaults.outputSourceSet)
-
-    val extra = overrideConfig
-      .flatMap(v => Option(v.extra).map(_.asScala.toMap))
-      .getOrElse(defaults.extra.asScala.toMap)
-
-    ResolvedModuleConfig(enabled, deps, scriptsDir, scalaVersion, outputSourceSet, extra)
+    ResolvedModuleConfig(
+      enabled = moduleConfig.enabled,
+      deps = moduleConfig.deps.asScala.toSeq,
+      scriptsDir = Option(moduleConfig.scriptsDir).filter(_.nonEmpty).getOrElse(defaults.scriptsDir),
+      scalaVersion = Option(moduleConfig.scalaVersion),
+      outputSourceSet = Option(moduleConfig.outputSourceSet).filter(_.nonEmpty).getOrElse(defaults.outputSourceSet),
+      extra = moduleConfig.extra.asScala.toMap
+    )

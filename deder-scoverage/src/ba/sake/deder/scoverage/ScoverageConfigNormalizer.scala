@@ -15,18 +15,15 @@ final case class ResolvedScoverageConfig(
 object ScoverageConfigNormalizer {
 
   def normalize(moduleId: String, config: Scoverage.ScoveragePluginConfig): ResolvedScoverageConfig = {
-    val defaults = config.defaults
-    val module = Option(config.modules.get(moduleId))
-    def pick[A](f: Scoverage.ModuleOverride => A | Null, default: => A): A =
-      module.flatMap(m => Option(f(m))).map(_.asInstanceOf[A]).getOrElse(default)
+    val module = Option(config.modules.get(moduleId)).getOrElse(config.defaults)
 
     ResolvedScoverageConfig(
-      enabled = pick(_.enabled, java.lang.Boolean.valueOf(defaults.enabled)).booleanValue,
-      scoverageVersion = pick(_.scoverageVersion, defaults.scoverageVersion),
-      excludedPackages = pick(_.excludedPackages, defaults.excludedPackages).asScala.toSeq,
-      excludedFiles = pick(_.excludedFiles, defaults.excludedFiles).asScala.toSeq,
-      minimumStatementCoverage = pick(_.minimumStatementCoverage, java.lang.Double.valueOf(defaults.minimumStatementCoverage)).doubleValue,
-      minimumBranchCoverage = pick(_.minimumBranchCoverage, java.lang.Double.valueOf(defaults.minimumBranchCoverage)).doubleValue
+      enabled = module.enabled,
+      scoverageVersion = module.scoverageVersion,
+      excludedPackages = module.excludedPackages.asScala.toSeq,
+      excludedFiles = module.excludedFiles.asScala.toSeq,
+      minimumStatementCoverage = module.minimumStatementCoverage,
+      minimumBranchCoverage = module.minimumBranchCoverage
     )
   }
 }

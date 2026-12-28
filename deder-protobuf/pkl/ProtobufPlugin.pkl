@@ -14,13 +14,14 @@ class ProtobufPlugin extends P.DederPlugin {
 }
 
 class ProtobufPluginConfig {
-  defaults: ModuleDefaults = new {}
-  modules: Mapping<String, ModuleOverride> = new Mapping {
-    default = (key) -> new ModuleOverride {}
-  }
+  /// Settings shared by all modules.
+  defaults: ModuleConfig = new {}
+  /// Settings of single modules, by module id. Each entry starts from `defaults`: `["app"] { ... }` changes only
+  /// what it sets, and adds to listings and mappings. Replace those with `new Listing { ... }` or `new Mapping { ... }`.
+  modules: Mapping<String, ModuleConfig> = new { default = (_) -> defaults }
 }
 
-class ModuleDefaults {
+class ModuleConfig {
   enabled: Boolean = true
   protoc: ResolverConfig = new {}
   builtins: Listing<BuiltinLanguageTarget> = new {}
@@ -29,17 +30,6 @@ class ModuleDefaults {
   descriptor: DescriptorConfig?
   main: SourceSetConfig = new {}
   test: SourceSetConfig = new {}
-}
-
-class ModuleOverride {
-  enabled: Boolean?
-  protoc: ResolverConfig?
-  builtins: Listing<BuiltinLanguageTarget>?
-  plugins: Listing<PluginTarget>?
-  imports: ImportConfig?
-  descriptor: DescriptorConfig?
-  main: SourceSetOverride?
-  test: SourceSetOverride?
 }
 
 class SourceSetConfig {
@@ -53,17 +43,6 @@ class SourceSetConfig {
   extraImportDeps: Listing<String> = new {}
   extraArgs: Listing<String> = new {}
   env: Mapping<String, String> = new Mapping {}
-}
-
-class SourceSetOverride {
-  enabled: Boolean?
-  sourceDirs: Listing<String>?
-  includeGlobs: Listing<String>?
-  excludeGlobs: Listing<String>?
-  extraImportPaths: Listing<String>?
-  extraImportDeps: Listing<String>?
-  extraArgs: Listing<String>?
-  env: Mapping<String, String>?
 }
 
 class ResolverConfig {

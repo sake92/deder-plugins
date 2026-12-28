@@ -27,8 +27,8 @@ import "@sourcegen/SourcegenPlugin.pkl" as SG
 
 plugins {
   new SG.SourcegenPlugin {
-    config = new {
-      defaults = new {
+    config {
+      defaults {
         deps {
           "com.lihaoyi::upickle:4.4.3"
           "com.lihaoyi::os-lib:0.11.10"
@@ -46,20 +46,21 @@ Here are the defaults if you need to tweak them:
 ```pkl
 plugins {
   new SG.SourcegenPlugin {
-    config = new {
-      defaults = new {
+    config {
+      defaults {
         enabled = true
-        deps = new {}
+        deps {}
         scriptsDir = "deder/sourcegen"
         scalaVersion = null
         outputSourceSet = "main"
-        extra = new Mapping {}
+        extra {}
       }
-      modules = new Mapping {}
     }
   }
 }
 ```
+
+Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... } }`, for one. A module's entry starts from `defaults` and changes only what it sets: `deps { ... }` adds to the default, `deps = new Listing { ... }` replaces it.
 
 ## Script API
 

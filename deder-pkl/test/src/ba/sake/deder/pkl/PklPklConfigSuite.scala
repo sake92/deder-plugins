@@ -14,7 +14,7 @@ class PklPklConfigSuite extends munit.FunSuite {
     assertEquals(config.defaults.javaCodegen.sourceModules.asScala.toSeq, Seq.empty)
   }
 
-  test("a module override can be written as an amended entry") {
+  test("a module entry starts from the defaults") {
     val config = PluginConfigEvaluator
       .evaluate(
         PluginSchema.file,
@@ -25,8 +25,8 @@ class PklPklConfigSuite extends munit.FunSuite {
         classOf[Pkl]
       )
       .config
-    assertEquals(config.modules.get("app").enabled, java.lang.Boolean.TRUE)
-    assertEquals(config.modules.get("app").javaCodegen.sourceModules, null)
-    assertEquals(config.defaults.javaCodegen.sourceModules.asScala.toSeq, Seq("resources/*.pkl"))
+    assertEquals(config.modules.get("app").enabled, true)
+    assertEquals(config.modules.get("app").javaCodegen.sourceModules.asScala.toSeq, Seq("resources/*.pkl"))
+    assertEquals(config.defaults.enabled, false)
   }
 }

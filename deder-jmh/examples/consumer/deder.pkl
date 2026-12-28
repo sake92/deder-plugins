@@ -4,7 +4,7 @@ import "@jmh/JmhPlugin.pkl" as Jmh
 plugins {
   new Jmh.JmhPlugin {
     version = "0.7.1-SNAPSHOT"
-    config { modules { ["benchmarks"] = new Jmh.ModuleOverride { enabled = true } } }
+    config { modules { ["benchmarks"] { enabled = true } } }
   }
 }
 

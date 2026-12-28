@@ -45,23 +45,18 @@ final case class ResolvedMissinglinkConfig(
 object MissinglinkConfigNormalizer {
 
   def normalize(moduleId: String, config: Missinglink.MissinglinkPluginConfig): ResolvedMissinglinkConfig = {
-    val defaults = config.defaults
-    val module = Option(config.modules.get(moduleId))
-    def pick[A](f: Missinglink.ModuleOverride => A | Null, default: => A): A =
-      module.flatMap(m => Option(f(m))).map(_.asInstanceOf[A]).getOrElse(default)
-    def bool(f: Missinglink.ModuleOverride => java.lang.Boolean | Null, default: Boolean): Boolean =
-      pick(f, java.lang.Boolean.valueOf(default)).booleanValue
+    val module = Option(config.modules.get(moduleId)).getOrElse(config.defaults)
 
     ResolvedMissinglinkConfig(
-      enabled = bool(_.enabled, defaults.enabled),
-      failOnConflicts = bool(_.failOnConflicts, defaults.failOnConflicts),
-      scanDependencies = bool(_.scanDependencies, defaults.scanDependencies),
-      ignoreSourcePackages = packages(pick(_.ignoreSourcePackages, defaults.ignoreSourcePackages)),
-      targetSourcePackages = packages(pick(_.targetSourcePackages, defaults.targetSourcePackages)),
-      ignoreDestinationPackages = packages(pick(_.ignoreDestinationPackages, defaults.ignoreDestinationPackages)),
-      targetDestinationPackages = packages(pick(_.targetDestinationPackages, defaults.targetDestinationPackages)),
-      excludedDependencies = pick(_.excludedDependencies, defaults.excludedDependencies).asScala.toSeq
-        .map(d => DependencyFilterSpec(d.organization, d.name))
+      enabled = module.enabled,
+      failOnConflicts = module.failOnConflicts,
+      scanDependencies = module.scanDependencies,
+      ignoreSourcePackages = packages(module.ignoreSourcePackages),
+      targetSourcePackages = packages(module.targetSourcePackages),
+      ignoreDestinationPackages = packages(module.ignoreDestinationPackages),
+      targetDestinationPackages = packages(module.targetDestinationPackages),
+      excludedDependencies =
+        module.excludedDependencies.asScala.toSeq.map(d => DependencyFilterSpec(d.organization, d.name))
     )
   }
 

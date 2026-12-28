@@ -92,7 +92,7 @@ mdoc runs in its own JVM, with the module's `javaHome`. Its Scala compiler is ra
 
 ## Configuration
 
-Fields in `defaults` apply to all modules; fields in `modules["module-id"]` override them for one module. Collections in a module override are added to the defaults' ones.
+Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... } }`, for one. A module's entry starts from `defaults` and changes only what it sets: `scalacOptions { ... }` adds to the default, `scalacOptions = new Listing { ... }` replaces it.
 
 | Field | Default | Purpose |
 |---|---|---|

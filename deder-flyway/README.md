@@ -8,8 +8,8 @@ import "@flyway/FlywayPlugin.pkl" as FW
 
 plugins {
   new FW.FlywayPlugin {
-    config = new {
-      defaults = new {
+    config {
+      defaults {
         url = "jdbc:h2:./database"
         user = "sa"
         password = read?("env:DB_PASSWORD") ?? ""
@@ -34,7 +34,7 @@ Run with `deder exec -t <task> -m <module-id>`:
 
 ## Config
 
-`defaults` (overridable per module in `config.modules["module-id"]`):
+`defaults`, for all modules, or `modules { ["module-id"] { ... } }`, which starts from `defaults`, for one:
 `enabled`, `url`, `user`, `password`, `locations` (default `classpath:db/migration`), `schemas`,
 `jdbcDeps`, `cleanDisabled` (default `true`).
 

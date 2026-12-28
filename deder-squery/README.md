@@ -10,8 +10,8 @@ import "@squery/SqueryPlugin.pkl" as SQ
 
 plugins {
   new SQ.SqueryPlugin {
-    config = new {
-      defaults = new {
+    config {
+      defaults {
         jdbcUrl = "jdbc:h2:./database"
         jdbcDeps { "com.h2database:h2:2.5.252" }
         schemaMappings { ["PUBLIC"] = "example.db" }
@@ -31,8 +31,8 @@ The `defaults` object also supports `colNameIdentifierMapper`, `typeNameMapper`,
 `excludeTables`, `newtypes`, and `squeryVersion`. CLI options with multiple
 values use Pkl listings. `includeTables` defaults to all tables; exclusions take
 precedence.
-Override any field for one module in `config.modules["module-id"]` or set
-`enabled = false` there. Generated files live in Deder's source generator output.
+Change any field for one module in `modules { ["module-id"] { ... } }`, which starts
+from `defaults`, or set `enabled = false` there. Generated files live in Deder's source generator output.
 
 Set `newtypes = "iron"` to generate Iron key newtypes instead of primitive keys
 (the default, `"none"`). Iron mode requires Scala 3.9.0 or newer and

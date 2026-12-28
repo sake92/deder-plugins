@@ -9,6 +9,6 @@ class OwaspPklConfigSuite extends munit.FunSuite {
     val config = PluginConfigEvaluator
       .evaluate(PluginSchema.file, """config { modules { ["app"] { enabled = false } } }""", classOf[Owasp])
       .config
-    assertEquals(config.modules.get("app").enabled, java.lang.Boolean.FALSE)
+    assertEquals(config.modules.get("app").enabled, false)
   }
 }

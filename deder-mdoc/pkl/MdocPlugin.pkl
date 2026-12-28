@@ -10,11 +10,14 @@ class MdocPlugin extends P.DederPlugin {
 }
 
 class MdocPluginConfig {
-  defaults: ModuleDefaults = new {}
-  modules: Mapping<String, ModuleOverride>
+  /// Settings shared by all modules.
+  defaults: ModuleConfig = new {}
+  /// Settings of single modules, by module id. Each entry starts from `defaults`: `["app"] { ... }` changes only
+  /// what it sets, and adds to listings and mappings. Replace those with `new Listing { ... }` or `new Mapping { ... }`.
+  modules: Mapping<String, ModuleConfig> = new { default = (_) -> defaults }
 }
 
-class ModuleDefaults {
+class ModuleConfig {
   /// Add the mdoc tasks to Scala modules. Usually enabled for one docs module only, with `modules`.
   enabled: Boolean = false
   /// Version of mdoc (org.scalameta::mdoc). Its Scala compiler is aligned with the module's `scalaVersion`.
@@ -33,18 +36,6 @@ class ModuleDefaults {
   /// JVM options for the mdoc process, e.g. "-Xmx2g".
   jvmOptions: Listing<String> = new Listing {}
   /// More mdoc command line options, e.g. "--check-link-hygiene" or "--exclude", "drafts/**".
-  extraArgs: Listing<String> = new Listing {}
-}
-
-class ModuleOverride {
-  enabled: Boolean? = null
-  mdocVersion: String(!isEmpty)? = null
-  input: String(!isEmpty)? = null
-  output: String(!isEmpty)? = null
-  // Collections are added to the defaults' ones; a variable set here wins.
-  variables: Mapping<String, String> = new Mapping {}
-  scalacOptions: Listing<String> = new Listing {}
-  jvmOptions: Listing<String> = new Listing {}
   extraArgs: Listing<String> = new Listing {}
 }
 

@@ -61,6 +61,26 @@ class CalibanSettingsSuite extends munit.FunSuite {
     assertEquals(other.codegen.scalarMappings, Seq("DateTime" -> "java.time.OffsetDateTime"))
   }
 
+  test("module entries add to schemas and mappings, a schema's own mappings replace the module's") {
+    val cfg = config(
+      """config {
+        |  defaults { scalarMappings { ["A"] = "a.A" }; schemas { new { file = "a.graphql" } } }
+        |  modules {
+        |    ["api"] {
+        |      scalarMappings { ["B"] = "b.B" }
+        |      schemas { new { file = "b.graphql"; scalarMappings { ["C"] = "c.C" }; imports { "x._" } } }
+        |    }
+        |  }
+        |}""".stripMargin
+    )
+    val api = CalibanSettings.resolve("api", Seq("src"), cfg)
+    assertEquals(api.codegen.scalarMappings, Seq("A" -> "a.A", "B" -> "b.B"))
+    assertEquals(api.schemas.flatMap(_.file), Seq("a.graphql", "b.graphql"))
+    assertEquals(api.schemas.head.codegen, api.codegen)
+    assertEquals(api.schemas.last.codegen.scalarMappings, Seq("C" -> "c.C"))
+    assertEquals(api.schemas.last.codegen.imports, Seq("x._"))
+  }
+
   test("a schema needs either file or url") {
     val error = intercept[IllegalArgumentException] {
       CalibanSettings.resolve("api", Seq("src"), config("""config { defaults { schemas { new {} } } }"""))

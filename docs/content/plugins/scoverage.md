@@ -64,7 +64,7 @@ This compiles the modules `core-test` depends on with instrumentation, runs its 
 
 ## Configuration
 
-Set fields in `defaults` or override them in `modules["module-id"]`. `enabled`, `scoverageVersion` and the excludes apply to the instrumented (main) modules, the minimums to the test module whose report is checked.
+Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... } }`, for one. A module's entry starts from `defaults` and changes only what it sets: `excludedFiles { ... }` adds to the default, `excludedFiles = new Listing { ... }` replaces it. `enabled`, `scoverageVersion` and the excludes apply to the instrumented (main) modules, the minimums to the test module whose report is checked.
 
 | Field | Default | Purpose |
 |-------|---------|---------|

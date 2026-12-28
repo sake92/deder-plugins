@@ -4,7 +4,7 @@ import ba.sake.deder.config.DederProject.DederModule
 import ba.sake.deder.plugins.Caliban
 import scala.jdk.CollectionConverters.*
 
-/** What Caliban generates from one schema, and how: the codegen fields of the config, merged. */
+/** What Caliban generates from one schema, and how: the codegen fields of the module, or of a schema's own settings. */
 private[caliban] case class CodegenSettings(
     genType: String,
     packageName: String,
@@ -34,7 +34,7 @@ private[caliban] case class SchemaSettings(
     codegen: CodegenSettings
 )
 
-/** The plugin config of one module, with `defaults` and the module's override merged. */
+/** The plugin config of one module, from its entry in `modules`, or `defaults` if it has none. */
 private[caliban] case class CalibanSettings(
     enabled: Boolean,
     calibanVersion: String,
@@ -50,13 +50,10 @@ private[caliban] object CalibanSettings {
 
   /** @throws IllegalArgumentException for a schema with neither or both of `file` and `url` */
   def resolve(moduleId: String, moduleSources: Seq[String], config: Caliban.CalibanPluginConfig): CalibanSettings = {
-    val defaults = config.defaults
-    val moduleOverride = Option(config.modules.get(moduleId))
-    def pick[A](f: Caliban.ModuleOverride => A, default: A): A =
-      moduleOverride.flatMap(o => Option(f(o))).getOrElse(default)
-    val inputDirs = pick(_.inputDirs, defaults.inputDirs).asScala.toSeq.map(_.trim).filter(_.nonEmpty)
-    val codegen = moduleOverride.foldLeft(defaultCodegen(defaults))(overridden)
-    val schemas = pick(_.schemas, defaults.schemas).asScala.toSeq.map { schema =>
+    val module = Option(config.modules.get(moduleId)).getOrElse(config.defaults)
+    val inputDirs = module.inputDirs.asScala.toSeq.map(_.trim).filter(_.nonEmpty)
+    val codegen = moduleCodegen(module)
+    val schemas = module.schemas.asScala.toSeq.map { schema =>
       val file = Option(schema.file).map(_.trim).filter(_.nonEmpty)
       val url = Option(schema.url).map(_.trim).filter(_.nonEmpty)
       require(file.isDefined != url.isDefined, s"A schema of module $moduleId needs either file or url, not both")
@@ -70,32 +67,32 @@ private[caliban] object CalibanSettings {
       )
     }
     CalibanSettings(
-      enabled = pick(o => o.enabled, java.lang.Boolean.valueOf(defaults.enabled)).booleanValue(),
-      calibanVersion = pick(_.calibanVersion, defaults.calibanVersion).trim,
+      enabled = module.enabled,
+      calibanVersion = module.calibanVersion.trim,
       inputDirs = if inputDirs.isEmpty then Seq(defaultInputDir(moduleSources)) else inputDirs,
       codegen = codegen,
       schemas = schemas
     )
   }
 
-  private def defaultCodegen(d: Caliban.ModuleDefaults): CodegenSettings =
+  private def moduleCodegen(m: Caliban.ModuleConfig): CodegenSettings =
     CodegenSettings(
-      genType = d.genType.toString,
-      packageName = d.packageName.trim,
-      clientName = Option(d.clientName).map(_.trim),
-      genView = d.genView,
-      splitFiles = d.splitFiles,
-      extensibleEnums = d.extensibleEnums,
-      excludeDeprecated = d.excludeDeprecated,
-      effect = Option(d.effect).map(_.trim),
-      abstractEffectType = d.abstractEffectType,
-      preserveInputNames = d.preserveInputNames,
-      addDerives = d.addDerives,
-      envForDerives = Option(d.envForDerives).map(_.trim),
-      scalarMappings = d.scalarMappings.asScala.toSeq.sortBy(_._1),
-      imports = d.imports.asScala.toSeq.map(_.trim).filter(_.nonEmpty),
-      enableFmt = d.enableFmt,
-      scalafmtPath = Option(d.scalafmtPath).map(_.trim)
+      genType = m.genType.toString,
+      packageName = m.packageName.trim,
+      clientName = Option(m.clientName).map(_.trim),
+      genView = m.genView,
+      splitFiles = m.splitFiles,
+      extensibleEnums = m.extensibleEnums,
+      excludeDeprecated = m.excludeDeprecated,
+      effect = Option(m.effect).map(_.trim),
+      abstractEffectType = m.abstractEffectType,
+      preserveInputNames = m.preserveInputNames,
+      addDerives = m.addDerives,
+      envForDerives = Option(m.envForDerives).map(_.trim),
+      scalarMappings = m.scalarMappings.asScala.toSeq.sortBy(_._1),
+      imports = m.imports.asScala.toSeq.map(_.trim).filter(_.nonEmpty),
+      enableFmt = m.enableFmt,
+      scalafmtPath = Option(m.scalafmtPath).map(_.trim)
     )
 
   /** `base`, with each field that `o` sets replaced. */

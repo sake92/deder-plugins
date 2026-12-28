@@ -12,13 +12,14 @@ class Openapi4sPlugin extends P.DederPlugin {
 }
 
 class Openapi4sPluginConfig {
-  defaults: ModuleDefaults = new {}
-  modules: Mapping<String, ModuleOverride> = new Mapping {
-    default = (key) -> new ModuleOverride {}
-  }
+  /// Settings shared by all modules.
+  defaults: ModuleConfig = new {}
+  /// Settings of single modules, by module id. Each entry starts from `defaults`: `["app"] { ... }` changes only
+  /// what it sets, and adds to listings and mappings. Replace those with `new Listing { ... }` or `new Mapping { ... }`.
+  modules: Mapping<String, ModuleConfig> = new { default = (_) -> defaults }
 }
 
-class ModuleDefaults {
+class ModuleConfig {
   enabled: Boolean = true
   basePackage: String = ""
   models: String = "tupson"
@@ -32,21 +33,6 @@ class ModuleDefaults {
   /// Arguments appended as is to the OpenAPI4s CLI command, e.g. `new { "--enumFallback" }`,
   /// for CLI options this plugin has no dedicated field for.
   extraArgs: Listing<String> = new {}
-}
-
-class ModuleOverride {
-  enabled: Boolean? = null
-  basePackage: String? = null
-  models: String? = null
-  framework: String? = null
-  client: String? = null
-  validation: String? = null
-  tags: Listing<String>? = null
-  input: String? = null
-  targetDir: String? = null
-  version: String? = null
-  /// Replaces (does not extend) `defaults.extraArgs` when set.
-  extraArgs: Listing<String>? = null
 }
 
 config: Openapi4sPluginConfig = new {}

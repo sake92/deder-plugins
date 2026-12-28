@@ -4,8 +4,8 @@ import "@protobuf/ProtobufPlugin.pkl" as PB
 
 plugins {
   new PB.ProtobufPlugin {
-    config = new {
-      defaults = new  {
+    config {
+      defaults {
         builtins {
           new  {
             name = "java"

@@ -9,7 +9,7 @@ import java.util.{Map as JMap, List as JList}
 class SourcegenGenerationTasksSuite extends munit.FunSuite:
 
   def makeConfig(): Sourcegen.SourcegenPluginConfig =
-    val defaults = Sourcegen.ModuleDefaults(
+    val defaults = Sourcegen.ModuleConfig(
       true, JList.of(), "deder/sourcegen", null, "main", JMap.of()
     )
     new Sourcegen.SourcegenPluginConfig(defaults, JMap.of())
