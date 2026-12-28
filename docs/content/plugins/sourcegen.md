@@ -10,7 +10,7 @@ layout: page.html
 
 Generates source code before module compilation using user-written Scala scripts.
 
-Place scripts in `<module-root>/deder/sourcegen/` with a `@main` entry point. Scripts are compiled and executed independently — they don't require the module to compile first.
+Place scripts in `<module-root>/deder/sourcegen/` with a `@main` entry point. Scripts are compiled and executed independently — they don't require the module to compile first. Each `@main` runs in its own JVM, in the project root, and what it prints is shown in the build's output. A script that throws or exits with another code than 0 fails the build.
 
 Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)):
 
@@ -107,4 +107,5 @@ The `config` object mirrors the user's `extra` mapping from the Pkl config.
 ## Tasks
 
 - `sourcegenDiscoverScripts` — discovers `.scala` files in the scripts directory
+- `sourcegenConfig` — a hash of the module's merged config; it exists so that a config change runs the scripts again
 - `sourcegenGenerate` (source generator) — compiles and runs scripts, writes generated sources

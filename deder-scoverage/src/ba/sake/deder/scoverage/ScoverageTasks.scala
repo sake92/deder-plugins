@@ -34,15 +34,35 @@ object ScoverageTasks {
   private val Category = "Coverage"
 
   def all(config: Scoverage.ScoveragePluginConfig, core: CoreTasks): Seq[PluginTask[?]] = {
-    val compile = compileTask(config, core)
+    val compileConfig = configTask(config)
+    val compile = compileTask(config, compileConfig, core)
     val test = testTask(compile, core)
-    Seq(compile, test, reportTask(config, compile, test))
+    Seq(compileConfig, compile, test, reportTask(config, compile, test))
   }
+
+  /** The plugin config is not an input Deder tracks: the cached instrumented compile depends on this task, so it runs
+    * again when the config changes.
+    */
+  def configTask(config: Scoverage.ScoveragePluginConfig): PluginTask[String] =
+    TaskBuilder[String]("scoverageConfig")
+      .withDescription("The scoverage plugin config that changes the instrumented classes")
+      .withCategory(Category)
+      .withSupportedModuleTypes(Set(ModuleType.SCALA, ModuleType.SCALA_TEST))
+      .build(ctx => compileSettings(ScoverageConfigNormalizer.normalize(ctx.module.id, config)))
+
+  /** Without the minimums: only the report uses them. */
+  private[scoverage] def compileSettings(resolved: ResolvedScoverageConfig): String =
+    s"enabled=${resolved.enabled} scoverageVersion=${resolved.scoverageVersion} " +
+      s"excludedPackages=${resolved.excludedPackages} excludedFiles=${resolved.excludedFiles}"
 
   /** On a Scala module: compiles it with instrumentation. On any module: collects the instrumented modules it depends
     * on, so a test module gets every module its tests cover.
     */
-  def compileTask(config: Scoverage.ScoveragePluginConfig, core: CoreTasks): PluginTask[Seq[InstrumentedModule]] =
+  def compileTask(
+      config: Scoverage.ScoveragePluginConfig,
+      compileConfig: TaskRef[String],
+      core: CoreTasks
+  ): PluginTask[Seq[InstrumentedModule]] =
     TaskBuilder[Seq[InstrumentedModule]]("scoverageCompile")
       .withDescription("Compile the module with scoverage instrumentation, into its own directory")
       .withCategory(Category)
@@ -56,8 +76,9 @@ object ScoverageTasks {
       .dependsOn(core.scalacOptions)
       .dependsOn(core.scalacPlugins)
       .dependsOn(core.javaHome)
+      .dependsOn(compileConfig)
       .buildCached { ctx =>
-        val (sourceDirs, sourceFiles, classesDir, compileClasspath, scalaVersion, scalacOptions, scalacPlugins, javaHome) =
+        val (sourceDirs, sourceFiles, classesDir, compileClasspath, scalaVersion, scalacOptions, scalacPlugins, javaHome, _) =
           ctx.depResults
         val moduleConfig = ScoverageConfigNormalizer.normalize(ctx.module.id, config)
         val sources = sourceFiles.filter(p => p.ext == "scala" || p.ext == "java")

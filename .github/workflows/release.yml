@@ -11,11 +11,35 @@ env:
   DEDER_SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
 
 jobs:
+  # Only the plugins whose schema has this release's version as its default are published, see CONTRIBUTING.md.
+  # Maven Central limits releases per month, and every plugin counts as one.
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      plugins: ${{ steps.plan.outputs.plugins }}
+      pkl-packages: ${{ steps.plan.outputs.pkl-packages }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - uses: VirtusLab/scala-cli-setup@v1.20
+        with:
+          scala-cli-version: 1.20.0
+      - id: plan
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          plugins=$(scala-cli scripts/release.scala -- list "$version")
+          pkl_packages=$(scala-cli scripts/release.scala -- list "$version" --with-snapshot-only)
+          echo "plugins=${plugins//$'\n'/ }" | tee -a "$GITHUB_OUTPUT"
+          echo "pkl-packages=${pkl_packages//$'\n'/ }" | tee -a "$GITHUB_OUTPUT"
   tests:
+    needs: [ plan ]
     uses: ./.github/workflows/ci.yml
   publish:
     runs-on: ubuntu-latest
-    needs: [ tests ]
+    needs: [ plan, tests ]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -29,33 +53,29 @@ jobs:
       - name: Install deder
         run: |
           brew install sake92/tap/deder
-      # Maven Central limits releases per month, and every plugin counts as one.
-      # Only the plugins used in sake92 projects are released, the others are published only as snapshots (see ci.yml).
-      # Keep in sync with the "Snapshot-only plugins" list in docs/content/index.md
       - name: Publish
+        env:
+          PLUGINS: ${{ needs.plan.outputs.plugins }}
         run: |
-          deder exec -t publish \
-            -m deder-build-info \
-            -m deder-flyway \
-            -m deder-microbench \
-            -m deder-mima \
-            -m deder-openapi4s \
-            -m deder-packager \
-            -m deder-pkl \
-            -m deder-squery
+          args=()
+          for plugin in $PLUGINS; do args+=(-m "$plugin"); done
+          deder exec -t publish "${args[@]}"
 
-  # Every plugin's config schema as the Pkl package package://sake92.github.io/deder-plugins/pkl/<name>@<version>
-  # (see PluginPklProject.pkl). The files are split: the zips go to the GitHub release v<version>, the metadata is
-  # committed to docs/static/pkl/ on main, where GitHub Pages serves it at the package URI (the docs deploy runs after
-  # this workflow). A published package never changes: users' lock files pin its checksum.
+  # The config schemas of the released plugins (and of those without a release yet), each as the Pkl package
+  # package://sake92.github.io/deder-plugins/pkl/<name>@<version> (see PluginPklProject.pkl).
+  # The files are split: the zips go to the GitHub release v<version>, the metadata is committed to docs/static/pkl/
+  # on main, where GitHub Pages serves it at the package URI (the docs deploy runs after this workflow).
+  # A published package never changes: users' lock files pin its checksum.
   pkl-packages:
     runs-on: ubuntu-latest
-    needs: [ publish ]
+    needs: [ plan, publish ]
     permissions:
       contents: write
     env:
       PKL_VERSION: 0.32.2
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PLUGINS: ${{ needs.plan.outputs.plugins }}
+      PKL_PACKAGES: ${{ needs.plan.outputs.pkl-packages }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -67,14 +87,16 @@ jobs:
           curl -fL "https://github.com/apple/pkl/releases/download/$PKL_VERSION/pkl-linux-amd64" -o "$RUNNER_TEMP/pkl"
           chmod +x "$RUNNER_TEMP/pkl"
           # also runs each package's checks
-          DEDER_PLUGINS_PKL_VERSION="$VERSION" "$RUNNER_TEMP/pkl" project package --output-path "$RUNNER_TEMP/pkl-packages" deder-*/pkl
+          dirs=()
+          for plugin in $PKL_PACKAGES; do dirs+=("$plugin/pkl"); done
+          DEDER_PLUGINS_PKL_VERSION="$VERSION" "$RUNNER_TEMP/pkl" project package --output-path "$RUNNER_TEMP/pkl-packages" "${dirs[@]}"
           ls "$RUNNER_TEMP/pkl-packages"
       - name: Upload the zips to the GitHub release
         run: |
           tag="v$VERSION"
           if ! gh release view "$tag" > /dev/null 2>&1; then
             gh release create "$tag" --verify-tag --title "$tag" \
-              --notes "Deder plugins $VERSION. The zips are the plugins' Pkl packages: see https://sake92.github.io/deder-plugins/"
+              --notes "Released plugins: ${PLUGINS// /, }. The zips are the plugins' Pkl packages: see https://sake92.github.io/deder-plugins/"
           fi
           # a re-run only uploads what is missing: published assets are never replaced
           existing=$(gh release view "$tag" --json assets -q '.assets[].name')

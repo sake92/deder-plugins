@@ -68,7 +68,7 @@ private[owasp] object OwaspTask {
               OwaspTask.synchronized {
                 val lock = channel.lock()
                 try {
-                  val result = os.proc(cmd).call(cwd = ctx.projectRoot, stdout = os.Inherit, stderr = os.Inherit, check = false)
+                  val result = runLogged(cmd, ctx.projectRoot, ctx.log.info)
                   if result.exitCode != 0 then throw new RuntimeException(s"OWASP Dependency-Check exited with code ${result.exitCode}; reports: $report")
                 } finally lock.release()
               }
@@ -76,6 +76,12 @@ private[owasp] object OwaspTask {
             s"OWASP Dependency-Check reports: $report"
         }
       }
+
+  /** Runs the command and logs its output line by line, as it comes: a first scan takes minutes. The Deder server runs
+    * it, so an inherited output would only go to the server's log.
+    */
+  private[owasp] def runLogged(command: Seq[String], cwd: os.Path, log: String => Unit): os.CommandResult =
+    os.proc(command).call(cwd = cwd, stdout = os.ProcessOutput.Readlines(log), mergeErrIntoOut = true, check = false)
 
   /** Why the scan does not run for a module, if it does not: a module without dependency jars has nothing to scan. */
   def skipReason(config: ScanConfig, moduleId: String, jars: Seq[os.Path]): Option[String] =

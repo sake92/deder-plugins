@@ -45,6 +45,7 @@ private[protoc] object ExecutableResolverSupport {
         val wrapper = createJvmWrapper(
           workspace = workspace,
           wrapperName = defaultCommand,
+          javaBin = os.Path(sys.props("java.home")) / "bin" / "java",
           classpath = jars,
           mainClass = mainClass,
           jvmArgs = spec.jvmArgs
@@ -91,25 +92,29 @@ private[protoc] object ExecutableResolverSupport {
         } finally zip.close()
     }
 
-  private def createJvmWrapper(
+  /** protoc starts a plugin as a single executable without arguments, so a JVM plugin needs a script. */
+  private[protoc] def createJvmWrapper(
       workspace: os.Path,
       wrapperName: String,
+      javaBin: os.Path,
       classpath: Seq[os.Path],
       mainClass: String,
       jvmArgs: Seq[String]
   ): os.Path = {
     val wrapper = workspace / wrapperName
     val classpathText = classpath.map(_.toString).mkString(java.io.File.pathSeparator)
-    val command = Seq("java") ++ jvmArgs ++ Seq("-cp", classpathText, mainClass, "\"$@\"")
+    val command = (Seq(javaBin.toString) ++ jvmArgs ++ Seq("-cp", classpathText, mainClass)).map(shellQuote)
     val script =
-      s"""#!/usr/bin/env bash
-         |set -euo pipefail
-         |exec ${command.mkString(" ")}
+      s"""#!/bin/sh
+         |exec ${command.mkString(" ")} "$$@"
          |""".stripMargin
     os.write.over(wrapper, script, createFolders = true)
     ensureExecutable(wrapper)
     wrapper
   }
+
+  private def shellQuote(value: String): String =
+    "'" + value.replace("'", "'\\''") + "'"
 
   private def ensureExecutable(path: os.Path): Unit =
     if os.exists(path) then

@@ -119,7 +119,7 @@ Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... 
 | `version` | version of the module's `pomSettings`, if any | Version in the package name. Without one the package is just `<name>`. |
 | `mainClass` | the module's main class | Main class the launchers run. |
 | `jvmOptions` | `{}` | JVM options the launchers pass to `java`, before `JAVA_OPTS`. |
-| `mappings` | `{}` | Extra files and directories: path relative to the module root, to path in the package. |
+| `mappings` | `{}` | Extra files and directories: path relative to the module root, to path in the package. Files get the usual permissions there, so everyone can read them: the plugin warns about private ones (e.g. mode `600`). |
 | `extraClasspath` | `{}` | Paths in the package on the classpath before the JARs, e.g. `"conf"`. See [Classpath](#classpath). |
 | `extraLaunchers` | `{}` | More launchers: name to main class. |
 | `launcherEnv` | `{}` | Environment variables the launchers set when not set already. |
@@ -154,17 +154,19 @@ The package installs:
 - the staged application in `/usr/share/<name>`, with a link in `/usr/bin` for each launcher (the `.bat` launchers are left out),
 - its `conf/` directory in `/etc/<name>`, linked from `/usr/share/<name>/conf`. Files in `/etc` are conffiles: `dpkg` keeps your changes to them on upgrade.
 
+In the package version, the `-` before a pre-release part is a `~`: `1.0.0-SNAPSHOT` becomes `1.0.0~SNAPSHOT`. `dpkg` sorts that before `1.0.0`, so the release upgrades it.
+
 It depends on `java17-runtime-headless`, which OpenJDK 17 and every newer OpenJDK package provide; set `debianDepends` for something else. A bundled runtime (`jlink`) is included only when the package is built on Linux: the package is then for that architecture and depends on no Java. Built elsewhere, the runtime is left out with a warning.
 
 ### Server applications
 
 With `serverApp = true`, the application is installed as a systemd service, like sbt-native-packager's Java server archetype:
 
-- a system user and group (`serverUser`, default the package name), created on install,
+- a system user and group (`serverUser`, default the package name), created on install if they do not exist,
 - `/usr/lib/systemd/system/<name>.service`, which runs the launcher as that user in `/usr/share/<name>`, restarts it on failure and reads its environment from `/etc/default/<name>` (a conffile, e.g. for `JAVA_OPTS`),
 - `/var/log/<name>`, owned by the user and linked from `/usr/share/<name>/logs`.
 
-On install the service is enabled and (re)started, and on removal stopped and disabled, when systemd is running (not in most containers). Purging the package also deletes the log directory, the user and the group.
+On install the service is enabled, and started when systemd is running (not in most containers). An upgrade restarts it, but keeps a service disabled that you disabled with `systemctl disable`. On removal it is stopped. Purging the package also deletes the log directory. The user and the group stay, as other packages or files may use them; delete them with `userdel` if you don't need them.
 
 | Field | Default | Purpose |
 |-------|---------|---------|

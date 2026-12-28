@@ -10,7 +10,7 @@ class BuildInfoPluginImpl extends DederPlugin {
     try {
       val pluginModule = params.evaluateConfig("BuildInfoPlugin.pkl", classOf[Buildinfo])
       val config = pluginModule.config
-      val generator = BuildInfoGenerationTasks.sourceGeneratorTask(config)
+      val generator = BuildInfoGenerationTasks.sourceGeneratorTask(config, params.coreTasks.publishCoordinates)
       Right(PluginSetup(Seq(generator)))
     } catch {
       case error: Exception =>

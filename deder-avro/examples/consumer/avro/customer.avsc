@@ -1,0 +1,9 @@
+{
+  "type": "record",
+  "name": "Customer",
+  "namespace": "example.shop",
+  "fields": [
+    { "name": "name", "type": "string" },
+    { "name": "tags", "type": { "type": "array", "items": "string" }, "default": [] }
+  ]
+}

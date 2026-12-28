@@ -1,0 +1,86 @@
+module ba.sake.deder.plugins.avro
+
+import "@deder/DederPlugins.pkl" as P
+
+class AvroPlugin extends P.DederPlugin {
+  id = "avro"
+  version: String = "0.9.1-SNAPSHOT"
+  deps {
+    "ba.sake::deder-avro:\(version)"
+  }
+  config: AvroPluginConfig = new {}
+}
+
+class AvroPluginConfig {
+  defaults: ModuleDefaults = new {}
+  modules: Mapping<String, ModuleOverride> = new Mapping {
+    default = (key) -> new ModuleOverride {}
+  }
+}
+
+/// `standard`: plain case classes. `specific`: case classes that extend Avro's `SpecificRecordBase` (needs avro).
+typealias Format = "standard" | "specific"
+
+class ModuleDefaults {
+  enabled: Boolean = true
+  /// avrohugger version, the code generator.
+  avrohuggerVersion: String(!isEmpty) = "2.19.0"
+  /// Directories with Avro files (`.avsc`, `.avdl`, `.avpr`, and `.avro` data files), relative to the module root.
+  /// Empty means `avro`, or `src/main/avro` (`src/test/avro`) for modules with the Maven layout.
+  inputDirs: Listing<String> = new {}
+  /// Kind of the generated classes.
+  format: Format = "standard"
+  /// Packages for Avro namespaces, e.g. `["com.example.events"] = "example.model"`.
+  /// A `*` at the end of a namespace matches all namespaces with that prefix. Others keep their namespace as package.
+  namespaceMapping: Mapping<String, String> = new {}
+  /// Scala types of Avro types.
+  types: ScalaTypes = new {}
+}
+
+/// Scala types of Avro types, with avrohugger's names. Unset means avrohugger's default for the format.
+class ScalaTypes {
+  /// Default: `ScalaCaseClass`. `ScalaCaseClassWithSchema` adds the schema to the companion object (needs avro).
+  recordType: ("ScalaCaseClass" | "ScalaCaseClassWithSchema")? = null
+  /// Default: `ScalaCaseClassWrapper`. `ScalaCaseClassWrapperWithSchema` adds the schema to the companion object (needs avro).
+  fixedType: ("ScalaCaseClassWrapper" | "ScalaCaseClassWrapperWithSchema")? = null
+  /// Default: `ScalaEnumeration`, or `JavaEnum` for `specific`, which supports only `JavaEnum` and `EnumAsScalaString`.
+  enumType: ("ScalaEnumeration" | "JavaEnum" | "ScalaCaseObjectEnum" | "EnumAsScalaString" | "Scala3Enum")? = null
+  /// Unions, besides `Option` for `null` and one type. Default: `OptionEitherShapelessCoproduct`, an `Either` for two
+  /// types and a shapeless `Coproduct` (needs shapeless 2) for more. `OptionScala3UnionType` is for Scala 3.
+  unionType: ("OptionEitherShapelessCoproduct" | "OptionShapelessCoproduct" | "OptionalShapelessCoproduct" | "OptionScala3UnionType")? = null
+  /// Default: `ScalaSeq`.
+  arrayType: ("ScalaSeq" | "ScalaList" | "ScalaVector" | "ScalaArray")? = null
+  /// Default: `NoTypeGenerated`. `ScalaADT` makes the types of a protocol (`.avdl`, `.avpr`) extend a sealed trait.
+  protocolType: ("NoTypeGenerated" | "ScalaADT")? = null
+  /// Default: `ScalaBigDecimal`. `ScalaBigDecimalWithPrecision` tags it with precision and scale (needs shapeless 2).
+  decimalType: ("ScalaBigDecimal" | "ScalaBigDecimalWithPrecision")? = null
+  /// Rounding of decimals to the scale of their schema. Unset means none: a value with more digits fails.
+  decimalRoundingMode: ("UP" | "DOWN" | "CEILING" | "FLOOR" | "HALF_UP" | "HALF_DOWN" | "HALF_EVEN" | "UNNECESSARY")? = null
+  /// Default: `JavaTimeLocalDate`. `UnderlyingPrimitive`, here and below, keeps Avro's `Int` or `Long`.
+  dateType: ("JavaTimeLocalDate" | "JavaSqlDate" | "UnderlyingPrimitive")? = null
+  /// Default: `JavaTimeLocalTime`.
+  timeMillisType: ("JavaTimeLocalTime" | "JavaSqlTime" | "UnderlyingPrimitive")? = null
+  /// Default: `JavaTimeLocalTime`.
+  timeMicrosType: ("JavaTimeLocalTime" | "UnderlyingPrimitive")? = null
+  /// Default: `JavaTimeInstant`.
+  timestampMillisType: ("JavaTimeInstant" | "JavaSqlTimestamp" | "UnderlyingPrimitive")? = null
+  /// Default: `JavaTimeZonedDateTime`.
+  timestampMicrosType: ("JavaTimeZonedDateTime" | "UnderlyingPrimitive")? = null
+  /// Default: `JavaTimeLocalDateTime`.
+  localTimestampMillisType: ("JavaTimeLocalDateTime" | "UnderlyingPrimitive")? = null
+  /// Default: `JavaTimeLocalDateTime`.
+  localTimestampMicrosType: ("JavaTimeLocalDateTime" | "UnderlyingPrimitive")? = null
+}
+
+/// Each field set here replaces (does not extend) the matching field of `defaults`.
+/// The fields of `types` are replaced one by one.
+class ModuleOverride {
+  enabled: Boolean? = null
+  avrohuggerVersion: String(!isEmpty)? = null
+  inputDirs: Listing<String>? = null
+  format: Format? = null
+  namespaceMapping: Mapping<String, String>? = null
+  types: ScalaTypes = new {}
+}
+
+config: AvroPluginConfig = new {}

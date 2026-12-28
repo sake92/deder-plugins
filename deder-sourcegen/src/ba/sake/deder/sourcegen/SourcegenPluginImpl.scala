@@ -13,11 +13,12 @@ class SourcegenPluginImpl extends DederPlugin:
       val config = pluginModule.config
 
       val discoverTask = SourcegenGenerationTasks.scriptSourceFilesTask(config)
+      val configTask = SourcegenGenerationTasks.configTask(config)
       val generateTask = SourcegenGenerationTasks.sourceGeneratorTask(
-        config, discoverTask, params.coreTasks.allDependencies
+        config, discoverTask, configTask, params.coreTasks.allDependencies
       )
 
-      Right(PluginSetup(Seq(discoverTask, generateTask)))
+      Right(PluginSetup(Seq(discoverTask, configTask, generateTask)))
     catch
       case error: Exception =>
         Left(s"Failed to initialize sourcegen plugin config: ${error.getMessage}")

@@ -15,10 +15,12 @@ local const versions = new {
   mima = "1.2.1"
   missinglink = "0.2.11"
   twirl = "2.0.9"
+  play = "3.0.12"
   caliban = "3.2.1"
+  avrohugger = "2.19.0"
   // missinglink-core brings ASM 9.6, which cannot read class files of JDK 23+
   asm = "9.11.1"
-  // Must match the Pkl version of dederPluginApi: deder-pkl tests run this code generator
+  // Must match the Pkl version of dederPluginApi: deder-pkl uses this parser, its tests run this code generator
   pkl = "0.32.2"
 }
 // Snapshot dependencies (e.g. of deder-plugin-api) are published to Sonatype Central Snapshots
@@ -335,7 +337,11 @@ local const pklModules =
     id = "deder-pkl"
     layout = "default"
     template = (pluginModuleBase) {
-      deps { "ba.sake::deder-plugin-api:\(versions.dederPluginApi)" }
+      deps {
+        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
+        // Finds the imports. The Deder server shares its own with plugins.
+        "org.pkl-lang:pkl-parser:\(versions.pkl)"
+      }
       pomSettings = pom("deder-pkl", "Deder Pkl Plugin", "Deder plugin for generating Java bindings from Pkl modules")
       publish = true
       publishTo = publishRepo
@@ -508,6 +514,28 @@ local const twirlModules =
     }
   }.get
 
+local const playModules =
+  new CreateScalaModules {
+    root = "deder-play"
+    id = "deder-play"
+    layout = "default"
+    template = (pluginModuleBase) {
+      deps {
+        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
+      }
+      pomSettings = pom("deder-play", "Deder Play Plugin", "Deder plugin for Play Framework applications")
+      publish = true
+      publishTo = publishRepo
+    }
+    testTemplate = (template.asTest()) {
+      deps {
+        "org.scalameta::munit:\(versions.munit)"
+        // The tests run the routes compiler from the test classpath
+        "org.playframework::play-routes-compiler:\(versions.play)"
+      }
+    }
+  }.get
+
 local const calibanModules =
   new CreateScalaModules {
     root = "deder-caliban"
@@ -528,6 +556,28 @@ local const calibanModules =
       deps {
         "org.scalameta::munit:\(versions.munit)"
       }
+    }
+  }.get
+
+local const avroModules =
+  new CreateScalaModules {
+    root = "deder-avro"
+    id = "deder-avro"
+    layout = "default"
+    template = (pluginModuleBase) {
+      deps {
+        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
+        // Only for AvroWorker, which runs in its own JVM with avrohugger of the module's avrohuggerVersion.
+        // Not in compileOnlyDeps, for the same reason as in deder-caliban
+        "com.julianpeeters::avrohugger-core:\(versions.avrohugger)"
+        "com.julianpeeters::avrohugger-filesorter:\(versions.avrohugger)"
+      }
+      pomSettings = pom("deder-avro", "Deder Avro Plugin", "Deder plugin for generating Scala code from Avro schemas")
+      publish = true
+      publishTo = publishRepo
+    }
+    testTemplate = (template.asTest()) {
+      deps { "org.scalameta::munit:\(versions.munit)" }
     }
   }.get
 
@@ -552,5 +602,7 @@ modules {
   ...smithy4sModules.all
   ...missinglinkModules.all
   ...twirlModules.all
+  ...playModules.all
   ...calibanModules.all
+  ...avroModules.all
 }
