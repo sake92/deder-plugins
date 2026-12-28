@@ -9,7 +9,7 @@ class SourcegenPluginImpl extends DederPlugin:
 
   override def init(params: PluginContext): Either[String, PluginSetup] =
     try
-      val pluginModule = params.evaluateConfig("SourcegenPlugin.pkl", classOf[Sourcegen])
+      val pluginModule = params.evaluateConfig(classOf[Sourcegen])
       val config = pluginModule.config
 
       val discoverTask = SourcegenGenerationTasks.scriptSourceFilesTask(config)

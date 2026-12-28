@@ -8,7 +8,7 @@ class Smithy4sPluginImpl extends DederPlugin {
 
   override def init(params: PluginContext): Either[String, PluginSetup] =
     try {
-      val config = params.evaluateConfig("Smithy4sPlugin.pkl", classOf[Smithy4s]).config
+      val config = params.evaluateConfig(classOf[Smithy4s]).config
       val sourceFiles = Smithy4sTasks.sourceFilesTask(config)
       val codegenConfig = Smithy4sTasks.configTask(config)
       val sourceGenerator =

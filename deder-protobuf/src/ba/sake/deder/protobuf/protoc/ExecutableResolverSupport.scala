@@ -1,6 +1,6 @@
 package ba.sake.deder.protobuf.protoc
 
-import ba.sake.deder.plugin.{Dependency, TaskContext}
+import ba.sake.deder.plugin.{Dependency, FetchRequest, TaskContext}
 import ba.sake.deder.config.DederProject.{DederModule, ScalaModule}
 import ba.sake.deder.protobuf.config.ResolverSpec
 import scala.util.Try
@@ -28,7 +28,7 @@ private[protoc] object ExecutableResolverSupport {
         )
         val declaration = binaryDeclaration(dependency, classifier)
         val fetched = ctx
-          .fetchDependencies(Seq(Dependency(declaration, scalaVersion(ctx.module))))
+          .fetchDependencies(FetchRequest(Seq(Dependency(declaration, scalaVersion(ctx.module)))))
           .find(_.last.endsWith(s".${classifier.binaryExtension}"))
           .getOrElse(throw IllegalStateException(s"Failed to fetch binary artifact $declaration"))
         val executable = materializeExecutable(fetched, spec.executableSubpath, workspace / defaultCommand)
@@ -41,7 +41,7 @@ private[protoc] object ExecutableResolverSupport {
         val mainClass = spec.mainClass.getOrElse(
           throw IllegalArgumentException(s"Resolver kind 'jvm-maven' requires a mainClass for $defaultCommand")
         )
-        val jars = ctx.fetchDependencies(Seq(Dependency(dependency, scalaVersion(ctx.module))))
+        val jars = ctx.fetchDependencies(FetchRequest(Seq(Dependency(dependency, scalaVersion(ctx.module)))))
         val wrapper = createJvmWrapper(
           workspace = workspace,
           wrapperName = defaultCommand,

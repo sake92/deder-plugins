@@ -8,7 +8,7 @@ class BuildInfoPluginImpl extends DederPlugin {
 
   override def init(params: PluginContext): Either[String, PluginSetup] =
     try {
-      val pluginModule = params.evaluateConfig("BuildInfoPlugin.pkl", classOf[Buildinfo])
+      val pluginModule = params.evaluateConfig(classOf[Buildinfo])
       val config = pluginModule.config
       val configTask = BuildInfoGenerationTasks.configTask(config)
       val generator =

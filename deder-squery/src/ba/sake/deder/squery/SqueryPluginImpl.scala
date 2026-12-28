@@ -8,7 +8,7 @@ class SqueryPluginImpl extends DederPlugin {
 
   override def init(params: PluginContext): Either[String, PluginSetup] =
     try {
-      val pluginModule = params.evaluateConfig("SqueryPlugin.pkl", classOf[Squery])
+      val pluginModule = params.evaluateConfig(classOf[Squery])
       val configTask = SqueryGenerationTask.configTask(pluginModule.config)
       Right(PluginSetup(Seq(configTask, SqueryGenerationTask.make(pluginModule.config, configTask))))
     } catch {

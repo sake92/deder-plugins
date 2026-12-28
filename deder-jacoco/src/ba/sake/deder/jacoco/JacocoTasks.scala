@@ -55,10 +55,10 @@ object JacocoTasks {
       .dependsOn(core.sources)
       .dependsOn(configTask)
       .build { ctx =>
-        val (classesDir, sourceDirs, _) = ctx.depResults
+        val (compiled, sourceDirs, _) = ctx.depResults
         val moduleConfig = JacocoConfigNormalizer.normalize(ctx.module.id, config)
         val own = Option.when(!TestModuleTypes(ctx.module.`type`) && moduleConfig.enabled)(
-          CoveredModule(ctx.module.id, classesDir, sourceDirs, moduleConfig.includes, moduleConfig.excludes)
+          CoveredModule(ctx.module.id, compiled.classesDir, sourceDirs, moduleConfig.includes, moduleConfig.excludes)
         )
         (own.toSeq ++ ctx.transitiveResults.flatten.flatten).distinctBy(_.moduleId)
       }
@@ -79,7 +79,11 @@ object JacocoTasks {
         val agent = JacocoAgent.extract(ctx.out)
         val execFile = ctx.out / "jacoco.exec"
         os.remove(execFile, checkExists = false)
-        val results = ctx.runTests(tests, runClasspath, ctx.args, Seq(JacocoAgent.jvmOption(agent, execFile)))
+        val results = ctx.runTests(
+          TestRequest(tests, runClasspath)
+            .withArgs(ctx.args)
+            .withExtraJvmOptions(Seq(JacocoAgent.jvmOption(agent, execFile)))
+        )
         if !results.success then
           throw RuntimeException(s"${results.failed + results.errors} of ${results.total} test(s) failed")
         if !os.exists(execFile) then throw RuntimeException(s"The JaCoCo agent wrote no execution data to $execFile")

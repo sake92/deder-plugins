@@ -45,8 +45,8 @@ private[openapi4s] object Openapi4sGenerationTask:
 
             val scalaVersion = ctx.module.asInstanceOf[ScalaModule].scalaVersion
             // The CLI runs in a separate JVM and its jars never enter the consumer compile classpath.
-            val cliJars = ctx.fetchDependencies(
-              Seq(Dependency(s"ba.sake:openapi4s-cli_2.13:${settings.version}", scalaVersion)))
+            val cliJars = ctx.fetchDependencies(FetchRequest(
+              Seq(Dependency(s"ba.sake:openapi4s-cli_2.13:${settings.version}", scalaVersion))))
             val args = Seq(
               "--models", settings.models,
               "--url", inputPath.fold(input)(_.toNIO.toUri.toString),

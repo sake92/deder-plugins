@@ -8,7 +8,7 @@ class PlayPluginImpl extends DederPlugin {
 
   override def init(params: PluginContext): Either[String, PluginSetup] =
     try {
-      val config = params.evaluateConfig("PlayPlugin.pkl", classOf[Play]).config
+      val config = params.evaluateConfig(classOf[Play]).config
       val playConfig = PlayTasks.configTask(config)
       val routesFiles = PlayTasks.routesFilesTask(config)
       val routes = PlayTasks.routesTask(config, routesFiles, playConfig, params.coreTasks.allDependencies)

@@ -34,7 +34,7 @@ object MissinglinkTasks {
       .dependsOn(core.runClasspath)
       .dependsOn(configTask)
       .build { ctx =>
-        val (classes, classpath, _) = ctx.depResults
+        val (compiled, classpath, _) = ctx.depResults
         val moduleId = ctx.module.id
         val resolved = MissinglinkConfigNormalizer.normalize(moduleId, config)
         if !resolved.enabled then {
@@ -42,7 +42,7 @@ object MissinglinkTasks {
           ctx.log.info(msg)
           msg
         } else {
-          val result = MissinglinkChecker.check(classes, classpath, resolved, msg => ctx.log.debug(msg))
+          val result = MissinglinkChecker.check(compiled.classesDir, classpath, resolved, msg => ctx.log.debug(msg))
           result.filterNotes.foreach(n => ctx.log.info(n))
           val count = result.conflicts.size
           if count == 0 then {

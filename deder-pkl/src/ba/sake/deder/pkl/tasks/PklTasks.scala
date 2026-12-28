@@ -71,9 +71,9 @@ object PklTasks {
           GeneratedOutput.syncDir(ctx.out / "missing", sourcesOut)
           GeneratedOutput.syncDir(ctx.out / "missing", resourcesOut)
         } else {
-          val classpath = ctx.fetchDependencies(
+          val classpath = ctx.fetchDependencies(FetchRequest(
             Seq(Dependency(CodegenCommandBuilder.dependency(resolved.pklVersion), scalaVersion(ctx.module)))
-          )
+          ))
           val workDir = ctx.out / "work"
           ctx.log.debug(s"Generating Java from ${sourceModules.size} Pkl module(s) with Pkl ${resolved.pklVersion}")
           val generated = CodegenRunner.run(

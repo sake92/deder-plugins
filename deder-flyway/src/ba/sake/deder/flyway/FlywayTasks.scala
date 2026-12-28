@@ -62,7 +62,7 @@ object FlywayTasks {
             val jdbcDeps = resolved.jdbcDeps.map(Dependency(_, "2.13.16"))
             val jdbcClasspath =
               if jdbcDeps.isEmpty then Seq.empty
-              else ctx.fetchDependencies(jdbcDeps)
+              else ctx.fetchDependencies(FetchRequest(jdbcDeps))
             ctx.log.info(s"Running $taskName for ${ctx.module.id}")
             val output = run(jdbcClasspath ++ moduleClasspath, resolved, method, ctx.projectRoot)
             if output.nonEmpty then ctx.log.info(output)

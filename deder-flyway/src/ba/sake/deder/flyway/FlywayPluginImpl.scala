@@ -8,7 +8,7 @@ class FlywayPluginImpl extends DederPlugin {
 
   override def init(params: PluginContext): Either[String, PluginSetup] =
     try {
-      val pluginModule = params.evaluateConfig("FlywayPlugin.pkl", classOf[Flyway])
+      val pluginModule = params.evaluateConfig(classOf[Flyway])
       val config = pluginModule.config
       val classpath = params.coreTasks.runClasspath
       Right(PluginSetup(FlywayTasks.all(config, classpath)))

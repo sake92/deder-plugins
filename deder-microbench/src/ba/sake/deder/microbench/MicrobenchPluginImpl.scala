@@ -8,7 +8,7 @@ class MicrobenchPluginImpl extends DederPlugin {
 
   override def init(params: PluginContext): Either[String, PluginSetup] =
     try {
-      val config = params.evaluateConfig("MicrobenchPlugin.pkl", classOf[Microbench])
+      val config = params.evaluateConfig(classOf[Microbench])
         .config
       val configTask = MicrobenchTasks.configTask(config)
       val generator = MicrobenchTasks.generateTask(config, configTask, params.coreTasks)

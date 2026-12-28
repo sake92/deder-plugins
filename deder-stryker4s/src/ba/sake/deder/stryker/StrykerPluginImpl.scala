@@ -10,7 +10,7 @@ class StrykerPluginImpl extends DederPlugin {
     try {
       // the oldest API with TaskContext.compile
       Class.forName("ba.sake.deder.plugin.CompileRequest")
-      val config = params.evaluateConfig("Stryker4sPlugin.pkl", classOf[Stryker4s]).config
+      val config = params.evaluateConfig(classOf[Stryker4s]).config
       Right(PluginSetup(StrykerTasks.all(config, params.coreTasks)))
     } catch {
       case _: ClassNotFoundException => Left("the stryker4s plugin needs a Deder version newer than 0.28.0")

@@ -8,7 +8,7 @@ class CalibanPluginImpl extends DederPlugin {
 
   override def init(params: PluginContext): Either[String, PluginSetup] =
     try {
-      val config = params.evaluateConfig("CalibanPlugin.pkl", classOf[Caliban]).config
+      val config = params.evaluateConfig(classOf[Caliban]).config
       val sourceFiles = CalibanTasks.sourceFilesTask(config)
       val codegenConfig = CalibanTasks.configTask(config)
       val sourceGenerator =

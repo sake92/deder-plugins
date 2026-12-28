@@ -88,7 +88,7 @@ object MimaTasks {
             val previous = previousDeclarations(moduleId, resolved, pom).map { (declaration, version) =>
               val dependency = Dependency(intransitive(declaration), scalaVersion)
               val files =
-                try ctx.fetchDependencies(Seq(dependency))
+                try ctx.fetchDependencies(FetchRequest(Seq(dependency)))
                 catch {
                   case e: Exception =>
                     throw new RuntimeException(s"Could not resolve previous artifact $declaration: ${e.getMessage}", e)

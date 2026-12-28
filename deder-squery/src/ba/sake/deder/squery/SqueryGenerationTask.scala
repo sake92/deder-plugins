@@ -34,7 +34,7 @@ object SqueryGenerationTask {
 
           val cli = Dependency(s"ba.sake:squery-cli_2.13:${resolved.squeryVersion}", "2.13.16")
           val jdbcDeps = resolved.jdbcDeps.map(Dependency(_, "2.13.16"))
-          val classpath = ctx.fetchDependencies(cli +: jdbcDeps)
+          val classpath = ctx.fetchDependencies(FetchRequest(cli +: jdbcDeps))
           ctx.log.info(s"Generating Squery sources for ${ctx.module.id}")
           run(classpath, arguments(resolved, sourceOut), ctx.out, ctx.projectRoot, ctx.log.info)
         }

@@ -68,9 +68,9 @@ private[twirl] object TwirlTasks {
           val templates =
             TwirlCodegen.collectTemplates(inputDirs(ctx.projectRoot, ctx.module, settings), settings.formats)
           val compilerClasspath =
-            ctx.fetchDependencies(
+            ctx.fetchDependencies(FetchRequest(
               Seq(Dependency(TwirlCodegen.compilerDependency(settings.twirlVersion), scalaVersion(ctx.module)))
-            )
+            ))
           try {
             val generated =
               TwirlCodegen.compile(compilerClasspath, templates, out, settings, scalaVersion(ctx.module))

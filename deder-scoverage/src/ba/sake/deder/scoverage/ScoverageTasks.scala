@@ -93,7 +93,7 @@ object ScoverageTasks {
       .dependsOn(core.javaHome)
       .dependsOn(compileConfig)
       .buildCached { ctx =>
-        val (sourceDirs, sourceFiles, classesDir, compileClasspath, scalaVersion, scalacOptions, scalacPlugins, javaHome, _) =
+        val (sourceDirs, sourceFiles, compiled, compileClasspath, scalaVersion, scalacOptions, scalacPlugins, javaHome, _) =
           ctx.depResults
         val moduleConfig = ScoverageConfigNormalizer.normalize(ctx.module.id, config)
         val sources = sourceFiles.filter(p => p.ext == "scala" || p.ext == "java")
@@ -109,14 +109,14 @@ object ScoverageTasks {
             os.makeDir.all(dataDir)
             val isScala2 = !Instrumenter.isScala3(scalaVersion)
             def fetch(declarations: Seq[String]): Seq[os.Path] =
-              ctx.fetchDependencies(declarations.map(Dependency(_, scalaVersion)))
+              ctx.fetchDependencies(FetchRequest(declarations.map(Dependency(_, scalaVersion))))
             val scoveragePlugin =
               if isScala2 then fetch(Instrumenter.scala2PluginDependencies(moduleConfig.scoverageVersion)) else Seq.empty
             val runtime =
               if isScala2 then fetch(Seq(Instrumenter.scala2RuntimeDependency(moduleConfig.scoverageVersion)))
               else Seq.empty
             // The normal classes directory provides classes of generated and Java sources, which are not instrumented.
-            val classpath = (compileClasspath ++ Seq(classesDir) ++ runtime).distinct
+            val classpath = (compileClasspath ++ Seq(compiled.classesDir) ++ runtime).distinct
             val args = Instrumenter.compilerArgs(
               scalaVersion = scalaVersion,
               config = moduleConfig,
@@ -139,7 +139,7 @@ object ScoverageTasks {
             val result = os.proc(command).call(cwd = ctx.projectRoot, check = false, mergeErrIntoOut = true)
             if result.exitCode != 0 then
               throw RuntimeException(s"Instrumented compilation failed:\n${result.out.text()}")
-            Some(InstrumentedModule(ctx.module.id, scalaVersion, moduleConfig.scoverageVersion, classesDir,
+            Some(InstrumentedModule(ctx.module.id, scalaVersion, moduleConfig.scoverageVersion, compiled.classesDir,
               instrumentedDir, dataDir, sourceDirs))
           }
         (own.toSeq ++ ctx.transitiveResults.flatten.flatten).distinctBy(_.moduleId)
@@ -164,9 +164,11 @@ object ScoverageTasks {
         val classpath = testClasspath(runClasspath, instrumented)
         val runtime = instrumented.filterNot(m => Instrumenter.isScala3(m.scalaVersion)).distinctBy(_.scalaVersion)
           .flatMap { m =>
-            ctx.fetchDependencies(Seq(Dependency(Instrumenter.scala2RuntimeDependency(m.scoverageVersion), m.scalaVersion)))
+            ctx.fetchDependencies(FetchRequest(
+              Seq(Dependency(Instrumenter.scala2RuntimeDependency(m.scoverageVersion), m.scalaVersion))
+            ))
           }
-        val results = ctx.runTests(tests, (classpath ++ runtime).distinct, ctx.args, Seq.empty)
+        val results = ctx.runTests(TestRequest(tests, (classpath ++ runtime).distinct).withArgs(ctx.args))
         if !results.success then
           throw RuntimeException(s"${results.failed + results.errors} of ${results.total} test(s) failed")
         results

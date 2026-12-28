@@ -9,7 +9,7 @@ class ProtobufPluginImpl extends DederPlugin {
 
   override def init(params: PluginContext): Either[String, PluginSetup] =
     try {
-      val pluginModule = params.evaluateConfig("ProtobufPlugin.pkl", classOf[Protobuf])
+      val pluginModule = params.evaluateConfig(classOf[Protobuf])
       val config = pluginModule.config
       val protoSourceFiles = ProtoInputTasks.protoSourceFilesTask(config)
       val configHash = ProtobufGenerationTasks.configTask(config)

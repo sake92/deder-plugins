@@ -68,9 +68,9 @@ private[avro] object AvroTasks {
         else if files.isEmpty then
           ctx.log.debug(s"No Avro files in ${settings.inputDirs.mkString(", ")}, nothing to generate")
         else {
-          val classpath = ctx.fetchDependencies(
+          val classpath = ctx.fetchDependencies(FetchRequest(
             workerDependencies(settings.avrohuggerVersion).map(Dependency(_, scalaVersion(ctx.module)))
-          ) :+ workerLocation
+          )) :+ workerLocation
           val jobFile = ctx.out / "job.properties"
           val writer = java.io.FileWriter(jobFile.toIO, java.nio.charset.StandardCharsets.UTF_8)
           try CodegenJob(files, out, scalaVersion(ctx.module), settings).toProperties.store(writer, null)

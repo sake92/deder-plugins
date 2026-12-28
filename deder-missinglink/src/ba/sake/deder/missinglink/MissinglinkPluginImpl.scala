@@ -9,7 +9,7 @@ class MissinglinkPluginImpl extends DederPlugin {
 
   override def init(params: PluginContext): Either[String, PluginSetup] =
     try {
-      val config = params.evaluateConfig("MissinglinkPlugin.pkl", classOf[Missinglink]).config
+      val config = params.evaluateConfig(classOf[Missinglink]).config
       val errors = ("" +: config.modules.keySet.asScala.toSeq)
         .flatMap(id => MissinglinkConfigNormalizer.normalize(id, config).validationErrors(id))
       if errors.nonEmpty then Left(s"Invalid missinglink plugin config: ${errors.mkString("; ")}")
