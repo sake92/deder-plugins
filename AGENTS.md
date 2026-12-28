@@ -63,6 +63,7 @@ The repo contains three Deder plugins, each in its own subdirectory:
 | `deder-play/` | `play` | Play Framework apps: compiles routes files, with the routes compiler in an isolated classloader, and serves `public/` assets |
 | `deder-caliban/` | `caliban` | Caliban GraphQL clients and server types, with caliban-codegen in a forked JVM |
 | `deder-avro/` | `avro` | Scala case classes from Avro schemas, with avrohugger in a forked JVM |
+| `deder-stryker4s/` | `stryker4s` | Mutation testing of Scala code, with Stryker4s in a forked JVM |
 
 Each plugin follows the same structure:
 - `pkl/*Plugin.pkl` — the Pkl schema users import in their `deder.pkl` (`import "@<name>/<Name>Plugin.pkl"`), published as the Pkl package `package://sake92.github.io/deder-plugins/pkl/<name>@<version>`. `pkl/PklProject` amends the shared `PluginPklProject.pkl` (which depends on the Deder config package, `@deder/DederPlugins.pkl`); commit `pkl/PklProject.deps.json` (`pkl project resolve`), code generation needs it. The release workflow publishes the packages of the released plugins (see Releasing in `CONTRIBUTING.md`): zips on the GitHub release, metadata committed to `docs/static/pkl/` (GitHub Pages). A published package never changes.
@@ -84,6 +85,12 @@ Generators use `TaskBuilder.sourceGenerator` / `resourceGenerator`, file inputs 
 Use only the `ba.sake.deder.plugin` API: the server's other classes and libraries are not visible to plugins at runtime,
 so declare every library a plugin uses (e.g. coursier in deder-protobuf) in its own `deps`.
 See https://sake92.github.io/deder/howtos/plugins.html.
+
+**Reuse Deder instead of reimplementing it.** Compiling, finding and running tests, resolving dependencies, classpaths:
+Deder already does these, so use `ctx.coreTasks` and the `TaskContext` methods (`compile`, `runTests`,
+`fetchDependencies`...). If the plugin API doesn't offer what a plugin needs, don't write a second implementation in the
+plugin: first expose a new task or method in the plugin API, in the [Deder repo](https://github.com/sake92/deder)
+(`plugin-api/`, see its `AGENTS.md`), then use it from the plugin.
 
 ### Config normalisation pattern
 

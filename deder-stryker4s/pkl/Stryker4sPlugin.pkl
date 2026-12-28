@@ -1,0 +1,75 @@
+module ba.sake.deder.plugins.stryker4s
+
+import "@deder/DederPlugins.pkl" as P
+
+class Stryker4sPlugin extends P.DederPlugin {
+  id = "stryker4s"
+  version: String = "0.9.1-SNAPSHOT"
+  deps { "ba.sake::deder-stryker4s:\(version)" }
+  config: Stryker4sPluginConfig = new {}
+}
+
+class Stryker4sPluginConfig {
+  defaults: ModuleDefaults = new {}
+  modules: Mapping<String, ModuleOverride>
+}
+
+/// Percentage, from 0 to 100.
+typealias Percentage = Int(isBetween(0, 100))
+
+typealias Reporter = "console" | "html" | "json" | "dashboard"
+
+typealias Mutation =
+  "EqualityOperator" | "BooleanLiteral" | "ConditionalExpression" | "LogicalOperator" | "StringLiteral"
+  | "MethodExpression" | "RegularExpression"
+
+/// `enabled` applies to the mutated modules too, the other fields only to the test module `stryker` runs on.
+/// A `stryker4s.conf` in the project root wins over these fields, and arguments after `--` win over both.
+class ModuleDefaults {
+  /// On a main module: mutate it. On a test module: allow `stryker` to run on it.
+  enabled: Boolean = true
+  /// Stryker4s version. The plugin is built with the default one, a version with other internals may not work.
+  stryker4sVersion: String(!isEmpty) = "1.1.2"
+  /// Ids of the Scala modules to mutate, which the test module must depend on.
+  /// Empty means its direct `moduleDeps`.
+  mutateModules: Listing<String> = new {}
+  /// Globs of the source files to mutate, relative to the project root, e.g. "core/src/**.scala".
+  /// Ones that start with `!` exclude files. Empty means all Scala sources of the mutated modules.
+  mutate: Listing<String> = new {}
+  /// Test classes to run, with `*` wildcards, e.g. "com.example.*". Ones that start with `!` are excluded.
+  /// Empty means all.
+  testFilter: Listing<String> = new {}
+  reporters: Listing<Reporter> = new { "console"; "html" }
+  /// Kinds of mutations to leave out.
+  excludedMutations: Listing<Mutation> = new {}
+  /// A mutation score below this is logged as a warning.
+  thresholdHigh: Percentage = 80
+  /// A mutation score below this is logged as an error. At most `thresholdHigh`.
+  thresholdLow: Percentage = 60
+  /// Fail `stryker` when the mutation score is below this. Must be lower than `thresholdLow`.
+  thresholdBreak: Percentage = 0
+  /// A mutant is killed when its tests take longer than `timeoutFactor` * their normal time + `timeoutMillis`.
+  timeoutMillis: Int(this >= 0) = 5000
+  timeoutFactor: Number(isPositive) = 1.5
+  /// Number of test JVMs that test mutants in parallel. Null means a quarter of the CPU cores, plus one.
+  concurrency: Int(isPositive)? = null
+}
+
+/// Each field set here replaces (does not extend) the matching field of `defaults`.
+class ModuleOverride {
+  enabled: Boolean? = null
+  stryker4sVersion: String(!isEmpty)? = null
+  mutateModules: Listing<String>? = null
+  mutate: Listing<String>? = null
+  testFilter: Listing<String>? = null
+  reporters: Listing<Reporter>? = null
+  excludedMutations: Listing<Mutation>? = null
+  thresholdHigh: Percentage? = null
+  thresholdLow: Percentage? = null
+  thresholdBreak: Percentage? = null
+  timeoutMillis: Int(this >= 0)? = null
+  timeoutFactor: Number(isPositive)? = null
+  concurrency: Int(isPositive)? = null
+}
+
+config: Stryker4sPluginConfig = new {}
