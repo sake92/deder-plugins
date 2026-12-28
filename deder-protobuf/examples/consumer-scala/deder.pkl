@@ -1,0 +1,116 @@
+amends "@deder/DederProject.pkl"
+
+import "@protobuf/ProtobufPlugin.pkl" as PB
+
+/** ScalaPB, which generates the message classes. The other generators only add the services. */
+local function scalaPB(version: String, pluginOptions: String): PB.PluginTarget = new {
+  name = "scala"
+  options = pluginOptions
+  resolver {
+    kind = "jvm-maven"
+    dependency = "com.thesamet.scalapb::compilerplugin:\(version)"
+    mainClass = "scalapb.ScalaPbCodeGenerator"
+  }
+}
+
+// Use the ScalaPB version that each library is built with
+local const scalaPBVersion = "0.11.22"
+local const http4sScalaPBVersion = "1.0.0"
+local const pekkoScalaPBVersion = "1.0.0-alpha.6"
+
+plugins {
+  new PB.ProtobufPlugin {
+    config {
+      defaults {
+        protoc {
+          kind = "binary-maven"
+          dependency = "com.google.protobuf:protoc:4.36.2"
+        }
+        // all modules generate from the same files
+        main {
+          sourceDirs { "../protobuf" }
+        }
+      }
+      modules {
+        ["scalapb"] {
+          plugins = new { scalaPB(scalaPBVersion, "flat_package,scala3_sources,grpc") }
+        }
+        ["fs2"] {
+          plugins = new {
+            scalaPB(scalaPBVersion, "flat_package,scala3_sources,grpc")
+            new {
+              name = "fs2"
+              options = "flat_package"
+              resolver {
+                kind = "jvm-maven"
+                dependency = "org.typelevel::fs2-grpc-codegen:3.2.0"
+                mainClass = "fs2.grpc.codegen.Fs2CodeGenerator"
+              }
+            }
+          }
+        }
+        ["http4s"] {
+          plugins = new {
+            scalaPB(http4sScalaPBVersion, "flat_package,scala3_sources")
+            new {
+              name = "http4s"
+              options = "flat_package"
+              resolver {
+                kind = "jvm-maven"
+                dependency = "org.http4s::http4s-grpc-generator:0.5.0"
+                mainClass = "org.http4s.grpc.generator.Http4sGrpcCodeGenerator"
+              }
+            }
+          }
+        }
+        ["pekko"] {
+          plugins = new {
+            scalaPB(pekkoScalaPBVersion, "flat_package,scala3_sources")
+            new {
+              name = "pekko"
+              options = "flat_package,language=Scala"
+              resolver {
+                kind = "jvm-maven"
+                dependency = "org.apache.pekko::pekko-grpc-codegen:2.0.0"
+                mainClass = "org.apache.pekko.grpc.gen.Main"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+local function example(name: String): ScalaModule = new {
+  id = name
+  root = name
+  scalaVersion = "3.9.0"
+}
+
+modules {
+  (example("scalapb")) {
+    deps {
+      "com.thesamet.scalapb::scalapb-runtime-grpc:\(scalaPBVersion)"
+      "io.grpc:grpc-netty-shaded:1.86.0"
+    }
+  }
+  (example("fs2")) {
+    deps {
+      "org.typelevel::fs2-grpc-runtime:3.2.0"
+      "com.thesamet.scalapb::scalapb-runtime-grpc:\(scalaPBVersion)"
+      "io.grpc:grpc-netty-shaded:1.86.0"
+    }
+  }
+  (example("http4s")) {
+    deps {
+      "org.http4s::http4s-grpc:0.5.0"
+    }
+  }
+  (example("pekko")) {
+    deps {
+      "org.apache.pekko::pekko-grpc-runtime:2.0.0"
+      "io.grpc:grpc-stub:1.85.1"
+    }
+  }
+}

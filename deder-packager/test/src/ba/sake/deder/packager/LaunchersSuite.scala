@@ -52,6 +52,16 @@ class LaunchersSuite extends munit.FunSuite {
     )
   }
 
+  test("CDPATH does not change the package directory") {
+    assume(!Properties.isWin)
+    assertEquals(runUnix(Seq.empty, env = Map("CDPATH" -> ".:/tmp")), classpathAndMain)
+  }
+
+  test("a * in the options variables is not expanded to file names") {
+    assume(!Properties.isWin)
+    assertEquals(runUnix(Seq("*"), javaOpts = "-Da=* /*"), Seq("-Da=*", "/*") ++ classpathAndMain :+ "*")
+  }
+
   test("-java-home picks the Java installation, before the bundled runtime") {
     assume(!Properties.isWin)
     assertEquals(runUnix(Seq("-java-home", "$DIR/other-jdk", "x"), bundledRuntime = true), Seq("other"))

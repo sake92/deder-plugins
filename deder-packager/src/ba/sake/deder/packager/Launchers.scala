@@ -92,7 +92,8 @@ object Launchers {
        |    *) script="$$(dirname "$$script")/$$link" ;;
        |  esac
        |done
-       |APP_HOME="$$(cd "$$(dirname "$$script")/.." && pwd -P)"
+       |# With CDPATH set, cd could go elsewhere and prints the directory.
+       |APP_HOME="$$(CDPATH='' cd -- "$$(dirname -- "$$script")/.." >/dev/null && pwd -P)"
        |# Used in the eval below. CONFIGURED_OPTS holds shell-quoted words, like jvm_opts.
        |# shellcheck disable=SC2034
        |CLASSPATH="$classpath"
@@ -167,7 +168,9 @@ object Launchers {
        |  JAVA=java
        |fi
        |
-       |# JAVA_OPTS and ${spec.optsVariable} are split on spaces on purpose, so they can hold several options.
+       |# JAVA_OPTS and ${spec.optsVariable} are split on spaces on purpose, so they can hold several options,
+       |# but a * in them is not a file name pattern.
+       |set -f
        |eval "set -- \\"\\$$JAVA\\" $$CONFIGURED_OPTS \\$$JAVA_OPTS \\$$${spec.optsVariable} $$jvm_opts -cp \\"\\$$CLASSPATH\\" \\"\\$$MAIN_CLASS\\" \\"\\$$@\\""
        |if [ "$$verbose" = true ]; then
        |  echo "Running: $$*" >&2

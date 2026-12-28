@@ -154,6 +154,9 @@ object PackagerTasks {
         moduleConfig.mappings.foreach { (source, target) =>
           val from = moduleRoot / os.RelPath(source)
           if !os.exists(from) then throw RuntimeException(s"Mapped file $from does not exist")
+          privateFiles(from).foreach { file =>
+            ctx.log.warn(s"$file is private to its owner here, but everyone can read it in the package")
+          }
           os.copy(from, dir / os.RelPath(target), createFolders = true, replaceExisting = true)
         }
         checkExtraClasspath(dir, moduleConfig.extraClasspath)
@@ -180,9 +183,10 @@ object PackagerTasks {
         val moduleConfig = PackagerConfigNormalizer.normalize(ctx.module.id, config)
         val debian = moduleConfig.debian
         val name = Debian.packageName(moduleConfig.name.getOrElse(ctx.module.id))
-        val version = moduleConfig.version.orElse(coordinates.map(_.version)).getOrElse(
+        val moduleVersion = moduleConfig.version.orElse(coordinates.map(_.version)).getOrElse(
           throw RuntimeException(s"A .deb package needs a version: set version in the packager config of ${ctx.module.id}")
         )
+        val version = Debian.debianVersion(moduleVersion)
         val hasRuntime = os.exists(stagedDir / "jre")
         val onLinux = System.getProperty("os.name").toLowerCase.startsWith("linux")
         val includeRuntime = hasRuntime && onLinux
@@ -190,7 +194,7 @@ object PackagerTasks {
           ctx.log.warn("The bundled runtime is left out of the .deb package: it was made for this OS, not for Linux")
         val settings = DebianSettings(
           packageName = name,
-          version = Debian.checkVersion(version),
+          version = version,
           architecture = if includeRuntime then Debian.hostArchitecture else "all",
           maintainer = debian.maintainer.getOrElse(
             throw RuntimeException(
@@ -285,6 +289,7 @@ object PackagerTasks {
       .dependsOn(stage)
       .build { ctx =>
         val Tuple1(dir) = ctx.depResults
+        os.remove.all(ctx.out) // it can have an archive of another version
         os.makeDir.all(ctx.out)
         val archive = write(dir, dir.last, ctx.out / s"${dir.last}.$ext")
         ctx.log.info(s"Packaged ${archive.relativeTo(ctx.projectRoot)}")
@@ -295,6 +300,16 @@ object PackagerTasks {
     config.mainClass.orElse(discovered).getOrElse(
       throw RuntimeException(s"Module $moduleId has no main class: set mainClass on the module or in the packager config")
     )
+
+  /** Files that only their owner can access, e.g. ones with secrets. Packages give every file the usual permissions, as
+    * the application often runs as another user than the one who owns the installed files.
+    */
+  private[packager] def privateFiles(path: os.Path): Seq[os.Path] =
+    if scala.util.Properties.isWin then Seq.empty
+    else
+      os.walk(path, includeTarget = true).filter { file =>
+        os.isFile(file) && (os.perms(file).toInt() & 0x3f) == 0 // no permissions for the group and others
+      }
 
   private[packager] def packageBaseName(name: String, version: Option[String]): String =
     version.fold(name)(v => s"$name-$v")

@@ -1,6 +1,6 @@
 package ba.sake.deder.sourcegen
 
-import ba.sake.deder.plugin.Logger
+import java.io.File
 
 object ScriptRunner:
 
@@ -18,42 +18,43 @@ object ScriptRunner:
     os.write(configFile, json)
     configFile
 
-  /** Scans compiled classes for @main entry points and invokes each sequentially. */
+  /** Runs each `@main` of the compiled scripts, one after another, each in its own JVM: a script can then exit or
+    * change global state without affecting the Deder server. Its output is logged as it comes.
+    */
   def runScripts(
       classesDir: os.Path,
-      classpath: String,
+      classpath: Seq[os.Path],
       configPath: os.Path,
-      notifications: Logger
+      cwd: os.Path,
+      log: String => Unit
   ): Unit =
-    val mainMethods = discoverMainMethods(classesDir, classpath)
-    if mainMethods.isEmpty then
-      notifications.info("No @main entry points found in compiled scripts")
+    val mainClasses = discoverMainClasses(classesDir, classpath)
+    if mainClasses.isEmpty then log("No @main entry points found in compiled scripts")
     else
-      mainMethods.foreach { case (className, method) =>
-        notifications.info(s"Running sourcegen script: $className")
-        method.invoke(null, Array(configPath.toString))
+      val java = os.Path(System.getProperty("java.home")) / "bin" / "java"
+      val runClasspath = (classpath :+ classesDir).map(_.toString).mkString(File.pathSeparator)
+      mainClasses.foreach { mainClass =>
+        log(s"Running sourcegen script: $mainClass")
+        val result = os
+          .proc(java, "-cp", runClasspath, mainClass, configPath)
+          .call(cwd = cwd, stdout = os.ProcessOutput.Readlines(log), mergeErrIntoOut = true, check = false)
+        if result.exitCode != 0 then
+          throw RuntimeException(s"Sourcegen script $mainClass failed with exit code ${result.exitCode}, see its output above")
       }
 
-  /** Discovers all classes in classesDir that have a public static main(String[]) method. */
-  private def discoverMainMethods(classesDir: os.Path, classpath: String): Seq[(String, java.lang.reflect.Method)] =
-    val classFiles = os.walk(classesDir).filter(_.ext == "class")
-    val cpUrls = classpath.split(":").map(p => os.Path(p).toNIO.toUri.toURL)
-    val urls = (classesDir.toNIO.toUri.toURL +: cpUrls).distinct
-    val classLoader = new java.net.URLClassLoader(urls, getClass.getClassLoader)
-
-    classFiles.flatMap { classFile =>
-      val relativePath = classFile.relativeTo(classesDir).toString.stripSuffix(".class")
-      val className = relativePath.replace("/", ".")
-      try
-        val clazz = classLoader.loadClass(className)
-        val mainMethod = clazz.getMethod("main", classOf[Array[String]])
-        val mods = mainMethod.getModifiers
-        if java.lang.reflect.Modifier.isStatic(mods) && java.lang.reflect.Modifier.isPublic(mods) then
-          Some((className, mainMethod))
-        else None
-      catch
-        case _: ClassNotFoundException | _: NoSuchMethodException => None
-    }
+  /** Names of the classes in classesDir that have a public static main(String[]) method. */
+  private def discoverMainClasses(classesDir: os.Path, classpath: Seq[os.Path]): Seq[String] =
+    val urls = (classesDir +: classpath).distinct.map(_.toNIO.toUri.toURL)
+    val classLoader = new java.net.URLClassLoader(urls.toArray, ClassLoader.getPlatformClassLoader)
+    try
+      os.walk(classesDir).filter(_.ext == "class").sorted.flatMap { classFile =>
+        val className = classFile.relativeTo(classesDir).segments.mkString(".").stripSuffix(".class")
+        try
+          val mods = classLoader.loadClass(className).getMethod("main", classOf[Array[String]]).getModifiers
+          Option.when(java.lang.reflect.Modifier.isStatic(mods) && java.lang.reflect.Modifier.isPublic(mods))(className)
+        catch case _: ClassNotFoundException | _: NoSuchMethodException => None
+      }
+    finally classLoader.close()
 
   /** Builds the JSON config string manually (no external JSON lib needed). */
   private def buildConfigJson(

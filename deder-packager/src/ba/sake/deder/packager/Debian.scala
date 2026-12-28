@@ -53,6 +53,14 @@ object Debian {
     version
   }
 
+  /** The Debian version for a version of the module: pre-releases get a `~`, which dpkg sorts before the release. With
+    * the `-` of Maven versions, `1.0.0-SNAPSHOT` would be newer than `1.0.0`.
+    */
+  def debianVersion(version: String): String =
+    checkVersion(PreRelease.replaceAllIn(version, "~$1"))
+
+  private val PreRelease = "(?i)-((?:SNAPSHOT|alpha|beta|milestone|rc|cr|m(?=[.-]?[0-9]))(?![a-z]))".r
+
   /** Debian architecture of this machine, for a package with a bundled runtime. */
   def hostArchitecture: String = System.getProperty("os.arch") match {
     case "amd64" | "x86_64"  => "amd64"
@@ -156,7 +164,11 @@ object Debian {
        |# JAVA_OPTS="-Xmx512m"
        |""".stripMargin
 
-  /** Maintainer scripts: create the user, start the service with systemd (when it is running), and clean up on purge.
+  /** Maintainer scripts: create the user, enable and start the service, and clean up on purge. They follow what
+    * debhelper generates: `deb-systemd-helper` remembers whether the administrator disabled the service, and
+    * `deb-systemd-invoke` does not start a disabled one, so upgrades keep it that way.
+    * The user stays on purge: it may have existed before the install or be used by other packages (e.g. `www-data`), and
+    * files it owns elsewhere would go to the next user that gets its ID.
     * Plain packages need none.
     */
   def scripts(settings: DebianSettings): Seq[(String, String)] =
@@ -175,33 +187,35 @@ object Debian {
              |  getent passwd $user >/dev/null || useradd --system --gid $user --home-dir /${appDir(name)} \\
              |    --no-create-home --shell /usr/sbin/nologin $user
              |  chown -R $user:$user /${logDir(name)}
+             |  if deb-systemd-helper --quiet was-enabled $service; then
+             |    deb-systemd-helper enable $service >/dev/null || true
+             |  else
+             |    deb-systemd-helper update-state $service >/dev/null || true
+             |  fi
              |  if $systemd; then
              |    systemctl daemon-reload
-             |    systemctl enable $service
-             |    systemctl restart $service
+             |    deb-systemd-invoke restart $service
              |  fi
              |fi
              |""".stripMargin,
         "prerm" ->
           s"""#!/bin/sh
              |set -e
-             |if $systemd && { [ "$$1" = remove ] || [ "$$1" = upgrade ]; }; then
+             |if $systemd && [ "$$1" = remove ]; then
              |  systemctl stop $service || true
              |fi
              |""".stripMargin,
         "postrm" ->
           s"""#!/bin/sh
              |set -e
-             |if [ "$$1" = remove ] || [ "$$1" = purge ]; then
-             |  if $systemd; then
-             |    systemctl disable $service >/dev/null 2>&1 || true
-             |    systemctl daemon-reload || true
-             |  fi
+             |if [ "$$1" = remove ] && $systemd; then
+             |  systemctl daemon-reload || true
              |fi
              |if [ "$$1" = purge ]; then
+             |  if [ -x /usr/bin/deb-systemd-helper ]; then
+             |    deb-systemd-helper purge $service >/dev/null || true
+             |  fi
              |  rm -rf /${logDir(name)}
-             |  getent passwd $user >/dev/null && userdel $user || true
-             |  getent group $user >/dev/null && groupdel $user || true
              |fi
              |""".stripMargin
       )

@@ -72,4 +72,4 @@ plugins {
 
 - `springBootConfig` returns the config that changes the jar; it exists so that a config change rebuilds it
 - `springBootJar` builds `<module>-spring-boot.jar` in the task output dir
-- `springBootRun` builds the jar and runs it with `java -jar`; extra args are passed to the app
+- `springBootRun` builds the jar and runs it with `java -jar` in your terminal, until it ends or you press Ctrl-C; extra args are passed to the app

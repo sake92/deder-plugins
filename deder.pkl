@@ -20,7 +20,7 @@ local const versions = new {
   avrohugger = "2.19.0"
   // missinglink-core brings ASM 9.6, which cannot read class files of JDK 23+
   asm = "9.11.1"
-  // Must match the Pkl version of dederPluginApi: deder-pkl tests run this code generator
+  // Must match the Pkl version of dederPluginApi: deder-pkl uses this parser, its tests run this code generator
   pkl = "0.32.2"
 }
 // Snapshot dependencies (e.g. of deder-plugin-api) are published to Sonatype Central Snapshots
@@ -337,7 +337,11 @@ local const pklModules =
     id = "deder-pkl"
     layout = "default"
     template = (pluginModuleBase) {
-      deps { "ba.sake::deder-plugin-api:\(versions.dederPluginApi)" }
+      deps {
+        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
+        // Finds the imports. The Deder server shares its own with plugins.
+        "org.pkl-lang:pkl-parser:\(versions.pkl)"
+      }
       pomSettings = pom("deder-pkl", "Deder Pkl Plugin", "Deder plugin for generating Java bindings from Pkl modules")
       publish = true
       publishTo = publishRepo

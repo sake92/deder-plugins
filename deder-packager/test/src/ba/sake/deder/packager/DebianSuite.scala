@@ -78,8 +78,25 @@ class DebianSuite extends munit.FunSuite {
       assert(unit.contains("User=greeter"), unit)
       assert(unit.contains("EnvironmentFile=-/etc/default/greeter"), unit)
       assertEquals(Debian.scripts(server).map(_._1), Seq("postinst", "prerm", "postrm"))
+      // the user may have existed before the install, or be shared with other packages
+      Debian.scripts(server).foreach((name, script) => assert(!script.contains("userdel"), name))
+      Debian.scripts(server).foreach((name, script) => assert(!script.contains("groupdel"), name))
       assertEquals(Debian.scripts(settings), Seq.empty)
     }
+  }
+
+  test("pre-release versions sort before the release") {
+    Seq(
+      "1.0.0" -> "1.0.0",
+      "1.0.0-SNAPSHOT" -> "1.0.0~SNAPSHOT",
+      "1.0.0-RC1" -> "1.0.0~RC1",
+      "1.0.0-M2-SNAPSHOT" -> "1.0.0~M2~SNAPSHOT",
+      "1.0.0-beta.1" -> "1.0.0~beta.1",
+      "1.0.0-3" -> "1.0.0-3",
+      "1.0.0-main-SNAPSHOT" -> "1.0.0-main~SNAPSHOT",
+      "1.0.0-alphabet" -> "1.0.0-alphabet"
+    ).foreach((version, expected) => assertEquals(Debian.debianVersion(version), expected))
+    intercept[RuntimeException](Debian.debianVersion("v1"))
   }
 
   test("the control file has the fields and a folded description") {

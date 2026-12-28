@@ -41,4 +41,12 @@ class OwaspTaskSuite extends munit.FunSuite {
     assert(OwaspTask.skipReason(settings, "app", Seq.empty).exists(_.contains("no dependency jars")))
     assert(OwaspTask.skipReason(settings.copy(enabled = false), "app", jars).exists(_.contains("disabled")))
   }
+
+  test("the output of the scan is logged, errors too, and the exit code is kept") {
+    assume(!scala.util.Properties.isWin)
+    val lines = collection.mutable.ListBuffer.empty[String]
+    val result = OwaspTask.runLogged(Seq("sh", "-c", "echo out; echo err >&2; exit 3"), os.pwd, line => lines += line)
+    assertEquals(lines.toList, List("out", "err"))
+    assertEquals(result.exitCode, 3)
+  }
 }

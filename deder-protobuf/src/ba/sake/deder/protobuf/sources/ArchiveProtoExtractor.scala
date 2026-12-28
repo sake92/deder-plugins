@@ -22,6 +22,8 @@ object ArchiveProtoExtractor {
           val entry = entries.nextElement()
           if !entry.isDirectory && entry.getName.endsWith(".proto") then
             val outputPath = outDir / os.RelPath(entry.getName)
+            if !outputPath.startsWith(outDir) then
+              throw IllegalArgumentException(s"Archive '$archive' has an entry outside of its root: '${entry.getName}'")
             os.makeDir.all(outputPath / os.up)
             val stream = zip.getInputStream(entry)
             try os.write.over(outputPath, stream.readAllBytes(), createFolders = true)
