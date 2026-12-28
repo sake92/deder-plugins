@@ -5,7 +5,8 @@ import cats.effect.{Deferred, IO, Resource}
 import cats.syntax.all.*
 import fs2.Stream
 import fs2.io.file.{Files, Path}
-import java.io.File
+import java.io.{BufferedReader, File, InputStreamReader}
+import java.nio.charset.StandardCharsets.UTF_8
 import mutationtesting.MetricsResult
 import scala.concurrent.duration.FiniteDuration
 import stryker4s.Stryker4s
@@ -23,11 +24,12 @@ import stryker4s.report.dashboard.DashboardConfigProvider
 import stryker4s.run.testrunner.ProcessTestRunner
 import stryker4s.run.threshold.{ScoreStatus, SuccessStatus}
 import stryker4s.run.{MutantRunner, ResourcePool, RollbackHandler, TestRunner}
+import stryker4s.testrunner.api
 import sttp.client4.Backend
 import sttp.client4.httpclient.fs2.HttpClientFs2Backend
 
 /** One run of Stryker4s, put together from its parts like in `stryker4s.run.Stryker4sRunner`. That one writes into a
-  * `target` directory and searches the whole project for sources: here everything goes to the job's output directory,
+  * `target` directory and searches the whole project for sources: here everything goes to the job's directories,
   * and the sources come from Deder.
   */
 private[stryker] class StrykerRun(
@@ -37,9 +39,8 @@ private[stryker] class StrykerRun(
     timeout: Deferred[IO, FiniteDuration]
 )(using log: Logger) {
 
-  private val outputDir = Path(job.outputDir)
-  private val mutatedDir = outputDir / "mutated"
-  private val reportDir = outputDir / "report"
+  private val mutatedDir = Path(job.mutatedDir)
+  private val reportDir = Path(job.reportDir)
 
   def run: IO[ScoreStatus] = loadConfig.flatMap { config =>
     given Config = config
@@ -105,7 +106,25 @@ private[stryker] class StrykerRun(
     }
   }
 
-  private lazy val allTestGroups = TestDiscovery.discover(job.testFrameworks, job.testSuites, job.testClasspath)
+  private val allTestGroups = job.testFrameworks.map { framework =>
+    val tasks = framework.suites.map { suite =>
+      val fingerprint: api.Fingerprint = suite.fingerprint match {
+        case JobFingerprint.Subclass(superclass, isModule, requireNoArgConstructor) =>
+          api.SubclassFingerprint(isModule, superclass, requireNoArgConstructor)
+        case JobFingerprint.Annotated(annotation, isModule) => api.AnnotatedFingerprint(isModule, annotation)
+      }
+      api.TaskDefinition(suite.className, fingerprint, explicitlySpecified = false, Seq(api.SuiteSelector()))
+    }
+    api.TestGroup(framework.className, tasks)
+  }
+
+  /** Asks the plugin to compile the modules with the mutated sources, see [[WorkerProcess]]. */
+  private def compileMutated(): Seq[CompileError] = {
+    println(WorkerOutput.format(WorkerOutput.Compile, "Compiling mutated sources"))
+    val answer = StrykerRun.stdin.readLine()
+    if answer == null then throw RuntimeException("Deder stopped before it compiled the mutated sources")
+    CompileErrors.parse(answer)
+  }
 
   /** Compiles the modules with the mutated sources in `dir`, and creates (doesn't start) the test JVMs. All mutants are
     * compiled at once, a test JVM switches one on at a time.
@@ -113,23 +132,14 @@ private[stryker] class StrykerRun(
   private def testRunners(dir: Path)(using
       config: Config
   ): Either[NonEmptyList[CompilerErrMsg], NonEmptyList[Resource[IO, TestRunner]]] = {
-    val compiled = job.modules.map { module =>
-      val sources = module.sources.map { source =>
-        val mutated = Path(source).inSubDir(dir).toString
-        if File(mutated).exists then mutated else source
-      }
-      val classesDir = File((outputDir / "classes" / module.id).toString)
-      val errors = MutatedCompiler.compile(module, sources, job.testRunner, classesDir)
-      (module, classesDir, errors)
-    }
-    val errors = compiled.flatMap(_._3).map(_.toStryker(dir))
+    val errors = compileMutated().map(_.toStryker(dir))
     NonEmptyList.fromList(errors.toList).toLeft {
       val testFilter = TestFilter()
       val testGroups =
         allTestGroups.map(g => g.copy(taskDefs = g.taskDefs.filter(t => testFilter(t.fullyQualifiedName))))
       val classpath = StrykerRun.mutatedClasspath(
         job.testClasspath,
-        compiled.map((module, classesDir, _) => module.classesDir -> classesDir.getPath).toMap
+        job.modules.map(m => m.classesDir -> m.mutatedClassesDir).toMap
       ) ++ job.testRunner
       val count = if config.debug.debugTestRunner then 1 else config.concurrency
       log.info(s"Creating $count test-runner(s)")
@@ -148,6 +158,9 @@ private[stryker] class StrykerRun(
 }
 
 private[stryker] object StrykerRun {
+
+  // one reader for all answers, since it reads ahead
+  private lazy val stdin = BufferedReader(InputStreamReader(System.in, UTF_8))
 
   /** The test classpath with each directory of mutated classes right before the normal one, which it shadows. */
   def mutatedClasspath(testClasspath: Seq[String], mutatedByNormal: Map[String, String]): Seq[String] = {

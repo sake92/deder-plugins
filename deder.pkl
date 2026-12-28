@@ -5,6 +5,8 @@ import "@pkl/PklPlugin.pkl" as PklP
 local const versions = new {
   scala = "3.9.0"
   dederPluginApi = "0.28.0"
+  // The first with TaskContext.compile. Remove it when dederPluginApi is newer than 0.28.0
+  dederPluginApiStryker4s = "0.28.1-SNAPSHOT"
   scoverage = "2.5.2"
   jacoco = "0.8.16"
   commonsCompress = "1.28.0"
@@ -589,12 +591,10 @@ local const stryker4sModules =
     layout = "default"
     template = (pluginModuleBase) {
       deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
-        // Mostly for StrykerWorker, which runs in its own JVM with these in the module's stryker4sVersion.
+        "ba.sake::deder-plugin-api:\(versions.dederPluginApiStryker4s)"
+        // Mostly for StrykerWorker, which runs in its own JVM with the module's stryker4sVersion.
         // Not in compileOnlyDeps, for the same reason as in deder-caliban
         "io.stryker-mutator::stryker4s-core:\(versions.stryker4s)"
-        "org.scala-sbt:test-interface:1.0"
-        "org.scala-lang:scala3-interfaces:\(versions.scala)"
       }
       pomSettings = pom("deder-stryker4s", "Deder Stryker4s Plugin", "Deder plugin for mutation testing with Stryker4s")
       publish = true

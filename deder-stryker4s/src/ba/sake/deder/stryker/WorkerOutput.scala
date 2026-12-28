@@ -9,6 +9,9 @@ private[stryker] object WorkerOutput {
   val Warn = "warn"
   val Error = "error"
 
+  /** Asks the plugin to compile the mutated sources, and to answer with [[CompileErrors]] on the worker's stdin. */
+  val Compile = "compile"
+
   /** The mutation score, or why the run failed: one line. */
   val Result = "result"
 

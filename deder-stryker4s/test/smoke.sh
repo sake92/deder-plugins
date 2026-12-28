@@ -13,6 +13,9 @@ trap cleanup EXIT
 (cd "$plugin_dir/examples/consumer" && cp -R PklProject deder.pkl app app-test core core-test legacy legacy-test "$fixture/")
 (cd "$repo_dir" && deder exec -t publishLocal -m deder-stryker4s)
 cd "$fixture"
+# The plugin needs a Deder newer than 0.28.0. To test with a local build, set e.g. "localPath=/path/to/server.jar"
+mkdir -p .deder
+echo "${DEDER_SERVER_PROPERTIES:-version=early-access}" > .deder/server.properties
 
 expect() {
   if [[ "$1" != *"$2"* ]]; then
@@ -40,7 +43,7 @@ expect "$out" "Mutation score: 71.43% (15 of 21 mutants detected)"
 out="$(stryker -m app-test)"
 expect "$out" "Found 3 file(s) to be mutated"
 
-# Scala 2, whose compile errors are read from the compiler's output
+# Scala 2
 out="$(stryker -m legacy-test)"
 expect "$out" "Mutation score: 100.00% (2 of 2 mutants detected)"
 

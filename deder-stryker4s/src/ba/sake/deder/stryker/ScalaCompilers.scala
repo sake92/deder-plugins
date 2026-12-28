@@ -1,6 +1,6 @@
 package ba.sake.deder.stryker
 
-/** Which compiler and options the mutated sources of a module are compiled with. */
+/** Scala versions, and the options the mutated sources of a module are compiled with. */
 private[stryker] object ScalaCompilers {
 
   def isScala3(scalaVersion: String): Boolean = scalaVersion.startsWith("3.")
@@ -8,10 +8,6 @@ private[stryker] object ScalaCompilers {
   /** `3`, `2.13` or `2.12`. */
   def binaryVersion(scalaVersion: String): String =
     if isScala3(scalaVersion) then "3" else scalaVersion.split('.').take(2).mkString(".")
-
-  def dependency(scalaVersion: String): String =
-    if isScala3(scalaVersion) then s"org.scala-lang:scala3-compiler_3:$scalaVersion"
-    else s"org.scala-lang:scala-compiler:$scalaVersion"
 
   /** Stryker4s' name of the dialect to parse the sources with. */
   def dialect(scalaVersion: String, scalacOptions: Seq[String]): String =
@@ -21,7 +17,7 @@ private[stryker] object ScalaCompilers {
       s"scala${binaryVersion(scalaVersion).replace(".", "")}$source3"
     }
 
-  /** Options set by the worker, or that write files. */
+  /** Options set by Deder, or that write files. */
   private val droppedWithValue = Set("-d", "-classpath", "-cp", "-sourceroot", "-semanticdb-target", "-coverage-out")
 
   /** Mutated code causes warnings, so none are enabled: some would be errors. Stryker4s prints code with braces, which

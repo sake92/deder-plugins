@@ -1,6 +1,5 @@
 package ba.sake.deder.stryker
 
-import java.util.concurrent.atomic.AtomicReference
 import scala.jdk.CollectionConverters.*
 import ba.sake.tupson.JsonRW
 import ba.sake.deder.plugin.{*, given}
@@ -95,26 +94,17 @@ private[stryker] object StrykerTasks {
           ctx.fetchDependencies(dependencies.map(Dependency(_, pluginScalaVersion)))
         val testRunner = fetch(Seq(testRunnerDependency(settings.stryker4sVersion, testScalaVersion)))
         checkScalaVersions(mutated, testRunner.map(_.last))
+        val mutatedDir = ctx.out / "mutated"
         val job = StrykerJob(
           projectRoot = ctx.projectRoot.toString,
-          outputDir = ctx.out.toString,
+          mutatedDir = mutatedDir.toString,
+          reportDir = (ctx.out / "report").toString,
           modules = mutated.map { m =>
-            JobModule(
-              id = m.id,
-              scalaVersion = m.scalaVersion,
-              sources = m.sources.map(_.toString),
-              classesDir = m.classesDir.toString,
-              // The normal classes too: they have the classes of generated and Java sources
-              classpath = (m.compileClasspath :+ m.classesDir).distinct.map(_.toString),
-              scalacOptions =
-                ScalaCompilers.optionsForMutatedCode(m.scalacOptions) ++ m.scalacPlugins.map(p => s"-Xplugin:$p"),
-              compiler = fetch(Seq(ScalaCompilers.dependency(m.scalaVersion))).map(_.toString)
-            )
+            JobModule(m.sources.map(_.toString), m.classesDir.toString, mutatedClassesDir(ctx.out, m.id).toString)
           },
           testClasspath = runClasspath.map(_.toString),
           testRunner = testRunner.map(_.toString),
-          testFrameworks = testModule.testFrameworks.asScala.toSeq,
-          testSuites = tests.suiteNames,
+          testFrameworks = jobFrameworks(tests.frameworks),
           // Like Deder's test task
           javaHome = javaHome.map(_.toString).orElse(sys.env.get("JAVA_HOME").filter(_.nonEmpty)),
           jvmOptions = testModule.jvmOptions.asScala.toSeq
@@ -126,8 +116,6 @@ private[stryker] object StrykerTasks {
 
         val command = Seq(
           (os.Path(sys.props("java.home")) / "bin" / "java").toString,
-          // for the Scala compiler
-          "-Xss8m",
           "-cp",
           (workerLocation +: fetch(workerDependencies(settings.stryker4sVersion))).mkString(java.io.File.pathSeparator),
           "ba.sake.deder.stryker.StrykerWorker",
@@ -135,41 +123,52 @@ private[stryker] object StrykerTasks {
         ) ++ ctx.args
         ctx.log.debug(command.mkString(" "))
         // The test JVMs inherit the worker's environment
-        runWorker(command, ctx.projectRoot, testModule.forkEnv.asScala.toMap, ctx.log)
+        WorkerProcess.run(command, ctx.projectRoot, testModule.forkEnv.asScala.toMap, ctx.log) { () =>
+          compileMutated(ctx, mutated, testRunner, mutatedDir)
+        }
       }
 
-  /** Runs the worker, forwards its log and returns its result. */
-  private def runWorker(command: Seq[String], cwd: os.Path, env: Map[String, String], log: Logger): String = {
-    val result = AtomicReference("")
-    val worker = os
-      .proc(command)
-      .spawn(
-        cwd = cwd,
-        env = env,
-        stdin = os.Pipe,
-        stdout = os.ProcessOutput.Readlines { line =>
-          WorkerOutput.parse(line) match {
-            case (WorkerOutput.Result, text) => result.set(text)
-            case (WorkerOutput.Error, text)  => log.error(text)
-            case (WorkerOutput.Warn, text)   => log.warn(text)
-            case (WorkerOutput.Info, text)   => log.info(text)
-            case (_, text)                   => log.debug(text)
-          }
-        },
-        mergeErrIntoOut = true
-      )
-    try worker.join()
-    finally
-      // Cancelled: the worker stops its test JVMs when it is terminated, so it gets some time
-      if worker.isAlive() then worker.destroy(shutdownGracePeriod = 10000)
-    worker.exitCode() match {
-      case 0                               => result.get
-      case WorkerOutput.BelowBreakExitCode => throw RuntimeException(result.get)
-      case code =>
-        val reason = if result.get.isEmpty then s"exit code $code" else result.get
-        throw RuntimeException(s"Stryker4s failed: $reason")
+  /** Compiles the modules like the `compile` task, but with the mutated sources that Stryker4s wrote to `mutatedDir`.
+    * Only Scala sources: the normal classes, on the classpath, have the Java and generated ones.
+    */
+  private def compileMutated(
+      ctx: TaskContext[?],
+      modules: Seq[MutableModule],
+      testRunner: Seq[os.Path],
+      mutatedDir: os.Path
+  ): Seq[CompileError] =
+    modules.flatMap { m =>
+      val request = CompileRequest(
+        scalaVersion = m.scalaVersion,
+        sources = mutatedSources(m.sources.filter(_.ext == "scala"), ctx.projectRoot, mutatedDir),
+        // mutated code reads the mutation switch in the test runner
+        classpath = (m.compileClasspath ++ Seq(m.classesDir) ++ testRunner).distinct,
+        classesDir = mutatedClassesDir(ctx.out, m.id)
+      ).withScalacOptions(ScalaCompilers.optionsForMutatedCode(m.scalacOptions)).withScalacPlugins(m.scalacPlugins)
+      ctx.compile(request).errors.map(e => CompileError(e.message, e.file.map(_.toString), e.line, e.offset))
     }
-  }
+
+  /** The sources, with the mutated copy of those that have one. */
+  def mutatedSources(sources: Seq[os.Path], projectRoot: os.Path, mutatedDir: os.Path): Seq[os.Path] =
+    sources.map { source =>
+      val mutated = mutatedDir / source.relativeTo(projectRoot)
+      if os.exists(mutated) then mutated else source
+    }
+
+  private def mutatedClassesDir(out: os.Path, moduleId: String): os.Path = out / "classes" / moduleId
+
+  def jobFrameworks(tests: Seq[DiscoveredFramework]): Seq[JobFramework] =
+    tests.filter(_.suites.nonEmpty).map { framework =>
+      val suites = framework.suites.map { suite =>
+        val fingerprint = suite.fingerprint match {
+          case f: TestFingerprint.Subclass =>
+            JobFingerprint.Subclass(f.superclassName, f.isModule, f.requireNoArgConstructor)
+          case f: TestFingerprint.Annotated => JobFingerprint.Annotated(f.annotationName, f.isModule)
+        }
+        JobSuite(suite.className, fingerprint)
+      }
+      JobFramework(framework.className, suites)
+    }
 
   /** The modules to mutate: the configured ones, or the direct dependencies of the test module. */
   def selectModules(
@@ -223,12 +222,10 @@ private[stryker] object StrykerTasks {
   def testRunnerDependency(stryker4sVersion: String, scalaVersion: String): String =
     s"io.stryker-mutator:stryker4s-testrunner_${ScalaCompilers.binaryVersion(scalaVersion)}:$stryker4sVersion"
 
-  /** Stryker4s, what the worker uses besides it, and the Scala library the plugin is compiled with. */
+  /** Stryker4s, and the Scala library the plugin is compiled with. */
   def workerDependencies(stryker4sVersion: String): Seq[String] =
     Seq(
       s"io.stryker-mutator:stryker4s-core_3:$stryker4sVersion",
-      "org.scala-sbt:test-interface:1.0",
-      s"org.scala-lang:scala3-interfaces:$pluginScalaVersion",
       s"org.scala-lang:scala-library:$pluginScalaVersion",
       s"org.scala-lang:scala3-library_3:$pluginScalaVersion"
     )
