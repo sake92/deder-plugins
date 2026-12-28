@@ -20,6 +20,9 @@ jobs:
       - uses: coursier/cache-action@v9
         with:
           extraFiles: deder.pkl
+      # Coursier would keep using an older deder-plugin-api snapshot from the cache
+      - name: Remove cached snapshots
+        run: if [ -d ~/.cache/coursier ]; then find ~/.cache/coursier -type d -name '*-SNAPSHOT' -prune -exec rm -rf {} +; fi
       - uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
