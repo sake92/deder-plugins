@@ -52,14 +52,22 @@ class StrykerSettingsSuite extends munit.FunSuite {
   test("the worker reads the job file back") {
     val job = StrykerJob(
       projectRoot = "/my project",
-      outputDir = "/out",
-      modules = Seq(JobModule("a.b", "3.9.0", Seq("/A.scala"), "/classes", Seq("/x.jar"), Seq("-Xmx=\"1\""), Seq.empty)),
+      mutatedDir = "/out/mutated",
+      reportDir = "/out/report",
+      modules = Seq(JobModule(Seq("/A.scala"), "/classes", "/out/classes/a.b")),
       testClasspath = Seq("C:\\test", "/ž.jar"),
       testRunner = Seq.empty,
-      testFrameworks = Seq("munit.Framework"),
-      testSuites = Seq("a.${B}Suite"),
+      testFrameworks = Seq(
+        JobFramework(
+          "munit.Framework",
+          Seq(
+            JobSuite("a.${B}Suite", JobFingerprint.Subclass("munit.Suite", isModule = false, requireNoArgConstructor = true)),
+            JobSuite("a.C", JobFingerprint.Annotated("org.junit.Test", isModule = true))
+          )
+        )
+      ),
       javaHome = Some("/jdk"),
-      jvmOptions = Seq("-Da=b")
+      jvmOptions = Seq("-Da=\"b\"")
     )
     val settings = StrykerSettings.forModule("app-test", config(""))
     val file = os.temp(StrykerJob.render(job, StrykerJob.stryker4sConfig(settings, "app-test", "scala3")), suffix = ".conf")

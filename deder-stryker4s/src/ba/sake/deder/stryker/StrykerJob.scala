@@ -7,23 +7,30 @@ import scala.jdk.CollectionConverters.*
   *
   * @param classesDir
   *   its normal classes, which the mutated ones shadow
-  * @param compiler
-  *   classpath of its Scala compiler
+  * @param mutatedClassesDir
+  *   where the plugin compiles its mutated sources
   */
 private[stryker] final case class JobModule(
-    id: String,
-    scalaVersion: String,
     sources: Seq[String],
     classesDir: String,
-    classpath: Seq[String],
-    scalacOptions: Seq[String],
-    compiler: Seq[String]
+    mutatedClassesDir: String
 )
+
+/** A test framework with its test classes. */
+private[stryker] final case class JobFramework(className: String, suites: Seq[JobSuite])
+
+private[stryker] final case class JobSuite(className: String, fingerprint: JobFingerprint)
+
+/** What makes a class a test class, see `sbt.testing.Fingerprint`. */
+private[stryker] enum JobFingerprint {
+  case Subclass(superclass: String, isModule: Boolean, requireNoArgConstructor: Boolean)
+  case Annotated(annotation: String, isModule: Boolean)
+}
 
 /** What [[StrykerWorker]] runs, passed in a file. The paths are absolute.
   *
-  * @param outputDir
-  *   for mutated sources, their classes and the report
+  * @param mutatedDir
+  *   for mutated sources
   * @param testClasspath
   *   the test module's normal runtime classpath
   * @param testRunner
@@ -31,12 +38,12 @@ private[stryker] final case class JobModule(
   */
 private[stryker] final case class StrykerJob(
     projectRoot: String,
-    outputDir: String,
+    mutatedDir: String,
+    reportDir: String,
     modules: Seq[JobModule],
     testClasspath: Seq[String],
     testRunner: Seq[String],
-    testFrameworks: Seq[String],
-    testSuites: Seq[String],
+    testFrameworks: Seq[JobFramework],
     javaHome: Option[String],
     jvmOptions: Seq[String]
 )
@@ -51,23 +58,23 @@ private[stryker] object StrykerJob {
   def render(job: StrykerJob, stryker4s: Map[String, Any]): String = {
     val modules = job.modules.map { m =>
       Map(
-        "id" -> m.id,
-        "scala-version" -> m.scalaVersion,
         "sources" -> m.sources,
         "classes-dir" -> m.classesDir,
-        "classpath" -> m.classpath,
-        "scalac-options" -> m.scalacOptions,
-        "compiler" -> m.compiler
+        "mutated-classes-dir" -> m.mutatedClassesDir
       )
+    }
+    val frameworks = job.testFrameworks.map { f =>
+      val suites = f.suites.map(s => Map("class-name" -> s.className) ++ renderFingerprint(s.fingerprint))
+      Map("class-name" -> f.className, "suites" -> suites)
     }
     val jobValues = Map(
       "project-root" -> job.projectRoot,
-      "output-dir" -> job.outputDir,
+      "mutated-dir" -> job.mutatedDir,
+      "report-dir" -> job.reportDir,
       "modules" -> modules,
       "test-classpath" -> job.testClasspath,
       "test-runner" -> job.testRunner,
-      "test-frameworks" -> job.testFrameworks,
-      "test-suites" -> job.testSuites,
+      "test-frameworks" -> frameworks,
       "jvm-options" -> job.jvmOptions
     ) ++ job.javaHome.map("java-home" -> _)
     ConfigValueFactory
@@ -80,25 +87,37 @@ private[stryker] object StrykerJob {
     def strings(config: Config, key: String) = config.getStringList(key).asScala.toSeq
     StrykerJob(
       projectRoot = job.getString("project-root"),
-      outputDir = job.getString("output-dir"),
+      mutatedDir = job.getString("mutated-dir"),
+      reportDir = job.getString("report-dir"),
       modules = job.getConfigList("modules").asScala.toSeq.map { m =>
         JobModule(
-          id = m.getString("id"),
-          scalaVersion = m.getString("scala-version"),
           sources = strings(m, "sources"),
           classesDir = m.getString("classes-dir"),
-          classpath = strings(m, "classpath"),
-          scalacOptions = strings(m, "scalac-options"),
-          compiler = strings(m, "compiler")
+          mutatedClassesDir = m.getString("mutated-classes-dir")
         )
       },
       testClasspath = strings(job, "test-classpath"),
       testRunner = strings(job, "test-runner"),
-      testFrameworks = strings(job, "test-frameworks"),
-      testSuites = strings(job, "test-suites"),
+      testFrameworks = job.getConfigList("test-frameworks").asScala.toSeq.map { f =>
+        val suites = f.getConfigList("suites").asScala.toSeq
+        JobFramework(f.getString("class-name"), suites.map(s => JobSuite(s.getString("class-name"), readFingerprint(s))))
+      },
       javaHome = Option.when(job.hasPath("java-home"))(job.getString("java-home")),
       jvmOptions = strings(job, "jvm-options")
     )
+  }
+
+  private def renderFingerprint(fingerprint: JobFingerprint): Map[String, Any] = fingerprint match {
+    case JobFingerprint.Subclass(superclass, isModule, requireNoArgConstructor) =>
+      Map("superclass" -> superclass, "is-module" -> isModule, "no-arg-constructor" -> requireNoArgConstructor)
+    case JobFingerprint.Annotated(annotation, isModule) =>
+      Map("annotation" -> annotation, "is-module" -> isModule)
+  }
+
+  private def readFingerprint(suite: Config): JobFingerprint = {
+    val isModule = suite.getBoolean("is-module")
+    if suite.hasPath("annotation") then JobFingerprint.Annotated(suite.getString("annotation"), isModule)
+    else JobFingerprint.Subclass(suite.getString("superclass"), isModule, suite.getBoolean("no-arg-constructor"))
   }
 
   /** The settings in the format of `stryker4s.conf`. */

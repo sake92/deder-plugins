@@ -12,7 +12,7 @@ Tests your tests, with [Stryker4s](https://stryker-mutator.io/docs/stryker4s/get
 
 Your sources and your normal build don't change: mutated code is compiled into the task's own directory.
 
-Needs Deder 0.28.0 or newer.
+Needs a Deder version newer than 0.28.0. Until there is one, use the early-access version: put `version=early-access` in `.deder/server.properties`.
 
 Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)). Use the first release after 0.9.0, which is the first one with this plugin:
 
@@ -98,7 +98,7 @@ To ignore mutations in a piece of code, annotate it with `@SuppressWarnings(Arra
 - A mutant that doesn't compile is left out, and the module is compiled a second time.
 - Each mutant runs only the test classes that cover it. A mutant that no test covers counts as undetected.
 - Test JVMs use the test module's `jvmOptions`, `forkEnv` and `javaHome`. Stryker4s starts them with `-Xmx4G`; an `-Xmx` in `jvmOptions` replaces it.
-- Mutated code is compiled with the module's `scalacOptions`, without the ones for warnings and syntax. Generated and Java sources are not mutated.
+- Deder compiles the mutated code, with the module's `scalacOptions`, without the ones for warnings and syntax. Generated and Java sources are not mutated.
 - The mutated sources stay in `.deder/out/<module>/stryker/mutated/` until the next run.
 
 ## Limitations
