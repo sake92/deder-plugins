@@ -92,7 +92,7 @@ A file that already starts with the expected header is left alone. Otherwise `he
 
 ## Configuration
 
-Set fields in `defaults` or override them in `modules["module-id"]`. In an override, write a listing as `excludes = new Listing { ... }`.
+Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... } }`, for one. A module's entry starts from `defaults` and changes only what it sets: `excludes { ... }` adds to the globs of `defaults`, `excludes = new Listing { ... }` replaces them.
 
 | Field | Default | Purpose |
 |---|---|---|
