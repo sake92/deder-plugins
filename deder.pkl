@@ -27,26 +27,10 @@ local const versions = new {
   // Must match the Pkl version of dederPluginApi: deder-pkl uses this parser, its tests run this code generator
   pkl = "0.32.2"
 }
+
 // Snapshot dependencies (e.g. of deder-plugin-api) are published to Sonatype Central Snapshots
 repositories {
   new MavenRepository { url = "https://central.sonatype.com/repository/maven-snapshots/" }
-}
-
-// Generates every plugin's Java bindings from its pkl/*Plugin.pkl schema
-plugins {
-  new PklP.PklPlugin {
-    // The published deder-pkl this build runs, not the one built here.
-    // Pinned so a release (which bumps the plugins' versions) does not need its own deder-pkl published first.
-    version = "0.8.1-SNAPSHOT"
-    config {
-      defaults {
-        enabled = true
-        javaCodegen {
-          sourceModules { "pkl/*.pkl" }
-        }
-      }
-    }
-  }
 }
 
 local const publishRepo = if (read?("env:DEDER_PUBLISH_SNAPSHOT") == "true")
@@ -79,577 +63,190 @@ local const function pom(artId: String, artName: String, artDesc: String): PomSe
   }
 }
 
-// Shared by every plugin's main module
-local const pluginModuleBase = new ScalaModule {
-  scalaVersion = versions.scala
-  // No annotation processors are used: say so, instead of javac finding them on the classpath and warning
-  javacOptions { "-proc:none" }
+// The main and the test module of a plugin. Amend it to add dependencies.
+local const function plugin(pluginId: String, pluginName: String, pluginDesc: String): CreateScalaModules = new {
+  root = pluginId
+  template {
+    scalaVersion = versions.scala
+    // No annotation processors are used: say so, instead of javac finding them on the classpath and warning
+    javacOptions { "-proc:none" }
+    deps {
+      "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
+    }
+    pomSettings = pom(pluginId, pluginName, pluginDesc)
+    publish = true
+    publishTo = publishRepo
+  }
+  testTemplate = (template.asTest()) {
+    deps {
+      "org.scalameta::munit:\(versions.munit)"
+    }
+  }
 }
 
-local const pluginModules =
-  new CreateScalaModules {
-    root = "deder-protobuf"
-    id = "deder-protobuf"
-    layout = "default"
-    template = (pluginModuleBase) {
+local const pluginModules: Listing<CreateScalaModules> = new {
+  plugin("deder-owasp-dependency-check", "Deder OWASP Dependency Check Plugin", "Deder plugin for scanning dependencies for known vulnerabilities")
+  plugin("deder-protobuf", "Deder Protobuf Plugin", "Deder plugin for protobuf and gRPC code generation")
+  plugin("deder-build-info", "Deder BuildInfo Plugin", "Deder plugin that generates a BuildInfo Scala object with build metadata constants")
+  (plugin("deder-sourcegen", "Deder Sourcegen Plugin", "Deder plugin for custom source code generation via user-written Scala scripts")) {
+    template {
       deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
-      }
-      pomSettings =
-        pom(
-          "deder-protobuf",
-          "Deder Protobuf Plugin",
-          "Deder plugin for protobuf and gRPC code generation",
-        )
-      publish = true
-      publishTo = publishRepo
-    }
-    testTemplate = (template.asTest()) {
-      deps {
-        "org.scalameta::munit:\(versions.munit)"
-      }
-    }
-  }.get
-
-local const buildInfoModules =
-  new CreateScalaModules {
-    root = "deder-build-info"
-    id = "deder-build-info"
-    layout = "default"
-    template = (pluginModuleBase) {
-      deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
-      }
-      pomSettings =
-        pom(
-          "deder-build-info",
-          "Deder BuildInfo Plugin",
-          "Deder plugin that generates a BuildInfo Scala object with build metadata constants",
-        )
-      publish = true
-      publishTo = publishRepo
-    }
-    testTemplate = (template.asTest()) {
-      deps {
-        "org.scalameta::munit:\(versions.munit)"
-      }
-    }
-  }.get
-
-
-
-
-local const sourcegenModules =
-  new CreateScalaModules {
-    root = "deder-sourcegen"
-    id = "deder-sourcegen"
-    layout = "default"
-    template = (pluginModuleBase) {
-      deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
         "org.scala-lang::scala3-compiler:\(versions.scala)"
       }
-      pomSettings =
-        pom(
-          "deder-sourcegen",
-          "Deder Sourcegen Plugin",
-          "Deder plugin for custom source code generation via user-written Scala scripts"
-        )
-      publish = true
-      publishTo = publishRepo
     }
-    testTemplate = (template.asTest()) {
+  }
+  plugin("deder-openapi4s", "Deder OpenAPI4s Plugin", "Deder plugin for editable Scala source generation with OpenAPI4s")
+  plugin("deder-squery", "Deder Squery Plugin", "Deder plugin for Squery database model and DAO generation")
+  (plugin("deder-spring-boot", "Deder Spring Boot Plugin", "Deder plugin for bundling and running Spring Boot applications")) {
+    template {
       deps {
-        "org.scalameta::munit:\(versions.munit)"
-      }
-    }
-  }.get
-
-local const squeryModules =
-  new CreateScalaModules {
-    root = "deder-squery"
-    id = "deder-squery"
-    layout = "default"
-    template = (pluginModuleBase) {
-      deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
-      }
-      pomSettings =
-        pom(
-          "deder-squery",
-          "Deder Squery Plugin",
-          "Deder plugin for Squery database model and DAO generation",
-        )
-      publish = true
-      publishTo = publishRepo
-    }
-    testTemplate = (template.asTest()) {
-      deps {
-        "org.scalameta::munit:\(versions.munit)"
-      }
-    }
-  }.get
-
-local const openapi4sModules =
-  new CreateScalaModules {
-    root = "deder-openapi4s"
-    id = "deder-openapi4s"
-    layout = "default"
-    template = (pluginModuleBase) {
-      deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
-      }
-      pomSettings =
-        pom(
-          "deder-openapi4s",
-          "Deder OpenAPI4s Plugin",
-          "Deder plugin for editable Scala source generation with OpenAPI4s"
-        )
-      publish = true
-      publishTo = publishRepo
-    }
-    testTemplate = (template.asTest()) {
-      deps {
-        "org.scalameta::munit:\(versions.munit)"
-      }
-    }
-  }.get
-
-local const springBootModules =
-  new CreateScalaModules {
-    root = "deder-spring-boot"
-    id = "deder-spring-boot"
-    layout = "default"
-    template = (pluginModuleBase) {
-      deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
         "org.springframework.boot:spring-boot-loader-tools:\(versions.springBootLoaderTools)"
       }
-      pomSettings =
-        pom(
-          "deder-spring-boot",
-          "Deder Spring Boot Plugin",
-          "Deder plugin for bundling and running Spring Boot applications"
-        )
-      publish = true
-      publishTo = publishRepo
     }
-    testTemplate = (template.asTest()) {
+  }
+  (plugin("deder-flyway", "Deder Flyway Plugin", "Deder plugin for running Flyway database migrations")) {
+    template {
       deps {
-        "org.scalameta::munit:\(versions.munit)"
-      }
-    }
-  }.get
-
-local const flywayModules =
-  new CreateScalaModules {
-    root = "deder-flyway"
-    id = "deder-flyway"
-    layout = "default"
-    template = (pluginModuleBase) {
-      deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
         "org.flywaydb:flyway-core:\(versions.flyway)"
       }
-      pomSettings =
-        pom(
-          "deder-flyway",
-          "Deder Flyway Plugin",
-          "Deder plugin for running Flyway database migrations"
-        )
-      publish = true
-      publishTo = publishRepo
     }
-    testTemplate = (template.asTest()) {
+  }
+  plugin("deder-jmh", "Deder JMH Plugin", "Deder plugin for running JMH benchmarks")
+  plugin("deder-microbench", "Deder Microbench Plugin", "Deder plugin for Scala Microbenchmark Harness benchmarks on the JVM, Scala Native and Scala.js")
+  (plugin("deder-mima", "Deder MiMa Plugin", "Deder plugin for checking binary compatibility with MiMa")) {
+    template {
       deps {
-        "org.scalameta::munit:\(versions.munit)"
-      }
-    }
-  }.get
-
-local const jmhModules =
-  new CreateScalaModules {
-    root = "deder-jmh"
-    id = "deder-jmh"
-    layout = "default"
-    template = (pluginModuleBase) {
-      deps { "ba.sake::deder-plugin-api:\(versions.dederPluginApi)" }
-      pomSettings = pom("deder-jmh", "Deder JMH Plugin", "Deder plugin for running JMH benchmarks")
-      publish = true
-      publishTo = publishRepo
-    }
-    testTemplate = (template.asTest()) {
-      deps { "org.scalameta::munit:\(versions.munit)" }
-    }
-  }.get
-
-local const owaspModules =
-  new CreateScalaModules {
-    root = "deder-owasp-dependency-check"
-    id = "deder-owasp-dependency-check"
-    layout = "default"
-    template = (pluginModuleBase) {
-      deps { "ba.sake::deder-plugin-api:\(versions.dederPluginApi)" }
-      pomSettings = pom("deder-owasp-dependency-check", "Deder OWASP Dependency Check Plugin", "Deder plugin for scanning dependencies for known vulnerabilities")
-      publish = true
-      publishTo = publishRepo
-    }
-    testTemplate = (template.asTest()) {
-      deps { "org.scalameta::munit:\(versions.munit)" }
-    }
-  }.get
-
-local const microbenchModules =
-  new CreateScalaModules {
-    root = "deder-microbench"
-    id = "deder-microbench"
-    layout = "default"
-    template = (pluginModuleBase) {
-      deps { "ba.sake::deder-plugin-api:\(versions.dederPluginApi)" }
-      pomSettings = pom("deder-microbench", "Deder Microbench Plugin", "Deder plugin for Scala Microbenchmark Harness benchmarks on the JVM, Scala Native and Scala.js")
-      publish = true
-      publishTo = publishRepo
-    }
-    testTemplate = (template.asTest()) {
-      deps { "org.scalameta::munit:\(versions.munit)" }
-    }
-  }.get
-
-local const mimaModules =
-  new CreateScalaModules {
-    root = "deder-mima"
-    id = "deder-mima"
-    layout = "default"
-    template = (pluginModuleBase) {
-      deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
         // mima-core is only published for Scala 2.13, which Scala 3 can consume directly
         "com.typesafe:mima-core_2.13:\(versions.mima)"
       }
-      pomSettings = pom("deder-mima", "Deder MiMa Plugin", "Deder plugin for checking binary compatibility with MiMa")
-      publish = true
-      publishTo = publishRepo
     }
-    testTemplate = (template.asTest()) {
-      deps { "org.scalameta::munit:\(versions.munit)" }
-    }
-  }.get
-
-local const pklModules =
-  new CreateScalaModules {
-    root = "deder-pkl"
-    id = "deder-pkl"
-    layout = "default"
-    template = (pluginModuleBase) {
+  }
+  (plugin("deder-pkl", "Deder Pkl Plugin", "Deder plugin for generating Java bindings from Pkl modules")) {
+    template {
       deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
         // Finds the imports. The Deder server shares its own with plugins.
         "org.pkl-lang:pkl-parser:\(versions.pkl)"
       }
-      pomSettings = pom("deder-pkl", "Deder Pkl Plugin", "Deder plugin for generating Java bindings from Pkl modules")
-      publish = true
-      publishTo = publishRepo
     }
-    testTemplate = (template.asTest()) {
+    testTemplate {
       deps {
-        "org.scalameta::munit:\(versions.munit)"
         // runs the real code generator in CodegenRunnerSuite
         "org.pkl-lang:pkl-codegen-java:\(versions.pkl)"
       }
     }
-  }.get
-
-local const scoverageModules =
-  new CreateScalaModules {
-    root = "deder-scoverage"
-    id = "deder-scoverage"
-    layout = "default"
-    template = (pluginModuleBase) {
+  }
+  (plugin("deder-scoverage", "Deder Scoverage Plugin", "Deder plugin for Scala statement and branch coverage with scoverage")) {
+    template {
       deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
         // the scoverage reporter is only published for Scala 2, which Scala 3 can consume directly
         "org.scoverage:scalac-scoverage-reporter_2.13:\(versions.scoverage)"
       }
-      pomSettings = pom("deder-scoverage", "Deder Scoverage Plugin", "Deder plugin for Scala statement and branch coverage with scoverage")
-      publish = true
-      publishTo = publishRepo
     }
-    testTemplate = (template.asTest()) {
-      deps { "org.scalameta::munit:\(versions.munit)" }
-    }
-  }.get
-
-local const jacocoModules =
-  new CreateScalaModules {
-    root = "deder-jacoco"
-    id = "deder-jacoco"
-    layout = "default"
-    template = (pluginModuleBase) {
+  }
+  (plugin("deder-jacoco", "Deder JaCoCo Plugin", "Deder plugin for Java and Scala code coverage with JaCoCo")) {
+    template {
       deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
         "org.jacoco:org.jacoco.report:\(versions.jacoco)"
         // bundles the agent JAR, extracted for test JVMs
         "org.jacoco:org.jacoco.agent:\(versions.jacoco)"
       }
-      pomSettings = pom("deder-jacoco", "Deder JaCoCo Plugin", "Deder plugin for Java and Scala code coverage with JaCoCo")
-      publish = true
-      publishTo = publishRepo
     }
-    testTemplate = (template.asTest()) {
-      deps { "org.scalameta::munit:\(versions.munit)" }
-    }
-  }.get
-
-local const packagerModules =
-  new CreateScalaModules {
-    root = "deder-packager"
-    id = "deder-packager"
-    layout = "default"
-    template = (pluginModuleBase) {
+  }
+  (plugin("deder-packager", "Deder Packager Plugin", "Deder plugin for packaging applications with launcher scripts")) {
+    template {
       deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
         // zip and tar.gz entries with Unix permissions, so the launchers stay executable
         "org.apache.commons:commons-compress:\(versions.commonsCompress)"
         // builds container images without a Docker daemon
         "com.google.cloud.tools:jib-core:\(versions.jibCore)"
       }
-      pomSettings = pom("deder-packager", "Deder Packager Plugin", "Deder plugin for packaging applications with launcher scripts")
-      publish = true
-      publishTo = publishRepo
     }
-    testTemplate = (template.asTest()) {
-      deps { "org.scalameta::munit:\(versions.munit)" }
-    }
-  }.get
-
-local const headerModules =
-  new CreateScalaModules {
-    root = "deder-header"
-    id = "deder-header"
-    layout = "default"
-    template = (pluginModuleBase) {
-      deps { "ba.sake::deder-plugin-api:\(versions.dederPluginApi)" }
-      pomSettings = pom("deder-header", "Deder Header Plugin", "Deder plugin for creating and checking license headers in source files")
-      publish = true
-      publishTo = publishRepo
-    }
-    testTemplate = (template.asTest()) {
-      deps { "org.scalameta::munit:\(versions.munit)" }
-    }
-  }.get
-
-local const javaFormatModules =
-  new CreateScalaModules {
-    root = "deder-java-format"
-    id = "deder-java-format"
-    layout = "default"
-    template = (pluginModuleBase) {
-      deps { "ba.sake::deder-plugin-api:\(versions.dederPluginApi)" }
-      pomSettings = pom("deder-java-format", "Deder Java Format Plugin", "Deder plugin for formatting Java source files")
-      publish = true
-      publishTo = publishRepo
-    }
-    testTemplate = (template.asTest()) {
+  }
+  plugin("deder-header", "Deder Header Plugin", "Deder plugin for creating and checking license headers in source files")
+  (plugin("deder-java-format", "Deder Java Format Plugin", "Deder plugin for formatting Java source files")) {
+    testTemplate {
       deps {
-        "org.scalameta::munit:\(versions.munit)"
         "com.google.googlejavaformat:google-java-format:\(versions.googleJavaFormat)"
         "com.palantir.javaformat:palantir-java-format:\(versions.palantirJavaFormat)"
       }
     }
-  }.get
-
-local const mdocModules =
-  new CreateScalaModules {
-    root = "deder-mdoc"
-    id = "deder-mdoc"
-    layout = "default"
-    template = (pluginModuleBase) {
-      deps { "ba.sake::deder-plugin-api:\(versions.dederPluginApi)" }
-      pomSettings = pom("deder-mdoc", "Deder mdoc Plugin", "Deder plugin for typechecked Markdown documentation with mdoc")
-      publish = true
-      publishTo = publishRepo
-    }
-    testTemplate = (template.asTest()) {
-      deps { "org.scalameta::munit:\(versions.munit)" }
-    }
-  }.get
-
-local const smithy4sModules =
-  new CreateScalaModules {
-    root = "deder-smithy4s"
-    id = "deder-smithy4s"
-    layout = "default"
-    template = (pluginModuleBase) {
-      deps { "ba.sake::deder-plugin-api:\(versions.dederPluginApi)" }
-      pomSettings = pom("deder-smithy4s", "Deder Smithy4s Plugin", "Deder plugin for Smithy4s code generation")
-      publish = true
-      publishTo = publishRepo
-    }
-    testTemplate = (template.asTest()) {
-      deps { "org.scalameta::munit:\(versions.munit)" }
-    }
-  }.get
-
-local const missinglinkModules =
-  new CreateScalaModules {
-    root = "deder-missinglink"
-    id = "deder-missinglink"
-    layout = "default"
-    template = (pluginModuleBase) {
+  }
+  plugin("deder-mdoc", "Deder mdoc Plugin", "Deder plugin for typechecked Markdown documentation with mdoc")
+  plugin("deder-smithy4s", "Deder Smithy4s Plugin", "Deder plugin for Smithy4s code generation")
+  (plugin("deder-missinglink", "Deder missinglink Plugin", "Deder plugin for finding runtime linkage conflicts with missinglink")) {
+    template {
       deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
         "com.spotify:missinglink-core:\(versions.missinglink)"
         "org.ow2.asm:asm:\(versions.asm)"
         "org.ow2.asm:asm-tree:\(versions.asm)"
       }
-      pomSettings =
-        pom(
-          "deder-missinglink",
-          "Deder missinglink Plugin",
-          "Deder plugin for finding runtime linkage conflicts with missinglink",
-        )
-      publish = true
-      publishTo = publishRepo
     }
-    testTemplate = (template.asTest()) {
-      deps { "org.scalameta::munit:\(versions.munit)" }
-    }
-  }.get
-
-local const twirlModules =
-  new CreateScalaModules {
-    root = "deder-twirl"
-    id = "deder-twirl"
-    layout = "default"
-    template = (pluginModuleBase) {
+  }
+  (plugin("deder-twirl", "Deder Twirl Plugin", "Deder plugin for Twirl template compilation")) {
+    testTemplate {
       deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
-      }
-      pomSettings = pom("deder-twirl", "Deder Twirl Plugin", "Deder plugin for Twirl template compilation")
-      publish = true
-      publishTo = publishRepo
-    }
-    testTemplate = (template.asTest()) {
-      deps {
-        "org.scalameta::munit:\(versions.munit)"
         // The tests run the Twirl compiler from the test classpath
         "org.playframework.twirl::twirl-compiler:\(versions.twirl)"
       }
     }
-  }.get
-
-local const playModules =
-  new CreateScalaModules {
-    root = "deder-play"
-    id = "deder-play"
-    layout = "default"
-    template = (pluginModuleBase) {
+  }
+  (plugin("deder-play", "Deder Play Plugin", "Deder plugin for Play Framework applications")) {
+    testTemplate {
       deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
-      }
-      pomSettings = pom("deder-play", "Deder Play Plugin", "Deder plugin for Play Framework applications")
-      publish = true
-      publishTo = publishRepo
-    }
-    testTemplate = (template.asTest()) {
-      deps {
-        "org.scalameta::munit:\(versions.munit)"
         // The tests run the routes compiler from the test classpath
         "org.playframework::play-routes-compiler:\(versions.play)"
       }
     }
-  }.get
-
-local const calibanModules =
-  new CreateScalaModules {
-    root = "deder-caliban"
-    id = "deder-caliban"
-    layout = "default"
-    template = (pluginModuleBase) {
+  }
+  (plugin("deder-caliban", "Deder Caliban Plugin", "Deder plugin for Caliban GraphQL code generation")) {
+    template {
       deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
         // Only for CalibanWorker, which runs in its own JVM with caliban-codegen of the module's calibanVersion.
         // Not in compileOnlyDeps: javadocJar (Deder 0.26.0) runs scaladoc without them, and it fails on the worker.
         "com.github.ghostdogpr::caliban-codegen:\(versions.caliban)"
       }
-      pomSettings = pom("deder-caliban", "Deder Caliban Plugin", "Deder plugin for Caliban GraphQL code generation")
-      publish = true
-      publishTo = publishRepo
     }
-    testTemplate = (template.asTest()) {
+  }
+  (plugin("deder-avro", "Deder Avro Plugin", "Deder plugin for generating Scala code from Avro schemas")) {
+    template {
       deps {
-        "org.scalameta::munit:\(versions.munit)"
-      }
-    }
-  }.get
-
-local const avroModules =
-  new CreateScalaModules {
-    root = "deder-avro"
-    id = "deder-avro"
-    layout = "default"
-    template = (pluginModuleBase) {
-      deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
         // Only for AvroWorker, which runs in its own JVM with avrohugger of the module's avrohuggerVersion.
         // Not in compileOnlyDeps, for the same reason as in deder-caliban
         "com.julianpeeters::avrohugger-core:\(versions.avrohugger)"
         "com.julianpeeters::avrohugger-filesorter:\(versions.avrohugger)"
       }
-      pomSettings = pom("deder-avro", "Deder Avro Plugin", "Deder plugin for generating Scala code from Avro schemas")
-      publish = true
-      publishTo = publishRepo
     }
-    testTemplate = (template.asTest()) {
-      deps { "org.scalameta::munit:\(versions.munit)" }
-    }
-  }.get
-
-local const stryker4sModules =
-  new CreateScalaModules {
-    root = "deder-stryker4s"
-    id = "deder-stryker4s"
-    layout = "default"
-    template = (pluginModuleBase) {
+  }
+  (plugin("deder-stryker4s", "Deder Stryker4s Plugin", "Deder plugin for mutation testing with Stryker4s")) {
+    template {
       deps {
-        "ba.sake::deder-plugin-api:\(versions.dederPluginApi)"
         // Mostly for StrykerWorker, which runs in its own JVM with the module's stryker4sVersion.
         // Not in compileOnlyDeps, for the same reason as in deder-caliban
         "io.stryker-mutator::stryker4s-core:\(versions.stryker4s)"
       }
-      pomSettings = pom("deder-stryker4s", "Deder Stryker4s Plugin", "Deder plugin for mutation testing with Stryker4s")
-      publish = true
-      publishTo = publishRepo
     }
-    testTemplate = (template.asTest()) {
-      deps { "org.scalameta::munit:\(versions.munit)" }
+  }
+}
+
+// Generates every plugin's Java bindings from its pkl/*Plugin.pkl schema
+plugins {
+  new PklP.PklPlugin {
+    // The published deder-pkl this build runs, not the one built here.
+    // Pinned so a release (which bumps the plugins' versions) does not need its own deder-pkl published first.
+    version = "0.8.1-SNAPSHOT"
+    config {
+      defaults {
+        enabled = true
+        javaCodegen {
+          sourceModules { "pkl/*.pkl" }
+        }
+      }
     }
-  }.get
+  }
+}
 
 modules {
-  ...owaspModules.all
-  ...pluginModules.all
-  ...buildInfoModules.all
-  ...sourcegenModules.all
-  ...openapi4sModules.all
-  ...squeryModules.all
-  ...springBootModules.all
-  ...flywayModules.all
-  ...jmhModules.all
-  ...microbenchModules.all
-  ...mimaModules.all
-  ...pklModules.all
-  ...scoverageModules.all
-  ...jacocoModules.all
-  ...packagerModules.all
-  ...headerModules.all
-  ...javaFormatModules.all
-  ...mdocModules.all
-  ...smithy4sModules.all
-  ...missinglinkModules.all
-  ...twirlModules.all
-  ...playModules.all
-  ...calibanModules.all
-  ...avroModules.all
-  ...stryker4sModules.all
+  for (p in pluginModules) {
+    ...p.get.all
+  }
 }
