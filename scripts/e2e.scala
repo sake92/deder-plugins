@@ -131,6 +131,40 @@ def checkAvro(p: Project): Unit = {
   checkHas(out / "sources", "two: Vector[Int]")
 }
 
+def checkJapicmp(p: Project): Unit = {
+  val reports = p.out("lib", "japicmpCompare") / "reports"
+  // publishLocal writes to the local Maven repository, so the old version comes from another library
+  val modules =
+    """new JavaModule {
+      |  id = "lib"; root = "lib"; publish = true
+      |  pomSettings { groupId = "org.slf4j"; artifactId = "slf4j-api"; version = "2.0.17" }
+      |}
+      |new JavaModule { id = "app"; root = "app" }""".stripMargin
+  p.write("lib/src/A.java", "package x; public class A { public void one() {} }\n")
+  p.write("app/src/B.java", "package y; public class B {}\n")
+  p.configure(modules)
+  // nothing to compare without an old version
+  p.build("-t", "japicmp")
+  if os.exists(reports) then fail("compared without an old version")
+
+  p.build("-t", "japicmp", "-m", "lib", "--", "--old-version", "2.0.16", "--new-version", "2.0.17")
+  checkHas(reports / "japicmp.diff", "slf4j-api-2.0.17.jar against slf4j-api-2.0.16.jar")
+
+  p.configure(modules, """oldVersion = "2.0.16"; includes { "x" }""")
+  p.build("-t", "japicmpReport", "-m", "lib")
+  checkHas(reports / "japicmp.diff", "NEW CLASS: PUBLIC(+) x.A")
+  checkHas(p.out("lib", "japicmpReport") / "api-report.html", "x.A")
+
+  p.write("lib/src/A.java", "package x; public class A { public void two() {} }\n")
+  p.build("-t", "japicmp", "-m", "lib")
+  checkHas(reports / "japicmp.diff", "two()")
+
+  // the module has none of the classes of the old version
+  p.configure(modules, """oldVersion = "2.0.16"; failOnBinaryIncompatibility = true""")
+  p.checkFails("-t", "japicmp", "-m", "lib")
+  checkHas(p.dir / "build.log", "Forbidden API changes")
+}
+
 def checkJavaFormat(p: Project): Unit = {
   val out = p.out("m", "javaFormatCheck")
   p.write("src/A.java", "class A {\n  int a;\n}\n")
@@ -299,6 +333,7 @@ def checkSpringBoot(p: Project): Unit = {
 
 val checks: Seq[(String, Project => Unit)] = Seq(
   "avro" -> checkAvro,
+  "japicmp" -> checkJapicmp,
   "java-format" -> checkJavaFormat,
   "pkl" -> checkPkl,
   "play" -> checkPlay,

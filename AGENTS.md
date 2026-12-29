@@ -59,6 +59,7 @@ The repo contains three Deder plugins, each in its own subdirectory:
 | `deder-java-format/` | `java-format` | Formats Java sources with google-java-format or palantir-java-format, in a forked JVM |
 | `deder-mdoc/` | `mdoc` | Typechecked Markdown docs with mdoc |
 | `deder-smithy4s/` | `smithy4s` | Scala code and OpenAPI specs from Smithy models with the Smithy4s codegen CLI |
+| `deder-japicmp/` | `japicmp` | API change reports against published versions, with the japicmp CLI in a forked JVM |
 | `deder-missinglink/` | `missinglink` | Finds calls to classes and methods missing from the runtime classpath |
 | `deder-twirl/` | `twirl` | Compiles Twirl templates to Scala code, with the Twirl compiler in an isolated classloader |
 | `deder-play/` | `play` | Play Framework apps: compiles routes files, with the routes compiler in an isolated classloader, and serves `public/` assets |

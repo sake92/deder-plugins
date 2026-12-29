@@ -13,6 +13,8 @@ local const versions = new {
   springBootLoaderTools = "3.5.16"
   flyway = "11.20.3"
   mima = "1.2.1"
+  // Same as the default japicmpVersion in deder-japicmp's schema
+  japicmp = "1.1.0"
   missinglink = "0.2.11"
   twirl = "2.0.9"
   play = "3.0.12"
@@ -118,6 +120,14 @@ local const pluginModules: Listing<CreateScalaModules> = new {
       deps {
         // mima-core is only published for Scala 2.13, which Scala 3 can consume directly
         "com.typesafe:mima-core_2.13:\(versions.mima)"
+      }
+    }
+  }
+  (plugin("deder-japicmp", "Deder japicmp Plugin", "Deder plugin for API change reports with japicmp")) {
+    testTemplate {
+      deps {
+        // The tests run japicmp from the test classpath
+        "com.github.siom79.japicmp:japicmp:\(versions.japicmp)"
       }
     }
   }
