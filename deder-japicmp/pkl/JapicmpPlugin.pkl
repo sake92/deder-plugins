@@ -1,0 +1,54 @@
+module ba.sake.deder.plugins.japicmp
+
+import "@deder/DederPlugins.pkl" as P
+
+/// The lowest access level that is compared: "protected" compares protected and public API.
+typealias AccessModifier = "public" | "protected" | "package" | "private"
+
+class JapicmpPlugin extends P.DederPlugin {
+  id = "japicmp"
+  version: String = "0.9.1-SNAPSHOT"
+  deps { "ba.sake::deder-japicmp:\(version)" }
+  config: JapicmpPluginConfig = new {}
+}
+
+class JapicmpPluginConfig {
+  /// Settings shared by all modules.
+  defaults: ModuleConfig = new {}
+  /// Settings of single modules, by module id. Each entry starts from `defaults`: `["app"] { ... }` changes only
+  /// what it sets, and adds to listings and mappings. Replace those with `new Listing { ... }` or `new Mapping { ... }`.
+  modules: Mapping<String, ModuleConfig> = new { default = (_) -> defaults }
+}
+
+class ModuleConfig {
+  enabled: Boolean = true
+  japicmpVersion: String(!isEmpty) = "1.1.0"
+  /// Published version of this module to compare with, with the coordinates of its `pomSettings`.
+  /// `-- --old-version <version>` on the command line overrides it.
+  oldVersion: String(!isEmpty)?
+  /// Published version of this module to use as the new side, instead of the current code.
+  /// `-- --new-version <version>` on the command line overrides it.
+  newVersion: String(!isEmpty)?
+  /// Compare with these artifacts together, e.g. "org.example:lib:1.0.0", instead of an old version of this module.
+  /// `oldVersion` and `--old-version` are then ignored.
+  oldArtifacts: Listing<String(!isEmpty)> = new {}
+  /// Compare only these packages, classes, members or annotated elements, in japicmp's syntax:
+  /// "com.example", "com.example.Api", "com.example.Api#method(int)", "@com.example.Stable". `*` is a wildcard.
+  includes: Listing<String(!isEmpty)> = new {}
+  /// Leave these out, in the same syntax as `includes`. Packages include their subpackages.
+  excludes: Listing<String(!isEmpty)> = new {}
+  accessModifier: AccessModifier = "protected"
+  /// Report only what changed. When false, unchanged classes and members are listed too.
+  onlyModified: Boolean = true
+  /// Don't fail when a superclass or interface is not on the classpath, e.g. one from an optional dependency.
+  ignoreMissingClasses: Boolean = false
+  /// Fail `japicmp` when code compiled against the old version would not link with the new one.
+  failOnBinaryIncompatibility: Boolean = false
+  /// Fail `japicmp` when code that uses the old version would not compile with the new one.
+  failOnSourceIncompatibility: Boolean = false
+  /// Fail `japicmp` when the changes need a bigger version change by Semantic Versioning (major.minor.patch).
+  /// Never fails for 0.x versions.
+  failOnSemverIncompatibility: Boolean = false
+}
+
+config: JapicmpPluginConfig = new {}

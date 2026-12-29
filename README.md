@@ -15,6 +15,7 @@ See the [docs website](https://sake92.github.io/deder-plugins/) for setup and us
 | [JMH](https://sake92.github.io/deder-plugins/plugins/jmh.html) | Runs Java and Scala microbenchmarks. | [deder-jmh](deder-jmh) |
 | [OWASP Dependency-Check](https://sake92.github.io/deder-plugins/plugins/owasp-dependency-check.html) | Scans runtime dependencies for known vulnerabilities. | [deder-owasp-dependency-check](deder-owasp-dependency-check) |
 | [MiMa](https://sake92.github.io/deder-plugins/plugins/mima.html) | Checks binary compatibility against previous releases. | [deder-mima](deder-mima) |
+| [japicmp](https://sake92.github.io/deder-plugins/plugins/japicmp.html) | Reports API changes since a published version. | [deder-japicmp](deder-japicmp) |
 | [Sourcegen](https://sake92.github.io/deder-plugins/plugins/sourcegen.html) | Generates source code from user-written Scala scripts. | [deder-sourcegen](deder-sourcegen) |
 | [OpenAPI4s](https://sake92.github.io/deder-plugins/plugins/openapi4s.html) | Generates editable Scala sources from OpenAPI or JSON Schema. | [deder-openapi4s](deder-openapi4s) |
 | [Pkl](https://sake92.github.io/deder-plugins/plugins/pkl.html) | Generates Java classes from Pkl modules. | [deder-pkl](deder-pkl) |
