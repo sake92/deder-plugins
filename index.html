@@ -69,7 +69,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>A release publishes only the plugins that changed, so their latest versions can differ: each plugin's page shows its own. A plugin's package depends on the oldest Deder version it supports: a project on a newer Deder uses its own. For Deder 0.27 and older, plugin schemas were imported from URLs, e.g. <code>https://sake92.github.io/deder-plugins/config/deder-build-info/v0.8.0/BuildInfoPlugin.pkl</code>.</p>
      <p>Each plugin also has an <code>examples/</code> folder in this GitHub repository.</p>
      <h3 id="snapshot-only-plugins">Snapshot-only plugins<a href="#snapshot-only-plugins" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h3>
-     <p>Only the most used plugins are released to Maven Central. These are published only as snapshots: Avro, Caliban, Header, JaCoCo, Java Format, JMH, mdoc, missinglink, OWASP Dependency-Check, Play, Protobuf, Scoverage, Smithy4s, Sourcegen, Spring Boot, Stryker4s and Twirl.</p>
+     <p>Only the most used plugins are released to Maven Central. These are published only as snapshots: Avro, Caliban, Header, JaCoCo, japicmp, Java Format, JMH, mdoc, missinglink, OWASP Dependency-Check, Play, Protobuf, Scoverage, Smithy4s, Sourcegen, Spring Boot, Stryker4s and Twirl.</p>
      <p>To use a snapshot, add the Sonatype snapshots repository to your <code>deder.pkl</code>:</p>
      <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">repositories</span> {
   <span class="hljs-keyword">new</span> <span class="hljs-property">MavenRepository</span> { <span class="hljs-property">url</span> = <span class="hljs-string">"https://central.sonatype.com/repository/maven-snapshots/"</span> }
@@ -210,6 +210,14 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td>Creates and checks license headers in source files.</td>
+        <td></td>
+       </tr>
+       <tr>
+        <td><strong><a href="plugins/japicmp.html">japicmp</a></strong></td>
+        <td><a href="https://github.com/sake92/deder-plugins/blob/main/deder-japicmp/pkl/JapicmpPlugin.pkl">source</a></td>
+       </tr>
+       <tr>
+        <td>Reports API changes since a published version.</td>
         <td></td>
        </tr>
        <tr>

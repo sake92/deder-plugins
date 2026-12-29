@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Report API changes since a published version">
+  <title>japicmp | Deder Plugins</title>
+  <link rel="canonical" href="https://sake92.github.io/deder-plugins/plugins/japicmp.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="japicmp">
+  <meta property="og:description" content="Report API changes since a published version">
+  <meta property="og:url" content="https://sake92.github.io/deder-plugins/plugins/japicmp.html">
+  <meta property="og:site_name" content="Deder Plugins">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="japicmp">
+  <meta name="twitter:description" content="Report API changes since a published version">
+  <link rel="shortcut icon" href="https://sake92.github.io/deder-plugins/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/deder-plugins/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/deder-plugins/">Deder Plugins</a>
+    <div></div>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="japicmp">japicmp<a href="#japicmp" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>Compares the API of a module with a published version and writes reports of everything that changed, using <a href="https://siom79.github.io/japicmp/">japicmp</a>. It can also fail the build for incompatible changes. Works for Java and Scala JVM modules. For Scala APIs, the <a href="mima.html">MiMa</a> plugin is usually the better check: japicmp sees only the bytecode.</p>
+     <p>Add the plugin's package to your project's <code>PklProject</code>, next to Deder's (see <a href="https://sake92.github.io/deder/reference/pkl-project.html">Pkl packages</a>):</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">dependencies</span> {
+  [<span class="hljs-string">"deder"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder/pkl/config@0.28.0"</span> }
+  [<span class="hljs-string">"japicmp"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder-plugins/pkl/japicmp@0.9.1-SNAPSHOT"</span> }
+}
+</code></pre>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta"><span class="hljs-keyword">import</span> <span class="hljs-string">"@japicmp/JapicmpPlugin.pkl"</span> <span class="hljs-keyword">as</span> J</span>
+
+<span class="hljs-property">plugins</span> {
+  <span class="hljs-keyword">new</span> J.<span class="hljs-property">JapicmpPlugin</span> {
+    <span class="hljs-property">config</span> {
+      <span class="hljs-property">defaults</span> {
+        <span class="hljs-property">oldVersion</span> = <span class="hljs-string">"1.0.0"</span>
+        <span class="hljs-property">excludes</span> { <span class="hljs-string">"com.example.internal"</span>; <span class="hljs-string">"com.example.*.internal"</span> }
+      }
+    }
+  }
+}
+</code></pre>
+     <ul>
+      <li><code>deder exec -t japicmp</code> compares the modules and fails for the changes you <a href="#fail-the-build">forbid</a>.</li>
+      <li><code>deder exec -t japicmpReport -m &lt;module-id&gt;</code> writes one report for a module and all the modules it depends on. It never fails because of changes.</li>
+     </ul>
+     <p>Only modules with <code>publish = true</code> are compared, with the coordinates of their <code>pomSettings</code>.</p>
+     <h2 id="reports">Reports<a href="#reports" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p><code>japicmp</code> writes <code>japicmp.html</code>, <code>japicmp.md</code>, <code>japicmp.xml</code> and <code>japicmp.diff</code> (text) to <code>.deder/out/&lt;module-id&gt;/japicmpCompare/reports/</code>.</p>
+     <p><code>japicmpReport</code> writes <code>api-report.html</code> and <code>api-report.diff</code> to <code>.deder/out/&lt;module-id&gt;/japicmpReport/</code>. Each is a single file that you can publish. For a report of the whole project, run it for a module that depends on all the published ones. That module does not have to be published itself:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-keyword">new</span> <span class="hljs-property">JavaModule</span> {
+  <span class="hljs-property">id</span> = <span class="hljs-string">"api-report"</span>
+  <span class="hljs-property">root</span> = <span class="hljs-string">"api-report"</span>
+  <span class="hljs-property">moduleDeps</span> { core; client }
+}
+</code></pre>
+     <h2 id="choose-the-versions">Choose the versions<a href="#choose-the-versions" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>The current code is compared with <code>oldVersion</code>. Arguments override the config for all modules, e.g. in CI:</p>
+     <pre><code class="language-bash hljs" data-highlighted="yes"><span class="hljs-comment"># current code and 1.0.0</span>
+deder <span class="hljs-built_in">exec</span> -t japicmp -- --old-version 1.0.0
+
+<span class="hljs-comment"># two published versions</span>
+deder <span class="hljs-built_in">exec</span> -t japicmpReport -m api-report -- --old-version 1.0.0 --new-version 1.1.0
+</code></pre>
+     <p>To compare with other artifacts, e.g. for a drop-in replacement of another library, list them in <code>oldArtifacts</code>. They are compared together, as if they were one JAR:</p>
+     <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">modules</span> {
+  [<span class="hljs-string">"parquet-compat"</span>] {
+    <span class="hljs-property">oldArtifacts</span> { <span class="hljs-string">"org.apache.parquet:parquet-column:1.17.0"</span>; <span class="hljs-string">"org.apache.parquet:parquet-hadoop:1.17.0"</span> }
+    <span class="hljs-property">includes</span> { <span class="hljs-string">"org.apache.parquet.schema.MessageType"</span>; <span class="hljs-string">"org.apache.parquet.hadoop.ParquetReader"</span> }
+  }
+}
+</code></pre>
+     <p><code>oldVersion</code> and <code>--old-version</code> do not apply to such a module, and it does not have to be published.</p>
+     <h2 id="fail-the-build">Fail the build<a href="#fail-the-build" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Nothing fails by default. These options make the <code>japicmp</code> task fail, after it writes the reports:</p>
+     <ul>
+      <li><code>failOnBinaryIncompatibility</code>: compiled code that uses the old version would not run with the new one.</li>
+      <li><code>failOnSourceIncompatibility</code>: source code that uses the old version would not compile with the new one.</li>
+      <li><code>failOnSemverIncompatibility</code>: the changes need a bigger version change by <a href="https://semver.org">Semantic Versioning</a>. Never fails for 0.x versions.</li>
+     </ul>
+     <h2 id="missing-classes">Missing classes<a href="#missing-classes" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>japicmp needs the superclasses and interfaces of the compared classes. Optional and provided dependencies of a published version are not downloaded. If a class of theirs is missing, the task fails and names it: set <code>ignoreMissingClasses = true</code> to continue without it.</p>
+     <h2 id="configuration">Configuration<a href="#configuration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Set fields in <code>defaults</code>, for all modules, or in <code>modules { ["module-id"] { ... } }</code>, for one. A module's entry starts from <code>defaults</code> and changes only what it sets: <code>excludes { ... }</code> adds to the default, <code>excludes = new Listing { ... }</code> replaces it.</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Field</th>
+        <th>Default</th>
+        <th>Purpose</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>enabled</code></td>
+        <td><code>true</code></td>
+        <td>Enable the comparison.</td>
+       </tr>
+       <tr>
+        <td><code>japicmpVersion</code></td>
+        <td><code>"1.1.0"</code></td>
+        <td>japicmp version. It runs in its own JVM.</td>
+       </tr>
+       <tr>
+        <td><code>oldVersion</code></td>
+        <td>none</td>
+        <td>Published version to compare with.</td>
+       </tr>
+       <tr>
+        <td><code>newVersion</code></td>
+        <td>none</td>
+        <td>Published version to use instead of the current code.</td>
+       </tr>
+       <tr>
+        <td><code>oldArtifacts</code></td>
+        <td>empty</td>
+        <td>Artifacts to compare with, instead of <code>oldVersion</code>.</td>
+       </tr>
+       <tr>
+        <td><code>includes</code></td>
+        <td>empty</td>
+        <td>Compare only these packages, classes, members or <code>@annotations</code>.</td>
+       </tr>
+       <tr>
+        <td><code>excludes</code></td>
+        <td>empty</td>
+        <td>Leave these out. A package includes its subpackages.</td>
+       </tr>
+       <tr>
+        <td><code>accessModifier</code></td>
+        <td><code>"protected"</code></td>
+        <td>Lowest access level to compare: <code>"public"</code>, <code>"protected"</code>, <code>"package"</code> or <code>"private"</code>.</td>
+       </tr>
+       <tr>
+        <td><code>onlyModified</code></td>
+        <td><code>true</code></td>
+        <td>Report only what changed.</td>
+       </tr>
+       <tr>
+        <td><code>ignoreMissingClasses</code></td>
+        <td><code>false</code></td>
+        <td>Continue when a superclass or interface is not found.</td>
+       </tr>
+       <tr>
+        <td><code>failOnBinaryIncompatibility</code></td>
+        <td><code>false</code></td>
+        <td>See <a href="#fail-the-build">Fail the build</a>.</td>
+       </tr>
+       <tr>
+        <td><code>failOnSourceIncompatibility</code></td>
+        <td><code>false</code></td>
+        <td>See <a href="#fail-the-build">Fail the build</a>.</td>
+       </tr>
+       <tr>
+        <td><code>failOnSemverIncompatibility</code></td>
+        <td><code>false</code></td>
+        <td>See <a href="#fail-the-build">Fail the build</a>.</td>
+       </tr>
+      </tbody>
+     </table>
+     <p><code>includes</code> and <code>excludes</code> use <a href="https://siom79.github.io/japicmp/CliTool.html">japicmp's syntax</a>, with <code>*</code> as a wildcard: <code>com.example</code>, <code>com.example.Api</code>, <code>com.example.Api#method(int)</code>, <code>@com.example.Internal</code>.</p>
+     <h2 id="schema">Schema<a href="#schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li><a href="https://github.com/sake92/deder-plugins/blob/main/deder-japicmp/pkl/JapicmpPlugin.pkl">source</a>, published as the Pkl package <code>package://sake92.github.io/deder-plugins/pkl/japicmp@&lt;version&gt;</code></li>
+     </ul>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#japicmp">japicmp</a>
+         <ul>
+          <li><a href="#reports">Reports</a></li>
+          <li><a href="#choose-the-versions">Choose the versions</a></li>
+          <li><a href="#fail-the-build">Fail the build</a></li>
+          <li><a href="#missing-classes">Missing classes</a></li>
+          <li><a href="#configuration">Configuration</a></li>
+          <li><a href="#schema">Schema</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <style>
+  body > footer.site-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-block: 1.5rem 2rem;
+  }
+
+  .site-footer__identity {
+    display: grid;
+    gap: .1rem;
+  }
+
+  .site-footer__identity strong {
+    color: var(--pico-color);
+    font-size: 1rem;
+  }
+
+  .site-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem;
+  }
+
+  .site-footer__links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    min-height: 2.75rem;
+    padding: .55rem .85rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: .7rem;
+    background: var(--pico-card-background-color);
+    color: var(--pico-color);
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    transition: border-color .15s ease, background-color .15s ease, transform .15s ease;
+  }
+
+  .site-footer__links a:hover {
+    border-color: var(--pico-primary);
+    background: var(--pico-secondary-background);
+    color: var(--pico-color);
+    transform: translateY(-2px);
+  }
+
+  .site-footer__links a:focus-visible {
+    outline: 2px solid var(--pico-primary);
+    outline-offset: 3px;
+  }
+
+  .site-footer__links svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    flex: none;
+  }
+
+  .site-footer__links a[href*="discord"] svg {
+    color: #5865f2;
+  }
+
+  @media (max-width: 600px) {
+    body > footer.site-footer {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 1rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-footer__links a { transition: none; }
+    .site-footer__links a:hover { transform: none; }
+  }
+</style>
+  <footer class="pico container site-footer">
+   <div class="site-footer__identity">
+    <strong>Deder Plugins</strong> <span>Official plugins for the Deder build tool</span>
+   </div>
+   <nav class="site-footer__links" aria-label="Community links">
+    <a href="https://github.com/sake92/deder-plugins" target="_blank" rel="noopener noreferrer"> 
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23A10.94 10.94 0 0 1 12.03 5.79c1.02 0 2.04.135 3 .405 2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57C20.595 21.795 24 17.31 24 12 24 5.37 18.63 0 12 0Z" />
+     </svg> 
+     <span>GitHub</span> 
+    </a> <a href="https://discord.gg/g9KVY3WkMG" target="_blank" rel="noopener noreferrer"> 
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <path d="M19.73 5.29a17.4 17.4 0 0 0-4.27-1.32 12.1 12.1 0 0 0-.55 1.12 16.1 16.1 0 0 0-4.82 0 12.1 12.1 0 0 0-.55-1.12 17.4 17.4 0 0 0-4.27 1.32C2.57 9.29 1.84 13.2 2.2 17.05a17.7 17.7 0 0 0 5.23 2.67c.42-.57.8-1.17 1.12-1.8a11 11 0 0 1-1.7-.82c.14-.1.27-.21.4-.32 3.28 1.54 6.83 1.54 10.07 0 .13.11.26.22.4.32-.54.32-1.11.59-1.7.82.32.63.7 1.23 1.12 1.8a17.7 17.7 0 0 0 5.24-2.67c.42-4.46-.72-8.34-3.1-11.76ZM8.94 14.68c-.98 0-1.78-.89-1.78-1.98 0-1.1.78-1.99 1.78-1.99s1.8.9 1.78 1.99c0 1.09-.79 1.98-1.78 1.98Zm6.12 0c-.98 0-1.78-.89-1.78-1.98 0-1.1.78-1.99 1.78-1.99s1.8.9 1.78 1.99c0 1.09-.79 1.98-1.78 1.98Z" />
+     </svg> 
+     <span>Discord</span> 
+    </a>
+   </nav>
+  </footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/deder-plugins/scripts/code-copy.js"></script>
+ </body>
+</html>
