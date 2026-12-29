@@ -63,7 +63,7 @@ repositories {
 | Plugin | Schema |
 |--------|--------|
 | **[Build Info](plugins/build-info.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-build-info/pkl/BuildInfoPlugin.pkl) |
-| Generates a Scala `BuildInfo` object with metadata. | |
+| Generates a Scala object, a Java class or a `.properties` file with build metadata. | |
 | **[Spring Boot](plugins/spring-boot.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-spring-boot/pkl/SpringBootPlugin.pkl) |
 | Bundles and runs Spring Boot applications. | |
 | **[Protobuf](plugins/protobuf.html)** | [source](https://github.com/sake92/deder-plugins/blob/main/deder-protobuf/pkl/ProtobufPlugin.pkl) |

@@ -20,7 +20,7 @@ class BuildInfoPluginConfig {
 }
 
 class ModuleConfig {
-  /// Off by default: it adds a generated source to every module it is enabled for.
+  /// Off by default: it adds generated files to every module it is enabled for.
   /// Enable it per module with `modules { ["my-module"] { enabled = true } }`.
   enabled: Boolean = false
   packageName: String? = null
@@ -28,6 +28,10 @@ class ModuleConfig {
   includeGitHash: Boolean = false
   includeTimestamp: Boolean = false
   extra: Mapping<String, String> = new Mapping {}
+  /// Generate the Scala object or Java class.
+  generateSource: Boolean = true
+  /// Also write the values to this file in the module's resources, e.g. "com/example/build-info.properties".
+  propertiesFile: String?
 }
 
 config: BuildInfoPluginConfig = new {}

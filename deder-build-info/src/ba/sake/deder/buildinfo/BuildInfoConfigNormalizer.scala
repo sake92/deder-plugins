@@ -10,7 +10,9 @@ final case class ResolvedBuildInfoConfig(
     includeGitHash: Boolean,
     includeTimestamp: Boolean,
     extra: Map[String, String],
-    scalaVersion: Option[String]
+    scalaVersion: Option[String],
+    generateSource: Boolean = true,
+    propertiesFile: Option[os.SubPath] = None
 )
 
 object BuildInfoConfigNormalizer {
@@ -33,8 +35,22 @@ object BuildInfoConfigNormalizer {
         .mapValues(_.trim)
         .toMap
         .filter { case (key, value) => key.trim.nonEmpty && value.nonEmpty },
-      scalaVersion = scalaVersion
+      scalaVersion = scalaVersion,
+      generateSource = module.generateSource,
+      propertiesFile = trimToOption(module.propertiesFile).map(resourcePath(moduleId, _))
     )
+  }
+
+  private def resourcePath(moduleId: String, path: String): os.SubPath = {
+    def invalid = IllegalArgumentException(
+      s"build-info plugin config for module $moduleId: propertiesFile must be a file path relative to the resources, " +
+        s"like com/example/build-info.properties, but is '$path'"
+    )
+    val subPath =
+      try os.SubPath(path)
+      catch { case _: IllegalArgumentException => throw invalid }
+    if subPath.segments.isEmpty || path.endsWith("/") then throw invalid
+    subPath
   }
 
   private def trimToOption(value: String): Option[String] =

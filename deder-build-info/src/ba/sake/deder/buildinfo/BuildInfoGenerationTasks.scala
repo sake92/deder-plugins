@@ -50,7 +50,9 @@ object BuildInfoGenerationTasks {
         val (moduleType, _) = extractModuleMeta(ctx.module)
         val resolved = resolve(ctx.module, config)
         val sourceOut = ctx.out / "sources"
+        val resourceOut = ctx.out / "resources"
         prepareDirectory(sourceOut)
+        prepareDirectory(resourceOut)
 
         if resolved.enabled then {
           val gitHash = Option.when(resolved.includeGitHash) {
@@ -62,29 +64,52 @@ object BuildInfoGenerationTasks {
             System.currentTimeMillis()
           }
 
-          val (extension, sourceCode) =
-            if moduleType == "JAVA" then
-              "java" -> generateJavaSource(moduleName, moduleVersion, resolved, gitHash, timestamp)
-            else "scala" -> generateScalaSource(moduleName, moduleVersion, resolved, gitHash, timestamp)
+          if resolved.generateSource then {
+            val (extension, sourceCode) =
+              if moduleType == "JAVA" then
+                "java" -> generateJavaSource(moduleName, moduleVersion, resolved, gitHash, timestamp)
+              else "scala" -> generateScalaSource(moduleName, moduleVersion, resolved, gitHash, timestamp)
 
-          val pkgPath = resolved.packageName match {
-            case Some(pkg) => os.RelPath(pkg.replace('.', '/'))
-            case None => os.RelPath(".")
+            val pkgPath = resolved.packageName match {
+              case Some(pkg) => os.RelPath(pkg.replace('.', '/'))
+              case None => os.RelPath(".")
+            }
+            val pkgDir = sourceOut / pkgPath
+            os.makeDir.all(pkgDir)
+            val sourceFile = pkgDir / s"${resolved.objectName}.$extension"
+            os.write(sourceFile, sourceCode)
           }
-          val pkgDir = sourceOut / pkgPath
-          os.makeDir.all(pkgDir)
-          val sourceFile = pkgDir / s"${resolved.objectName}.$extension"
-          os.write(sourceFile, sourceCode)
+
+          resolved.propertiesFile.foreach { file =>
+            val properties = generateProperties(moduleName, moduleVersion, resolved, gitHash, timestamp)
+            os.write(resourceOut / file, properties, createFolders = true)
+          }
         }
         sourceOut
       }
 
-  /** A constant of the generated object.
-    *
-    * @param literal
-    *   its value, as a literal that is the same in Scala and Java
+  /** Copies the properties file made by `sourceGeneratorTask`, so both have the same values. Not cached: that task's
+    * result is the sources directory, which can stay the same when only the properties file changes.
     */
-  private final case class Constant(name: String, isLong: Boolean, literal: String)
+  def resourceGeneratorTask(sourceGenerator: TaskRef[os.Path]): PluginTask[os.Path] =
+    TaskBuilder
+      .resourceGenerator("buildInfoGenerateResources")
+      .withSupportedModuleTypes(supportedModuleTypes)
+      .withCategory("BuildInfo")
+      .dependsOn(sourceGenerator)
+      .build { ctx =>
+        val resourceOut = ctx.out / "resources"
+        prepareDirectory(resourceOut)
+        os.copy.over(ctx.depResults._1 / os.up / "resources", resourceOut)
+        resourceOut
+      }
+
+  /** A constant of the generated object. */
+  private final case class Constant(name: String, isLong: Boolean, value: String) {
+
+    /** The value as a literal that is the same in Scala and Java. */
+    def literal: String = if isLong then s"${value}L" else stringLiteral(value)
+  }
 
   private def constants(
       moduleName: String,
@@ -93,12 +118,12 @@ object BuildInfoGenerationTasks {
       gitHash: Option[String],
       timestamp: Option[Long]
   ): Seq[Constant] = {
-    def string(name: String, value: String) = Constant(name, isLong = false, stringLiteral(value))
+    def string(name: String, value: String) = Constant(name, isLong = false, value)
     Seq(string("moduleName", moduleName), string("moduleVersion", moduleVersion)) ++
       config.scalaVersion.map(string("scalaVersion", _)) ++
       Seq(string("javaVersion", System.getProperty("java.version"))) ++
       gitHash.map(string("gitHead", _)) ++
-      timestamp.map(t => Constant("builtAtMillis", isLong = true, s"${t}L")) ++
+      timestamp.map(t => Constant("builtAtMillis", isLong = true, t.toString)) ++
       config.extra.toSeq.sortBy(_._1).map((key, value) => string(key, value))
   }
 
@@ -155,6 +180,25 @@ object BuildInfoGenerationTasks {
        |  }
        |}
        |""".stripMargin
+  }
+
+  /** The same values as a `.properties` file, sorted by key. */
+  private[buildinfo] def generateProperties(
+      moduleName: String,
+      moduleVersion: String,
+      config: ResolvedBuildInfoConfig,
+      gitHash: Option[String] = None,
+      timestamp: Option[Long] = None
+  ): String = {
+    val properties = java.util.Properties()
+    constants(moduleName, moduleVersion, config, gitHash, timestamp)
+      .foreach(c => properties.setProperty(c.name, c.value))
+    val out = java.io.ByteArrayOutputStream()
+    // To a stream, not a writer: only then other characters than Latin-1 are escaped
+    properties.store(out, null)
+    // The only comment is the current time, which would make every build different
+    val entries = out.toString("ISO-8859-1").linesIterator.filterNot(_.startsWith("#"))
+    (Seq("# Generated by deder-build-info. DO NOT EDIT.") ++ entries).mkString("", "\n", "\n")
   }
 
   /** A string literal for Scala and Java. A `\\u` escape is not used for a backslash or a quote: Java would decode it

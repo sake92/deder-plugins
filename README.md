@@ -8,7 +8,7 @@ See the [docs website](https://sake92.github.io/deder-plugins/) for setup and us
 
 | Plugin | Description | Source |
 |--------|-------------|--------|
-| [Build Info](https://sake92.github.io/deder-plugins/plugins/build-info.html) | Generates a Scala `BuildInfo` object with metadata. | [deder-build-info](deder-build-info) |
+| [Build Info](https://sake92.github.io/deder-plugins/plugins/build-info.html) | Generates a Scala object, a Java class or a `.properties` file with build metadata. | [deder-build-info](deder-build-info) |
 | [Spring Boot](https://sake92.github.io/deder-plugins/plugins/spring-boot.html) | Bundles and runs Spring Boot applications. | [deder-spring-boot](deder-spring-boot) |
 | [Protobuf](https://sake92.github.io/deder-plugins/plugins/protobuf.html) | Generates protobuf and gRPC code from `.proto` files. | [deder-protobuf](deder-protobuf) |
 | [Flyway](https://sake92.github.io/deder-plugins/plugins/flyway.html) | Runs SQL database migrations. | [deder-flyway](deder-flyway) |
