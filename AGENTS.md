@@ -49,7 +49,7 @@ The repo contains three Deder plugins, each in its own subdirectory:
 | Directory | Plugin ID | Description |
 |---|---|---|
 | `deder-protobuf/` | `protobuf` | Protobuf / gRPC code generation via `protoc` |
-| `deder-build-info/` | `build-info` | Generates a `BuildInfo` Scala object with build metadata |
+| `deder-build-info/` | `build-info` | Generates a Scala object, a Java class or a `.properties` file with build metadata |
 | `deder-spring-boot/` | `spring-boot` | Bundles (JarLauncher layout) and runs Spring Boot 3.x apps |
 | `deder-pkl/` | `pkl` | Generates Java classes from Pkl modules with `pkl-codegen-java` |
 | `deder-packager/` | `packager` | Zip and tar.gz packages with launcher scripts |

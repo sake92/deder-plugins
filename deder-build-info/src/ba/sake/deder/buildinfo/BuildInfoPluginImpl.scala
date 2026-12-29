@@ -13,7 +13,7 @@ class BuildInfoPluginImpl extends DederPlugin {
       val configTask = BuildInfoGenerationTasks.configTask(config)
       val generator =
         BuildInfoGenerationTasks.sourceGeneratorTask(config, params.coreTasks.publishCoordinates, configTask)
-      Right(PluginSetup(Seq(configTask, generator)))
+      Right(PluginSetup(Seq(configTask, generator, BuildInfoGenerationTasks.resourceGeneratorTask(generator))))
     } catch {
       case error: Exception =>
         Left(s"Failed to initialize build-info plugin config: ${error.getMessage}")

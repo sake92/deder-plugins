@@ -56,4 +56,16 @@ class BuildInfoConfigNormalizerSuite extends FunSuite {
     assertEquals(extra("""extra { ["b"] = "module"; ["c"] = "module" }"""), Map("a" -> "default", "b" -> "module", "c" -> "module"))
     assertEquals(extra("""extra = new Mapping { ["c"] = "module" }"""), Map("c" -> "module"))
   }
+
+  test("propertiesFile is a path in the resources") {
+    def resolved(path: String) =
+      resolve(s"""config { defaults { generateSource = false; propertiesFile = "$path" } }""")
+    assertEquals(resolved("com/example/b.properties").propertiesFile, Some(os.sub / "com" / "example" / "b.properties"))
+    assertEquals(resolved("b.properties").generateSource, false)
+    assertEquals(resolved(" ").propertiesFile, None)
+    for path <- Seq("/abs/b.properties", "../b.properties", "a/../../b.properties", ".", "dir/") do {
+      val error = intercept[IllegalArgumentException](resolved(path))
+      assert(error.getMessage.contains("module my-module") && error.getMessage.contains(path), error.getMessage)
+    }
+  }
 }
