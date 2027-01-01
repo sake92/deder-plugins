@@ -47,7 +47,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>Formats Java source files and checks that they are formatted, with <a href="https://github.com/google/google-java-format">google-java-format</a> or <a href="https://github.com/palantir/palantir-java-format">palantir-java-format</a>. Both also sort imports and remove unused ones. Works for Java and Scala JVM modules and their test modules. Scala files are left alone: use Deder's built-in <code>fmt</code> for them.</p>
      <p>Add the plugin's package to your project's <code>PklProject</code>, next to Deder's (see <a href="https://sake92.github.io/deder/reference/pkl-project.html">Pkl packages</a>):</p>
      <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">dependencies</span> {
-  [<span class="hljs-string">"deder"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder/pkl/config@0.28.0"</span> }
+  [<span class="hljs-string">"deder"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder/pkl/config@0.29.0"</span> }
   [<span class="hljs-string">"java-format"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder-plugins/pkl/java-format@0.9.1-SNAPSHOT"</span> }
 }
 </code></pre>

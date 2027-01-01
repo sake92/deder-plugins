@@ -48,7 +48,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>Place scripts in <code>&lt;module-root&gt;/deder/sourcegen/</code> with a <code>@main</code> entry point. Scripts are compiled and executed independently — they don't require the module to compile first. Each <code>@main</code> runs in its own JVM, in the project root, and what it prints is shown in the build's output. A script that throws or exits with another code than 0 fails the build.</p>
      <p>Add the plugin's package to your project's <code>PklProject</code>, next to Deder's (see <a href="https://sake92.github.io/deder/reference/pkl-project.html">Pkl packages</a>):</p>
      <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">dependencies</span> {
-  [<span class="hljs-string">"deder"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder/pkl/config@0.28.0"</span> }
+  [<span class="hljs-string">"deder"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder/pkl/config@0.29.0"</span> }
   [<span class="hljs-string">"sourcegen"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder-plugins/pkl/sourcegen@0.9.0"</span> }
 }
 </code></pre>
