@@ -34,9 +34,23 @@ object SpringBootTasks {
   private[springboot] def jarSettings(resolved: ResolvedSpringBootConfig): String =
     s"enabled=${resolved.enabled} mainClass=${resolved.mainClass.getOrElse("")}"
 
+  /** The JARs of the module and of the modules it depends on, the module's own first. */
+  def moduleJarsTask(jarTask: TaskRef[os.Path]): PluginTask[Seq[os.Path]] =
+    TaskBuilder[Seq[os.Path]]("springBootModuleJars")
+      .withSupportedModuleTypes(supportedModuleTypes)
+      .withCategory("SpringBoot")
+      .withDescription("JARs of the module and of the modules it depends on")
+      .withTransitive(true)
+      .dependsOn(jarTask)
+      .build { ctx =>
+        val Tuple1(jar) = ctx.depResults
+        (jar +: ctx.transitiveResults.flatten.flatten).distinct
+      }
+
   /** Builds an executable Spring Boot jar (layout understood by Spring Boot's `JarLauncher`). */
   def jarTask(
       config: Springboot.SpringBootPluginConfig,
+      moduleJarsTask: TaskRef[Seq[os.Path]],
       runClasspathTask: TaskRef[Seq[os.Path]],
       finalMainClassTask: TaskRef[Option[String]],
       configTask: TaskRef[String]
@@ -44,11 +58,12 @@ object SpringBootTasks {
     TaskBuilder[os.Path]("springBootJar")
       .withSupportedModuleTypes(supportedModuleTypes)
       .withCategory("SpringBoot")
+      .dependsOn(moduleJarsTask)
       .dependsOn(runClasspathTask)
       .dependsOn(finalMainClassTask)
       .dependsOn(configTask)
       .buildCached { ctx =>
-        val (classpath, moduleMainClass, _) = ctx.depResults
+        val (moduleJars, classpath, moduleMainClass, _) = ctx.depResults
         val resolved = SpringBootConfigNormalizer.normalize(ctx.module.id, config)
         require(resolved.enabled, s"spring-boot plugin is disabled for module ${ctx.module.id}")
         val mainClass = resolved.mainClass
@@ -59,7 +74,9 @@ object SpringBootTasks {
             )
           )
         val target = ctx.out / s"${ctx.module.id}-spring-boot.jar"
-        SpringBootPackager.pack(target, classpath, ctx.out / "work", mainClass)
+        // Classes and resource directories on the classpath are already in the module JARs
+        val dependencyJars = classpath.filter(p => p.ext == "jar" && os.isFile(p))
+        SpringBootPackager.pack(target, moduleJars.head, moduleJars.tail ++ dependencyJars, mainClass)
         target
       }
 

@@ -47,6 +47,8 @@ final case class ResolvedHeaderConfig(
 
 object HeaderConfigNormalizer {
 
+  private val LeadingBlankLines = "\\A(?:[ \\t]*\\R)+".r
+
   /** The settings of a module. Pkl has already merged `defaults` into the entries of `modules`. */
   def normalize(moduleId: String, config: Header.HeaderPluginConfig): ResolvedHeaderConfig = {
     val module = Option(config.modules.get(moduleId)).getOrElse(config.defaults)
@@ -59,7 +61,8 @@ object HeaderConfigNormalizer {
       copyrightOwner = text(module.copyrightOwner),
       copyrightYear = text(module.copyrightYear),
       spdx = module.spdx,
-      text = text(module.text),
+      // As is, except for blank lines around it, e.g. the last newline of a file: the first line can be indented
+      text = Option(module.text).map(LeadingBlankLines.replaceFirstIn(_, "").stripTrailing).filter(_.nonEmpty),
       commentStyle = module.commentStyle match {
         case Header.CommentStyle.LINE  => CommentStyle.Line
         case Header.CommentStyle.BLOCK => CommentStyle.Block

@@ -37,7 +37,7 @@ Arguments after `--` are JMH options. Benchmarks use the JMH annotations from `i
 
 How it works:
 
-- The `microbenchGenerate` source generator scans the module's Scala sources for top-level classes with `@Benchmark` methods, including ones inherited from classes or traits in the same module. It writes `microbench.generated.BenchmarkMain`, which calls `microbench.run(args)(suite[...])`. Deder generates sources before compiling, so the scan works on the source text. Use `benchmarkClasses` to add classes it misses, and `excludedClasses` to leave some out.
+- The `microbenchGenerate` source generator scans the module's Scala sources for top-level classes with `@Benchmark` methods, including ones inherited from classes or traits in the same module. It writes `microbench.generated.BenchmarkMain`, which calls `microbench.run(args)(suite[...])`. Deder generates sources before compiling, so the scan parses the sources with Scalameta, without types. Use `benchmarkClasses` to add classes it misses, and `excludedClasses` to leave some out.
 - JVM modules run the entry point with the module's runtime classpath and JDK. This uses SMH's own JVM harness, not upstream JMH; use the `jmh` plugin for upstream JMH.
 - Scala Native modules are linked with `fullNativeLink` (release-full with full LTO), whatever the module's `mode` is. Set `multithreading = true` for multithreaded benchmarks. SMH 1.0.x is built with Scala Native 0.5.13, so use `scalaNativeVersion = "0.5.13"` with a Deder version that links with the module's Scala Native version (early-access; Deder 0.23 always links with 0.5.12 and fails with `Unknown field java.lang.Class`).
 - Scala.js modules are linked with `fullLinkJs` and run with Node.js (`node`, or the `node` setting).

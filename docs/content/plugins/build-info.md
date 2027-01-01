@@ -76,6 +76,10 @@ Scala modules get a `BuildInfo` object, Java modules a `BuildInfo` class with st
 | `builtAtMillis` | build time, with `includeTimestamp = true` |
 | each key of `extra` | its value |
 
+Enable it only for the modules that need it, or give each its own `packageName`. Two modules with the same package and object name, e.g. a module and its test module with `defaults { enabled = true }`, hide each other's values at runtime.
+
+A key of `extra` with the name of another field replaces it, e.g. `["moduleVersion"] = "1.2.3"`. An empty value is kept.
+
 A key of `extra` that is not a plain name, like `build-number`, is in backticks in Scala. In Java it is only in `toMap()`.
 
 ## Properties file

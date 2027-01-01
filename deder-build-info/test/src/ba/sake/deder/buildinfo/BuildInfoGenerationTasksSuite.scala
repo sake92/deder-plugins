@@ -218,4 +218,14 @@ class BuildInfoGenerationTasksSuite extends FunSuite {
 
     assertEquals(task.name, "buildInfoGenerate")
   }
+
+  test("an extra key replaces the built-in one with the same name") {
+    val config = awkwardExtra.copy(extra = Map("moduleVersion" -> "9.9", "builtAtMillis" -> "now"))
+    val scala = BuildInfoGenerationTasks.generateScalaSource("app", "1.0", config, timestamp = Some(5L))
+    val java = BuildInfoGenerationTasks.generateJavaSource("app", "1.0", config, timestamp = Some(5L))
+    for source <- Seq(scala, java) do {
+      assertEquals(source.linesIterator.count(l => l.contains(" moduleVersion") && l.contains("String")), 1, source)
+      assert(source.contains("\"9.9\"") && !source.contains("\"1.0\"") && !source.contains("5L"), source)
+    }
+  }
 }

@@ -34,7 +34,7 @@ object BuildInfoConfigNormalizer {
       extra = module.extra.asScala.toMap.view
         .mapValues(_.trim)
         .toMap
-        .filter { case (key, value) => key.trim.nonEmpty && value.nonEmpty },
+        .filter { case (key, _) => key.trim.nonEmpty },
       scalaVersion = scalaVersion,
       generateSource = module.generateSource,
       propertiesFile = trimToOption(module.propertiesFile).map(resourcePath(moduleId, _))

@@ -75,7 +75,7 @@ defaults {
  */
 ```
 
-For any other header, set `text`. It is written as is inside the comment and takes precedence over `license`:
+For any other header, set `text`. It is written as is inside the comment, without blank lines around it, and takes precedence over `license`:
 
 ```pkl
 defaults {

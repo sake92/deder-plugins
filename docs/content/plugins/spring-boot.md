@@ -16,8 +16,8 @@ The launcher classes are bundled in that library, so the plugin version decides 
 
 The jar uses Spring Boot's layout, so it is started by `JarLauncher` and its `LaunchedClassLoader`:
 
-- `BOOT-INF/classes/` application classes and resources
-- `BOOT-INF/lib/` dependency jars (stored uncompressed, nested)
+- `BOOT-INF/classes/` classes and resources of the module
+- `BOOT-INF/lib/` jars of the modules it depends on, and dependency jars (stored uncompressed, nested)
 - `BOOT-INF/classpath.idx` classpath index
 - `org/springframework/boot/loader/` launcher classes
 - `Main-Class: org.springframework.boot.loader.launch.JarLauncher`, `Start-Class: <your main class>`
@@ -73,5 +73,6 @@ Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... 
 
 - `springBootConfig` returns the config that changes the jar; it exists so that a config change rebuilds it
 - `springBootRunConfig` returns a hash of the whole config; it exists so that `springBootRun` runs again in watch mode when `jvmOptions` change
+- `springBootModuleJars` lists the jars of the module and of the modules it depends on
 - `springBootJar` builds `<module>-spring-boot.jar` in the task output dir
 - `springBootRun` builds the jar and runs it with `java -jar` in your terminal, until it ends or you press Ctrl-C; extra args are passed to the app

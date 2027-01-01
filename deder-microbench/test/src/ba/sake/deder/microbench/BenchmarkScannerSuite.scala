@@ -2,7 +2,10 @@ package ba.sake.deder.microbench
 
 class BenchmarkScannerSuite extends munit.FunSuite {
 
-  private def classes(sources: String*): Seq[String] = BenchmarkScanner.benchmarkClasses(sources)._1
+  private def classes(sources: String*): Seq[String] = benchmarkClasses(sources*)._1
+
+  private def benchmarkClasses(sources: String*): (Seq[String], Seq[String]) =
+    BenchmarkScanner.benchmarkClasses(sources.zipWithIndex.map((source, i) => s"File$i.scala" -> source))
 
   test("finds Scala 3 and brace-style benchmark classes") {
     val scala3 =
@@ -30,6 +33,32 @@ class BenchmarkScannerSuite extends munit.FunSuite {
         |}
         |""".stripMargin
     assertEquals(classes(scala3, braces), Seq("example.Indented", "example.nested.Braces"))
+  }
+
+  test("finds classes in indented package blocks") {
+    val colon =
+      """package a.b:
+        |
+        |  @State(Scope.Thread)
+        |  class Colon:
+        |    @Benchmark def run(): Int = 1
+        |
+        |  package c:
+        |    class Nested:
+        |      @Benchmark def run(): Int = 1
+        |""".stripMargin
+    val braces =
+      """package a
+        |package d {
+        |  class Braces {
+        |    @Benchmark def run(): Int = 1
+        |  }
+        |}
+        |package e {
+        |  class Second { @Benchmark def run(): Int = 1 }
+        |}
+        |""".stripMargin
+    assertEquals(classes(colon, braces), Seq("a.b.Colon", "a.b.c.Nested", "a.d.Braces", "a.e.Second"))
   }
 
   test("chained package clauses are joined") {
@@ -90,11 +119,35 @@ class BenchmarkScannerSuite extends munit.FunSuite {
         |private class Hidden:
         |  @Benchmark def run(): Int = 1
         |""".stripMargin
-    val (found, warnings) = BenchmarkScanner.benchmarkClasses(Seq(noPackage, hidden))
+    val (found, warnings) = benchmarkClasses(noPackage, hidden)
     assertEquals(found, Seq.empty)
     assertEquals(warnings.size, 2)
     assert(warnings.exists(_.contains("named package")))
     assert(warnings.exists(_.contains("example.Hidden")))
+  }
+
+  test("finds classes whatever the formatting and the characters in strings") {
+    val source =
+      """package `my-app`.bench
+        |
+        |  @State(Scope.Thread)
+        |  final
+        |  class Odd
+        |    extends Object:
+        |    val quote = '"'
+        |    val text = s"${"}"} class X {"
+        |    @Benchmark
+        |    def run(): Int = 1
+        |""".stripMargin
+    assertEquals(classes(source), Seq("my-app.bench.Odd"))
+  }
+
+  test("warns about a source with a syntax error and still scans the others") {
+    val (found, warnings) =
+      benchmarkClasses("package a\n\nclass {", "package b\n\nclass Ok { @Benchmark def run(): Int = 1 }")
+    assertEquals(found, Seq("b.Ok"))
+    assertEquals(warnings.size, 1)
+    assert(warnings.head.contains("File0.scala") && warnings.head.contains("line 3"), warnings.head)
   }
 
   test("generated entry point quotes non-identifier package segments") {

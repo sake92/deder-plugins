@@ -141,7 +141,7 @@ The codegen fields apply to every schema. An entry in `schemas` can override eac
 | `genType` | `"client"` | `client` for a Caliban client, `schema` for server types. |
 | `packageName` | `"caliban"` | Package of the generated code. |
 | `clientName` | `null` | Name of the client object and of the file. Unset means the schema's file name. |
-| `scalarMappings` | `{}` | Scala types of custom scalars, e.g. `["DateTime"] = "java.time.OffsetDateTime"`. |
+| `scalarMappings` | `{}` | Scala types of custom scalars, e.g. `["DateTime"] = "java.time.OffsetDateTime"`. With `genType = "schema"`, a schema with `ID` needs one for it too, e.g. `["ID"] = "String"`. |
 | `imports` | `{}` | Imports added to the generated code. |
 | `genView` | `false` | Client: a case class and a selection for each object type. |
 | `splitFiles` | `false` | Client: each type in its own file. |

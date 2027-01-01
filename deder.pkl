@@ -16,6 +16,7 @@ local const versions = new {
   // Same as the default japicmpVersion in deder-japicmp's schema
   japicmp = "1.1.0"
   missinglink = "0.2.11"
+  scalameta = "4.17.4"
   twirl = "2.0.9"
   play = "3.0.12"
   caliban = "3.3.1"
@@ -116,7 +117,14 @@ local const pluginModules: Listing<CreateScalaModules> = new {
     }
   }
   plugin("deder-jmh", "Deder JMH Plugin", "Deder plugin for running JMH benchmarks")
-  plugin("deder-microbench", "Deder Microbench Plugin", "Deder plugin for Scala Microbenchmark Harness benchmarks on the JVM, Scala Native and Scala.js")
+  (plugin("deder-microbench", "Deder Microbench Plugin", "Deder plugin for Scala Microbenchmark Harness benchmarks on the JVM, Scala Native and Scala.js")) {
+    template {
+      deps {
+        // Finds the benchmark classes in the sources
+        "org.scalameta::parsers:\(versions.scalameta)"
+      }
+    }
+  }
   (plugin("deder-mima", "Deder MiMa Plugin", "Deder plugin for checking binary compatibility with MiMa")) {
     template {
       deps {

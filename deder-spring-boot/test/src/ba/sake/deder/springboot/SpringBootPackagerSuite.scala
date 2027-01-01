@@ -20,14 +20,15 @@ class SpringBootPackagerSuite extends FunSuite {
 
   test("repackages classes and dependency jars in the Spring Boot layout") {
     val tmp = os.temp.dir()
-    val classes = tmp / "classes"
-    os.write(classes / "com" / "example" / "App.class", "app", createFolders = true)
-    os.write(classes / "application.properties", "a=b")
+    val app = tmp / "app.jar"
+    makeJar(app, Map("com/example/App.class" -> "app", "application.properties" -> "a=b", "META-INF/services/S" -> "x"))
     val lib = tmp / "libs" / "lib.jar"
-    makeJar(lib, Map("A.class" -> "a"))
+    makeJar(lib, Map("A.class" -> "a", "META-INF/services/S" -> "y"))
+    val sameName = tmp / "other" / "lib.jar"
+    makeJar(sameName, Map("B.class" -> "b"))
     val target = tmp / "out" / "app.jar"
 
-    SpringBootPackager.pack(target, Seq(classes, lib), tmp / "work", "com.example.App")
+    SpringBootPackager.pack(target, app, Seq(lib, sameName, lib), "com.example.App")
 
     val jar = new JarFile(target.toIO)
     try {
@@ -35,7 +36,9 @@ class SpringBootPackagerSuite extends FunSuite {
       Seq(
         "BOOT-INF/classes/com/example/App.class",
         "BOOT-INF/classes/application.properties",
+        "BOOT-INF/classes/META-INF/services/S",
         "BOOT-INF/lib/lib.jar",
+        "BOOT-INF/lib/2-lib.jar",
         "BOOT-INF/classpath.idx",
         "org/springframework/boot/loader/launch/JarLauncher.class"
       ).foreach(n => assert(names.contains(n), s"missing $n in $names"))
