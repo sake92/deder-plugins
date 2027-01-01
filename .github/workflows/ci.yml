@@ -9,7 +9,7 @@ on:
 
 env:
   # Google's mirror first: Maven Central rate-limits GitHub runners (HTTP 429)
-  COURSIER_REPOSITORIES: ivy2Local|https://maven-central.storage-download.googleapis.com/maven2|central
+  COURSIER_REPOSITORIES: https://maven-central.storage-download.googleapis.com/maven2|central
 
 jobs:
   test:

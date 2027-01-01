@@ -6,7 +6,7 @@ on:
 
 env:
   # Google's mirror first: Maven Central rate-limits GitHub runners (HTTP 429). Same as in ci.yml, which doesn't inherit this env
-  COURSIER_REPOSITORIES: ivy2Local|https://maven-central.storage-download.googleapis.com/maven2|central
+  COURSIER_REPOSITORIES: https://maven-central.storage-download.googleapis.com/maven2|central
   DEDER_SONATYPE_PGP_PASSPHRASE: ${{ secrets.PGP_PASSPHRASE }}
   DEDER_SONATYPE_PGP_SECRET: ${{ secrets.PGP_SECRET }}
   DEDER_SONATYPE_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
