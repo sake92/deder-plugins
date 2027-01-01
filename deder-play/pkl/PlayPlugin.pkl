@@ -4,7 +4,7 @@ import "@deder/DederPlugins.pkl" as P
 
 class PlayPlugin extends P.DederPlugin {
   id = "play"
-  version: String = "0.9.1-SNAPSHOT"
+  version: String = "0.10.0"
   deps {
     "ba.sake::deder-play:\(version)"
   }

@@ -4,7 +4,7 @@ import "@deder/DederPlugins.pkl" as P
 
 class ScoveragePlugin extends P.DederPlugin {
   id = "scoverage"
-  version: String = "0.9.1-SNAPSHOT"
+  version: String = "0.10.0"
   deps { "ba.sake::deder-scoverage:\(version)" }
   config: ScoveragePluginConfig = new {}
 }

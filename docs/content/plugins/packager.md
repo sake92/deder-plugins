@@ -20,14 +20,14 @@ greeter-1.0.0/
   conf/app.conf      # extra files from `mappings`
 ```
 
-Needs Deder 0.28.0 or newer.
+Needs Deder 0.29.0 or newer.
 
 Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)):
 
 ```pkl
 dependencies {
   ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.29.0" }
-  ["packager"] { uri = "package://sake92.github.io/deder-plugins/pkl/packager@0.9.0" }
+  ["packager"] { uri = "package://sake92.github.io/deder-plugins/pkl/packager@0.10.0" }
 }
 ```
 

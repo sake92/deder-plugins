@@ -12,7 +12,7 @@ Official plugins for the [Deder build tool](https://sake92.github.io/deder/).
 
 ## Using a Plugin
 
-Each plugin's config schema is a [Pkl package](https://sake92.github.io/deder/reference/pkl-project.html) (needs Deder 0.28.0 or newer).
+Each plugin's config schema is a [Pkl package](https://sake92.github.io/deder/reference/pkl-project.html) (plugins 0.10.0 need Deder 0.29.0 or newer).
 Add it to your project's `PklProject`, next to Deder's:
 
 ```pkl
@@ -20,7 +20,7 @@ amends "pkl:Project"
 
 dependencies {
   ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.29.0" }
-  ["build-info"] { uri = "package://sake92.github.io/deder-plugins/pkl/build-info@0.9.0" }
+  ["build-info"] { uri = "package://sake92.github.io/deder-plugins/pkl/build-info@0.10.0" }
 }
 ```
 
@@ -44,13 +44,9 @@ For Deder 0.27 and older, plugin schemas were imported from URLs, e.g. `https://
 
 Each plugin also has an `examples/` folder in this GitHub repository.
 
-### Snapshot-only plugins
+### Snapshots
 
-Only the most used plugins are released to Maven Central.
-These are published only as snapshots:
-Avro, Caliban, Header, JaCoCo, japicmp, Java Format, JMH, mdoc, missinglink, OWASP Dependency-Check, Play, Protobuf, Scoverage, Smithy4s, Sourcegen, Spring Boot, Stryker4s and Twirl.
-
-To use a snapshot, add the Sonatype snapshots repository to your `deder.pkl`:
+Every push to `main` publishes snapshots of all plugins. To use one, set the plugin's `version` and add the Sonatype snapshots repository to your `deder.pkl`:
 
 ```pkl
 repositories {

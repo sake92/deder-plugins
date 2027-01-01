@@ -4,7 +4,7 @@ import "@deder/DederPlugins.pkl" as P
 
 class TwirlPlugin extends P.DederPlugin {
   id = "twirl"
-  version: String = "0.9.1-SNAPSHOT"
+  version: String = "0.10.0"
   deps {
     "ba.sake::deder-twirl:\(version)"
   }

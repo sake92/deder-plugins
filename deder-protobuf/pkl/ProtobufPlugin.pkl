@@ -6,7 +6,7 @@ typealias ResolverKind = "system-path" | "path" | "binary-maven" | "jvm-maven"
 
 class ProtobufPlugin extends P.DederPlugin {
   id = "protobuf"
-  version: String = "0.9.1-SNAPSHOT"
+  version: String = "0.10.0"
   deps {
     "ba.sake::deder-protobuf:\(version)"
   }

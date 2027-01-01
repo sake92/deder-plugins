@@ -7,7 +7,7 @@ typealias AccessModifier = "public" | "protected" | "package" | "private"
 
 class JapicmpPlugin extends P.DederPlugin {
   id = "japicmp"
-  version: String = "0.9.1-SNAPSHOT"
+  version: String = "0.10.0"
   deps { "ba.sake::deder-japicmp:\(version)" }
   config: JapicmpPluginConfig = new {}
 }

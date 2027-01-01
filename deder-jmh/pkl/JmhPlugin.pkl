@@ -4,7 +4,7 @@ import "@deder/DederPlugins.pkl" as P
 
 class JmhPlugin extends P.DederPlugin {
   id = "jmh"
-  version: String = "0.9.1-SNAPSHOT"
+  version: String = "0.10.0"
   deps { "ba.sake::deder-jmh:\(version)" }
   config: JmhPluginConfig = new {}
 }

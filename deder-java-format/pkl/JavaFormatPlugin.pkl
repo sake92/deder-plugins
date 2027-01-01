@@ -9,7 +9,7 @@ typealias Style = "google" | "aosp" | "palantir"
 
 class JavaFormatPlugin extends P.DederPlugin {
   id = "java-format"
-  version: String = "0.9.1-SNAPSHOT"
+  version: String = "0.10.0"
   deps { "ba.sake::deder-java-format:\(version)" }
   config: JavaFormatPluginConfig = new {}
 }

@@ -15,12 +15,10 @@ Add both packages to your project's `PklProject`, next to Deder's (see [Pkl pack
 ```pkl
 dependencies {
   ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.29.0" }
-  ["play"] { uri = "package://sake92.github.io/deder-plugins/pkl/play@<version>" }
-  ["twirl"] { uri = "package://sake92.github.io/deder-plugins/pkl/twirl@<version>" }
+  ["play"] { uri = "package://sake92.github.io/deder-plugins/pkl/play@0.10.0" }
+  ["twirl"] { uri = "package://sake92.github.io/deder-plugins/pkl/twirl@0.10.0" }
 }
 ```
-
-Both plugins are [published only as snapshots](../index.html), so your `deder.pkl` also needs the Sonatype snapshots repository.
 
 A Play app with the usual layout (`app/`, `conf/`, `public/` and `test/`):
 

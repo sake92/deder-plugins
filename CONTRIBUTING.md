@@ -58,6 +58,6 @@ module's config in `deder.pkl` (e.g. dependency versions). It sets the version o
 - `--exclude deder-jmh` leaves out a changed plugin, e.g. when only `dederPluginApi` was bumped. The next release
   picks it up again.
 - `--include deder-avro` adds a plugin. Snapshot-only plugins (default version `-SNAPSHOT`) are released only this way
-  or with `--all`: then also remove them from "Snapshot-only plugins" in `docs/content/index.md`.
+  or with `--all`.
   Until then, only their Pkl packages are published, with every release.
 - `--all` releases every plugin. Maven Central limits releases per month, and every plugin counts as one.

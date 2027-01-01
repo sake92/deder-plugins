@@ -4,7 +4,7 @@ import "@deder/DederPlugins.pkl" as P
 
 class Stryker4sPlugin extends P.DederPlugin {
   id = "stryker4s"
-  version: String = "0.9.1-SNAPSHOT"
+  version: String = "0.10.0"
   deps { "ba.sake::deder-stryker4s:\(version)" }
   config: Stryker4sPluginConfig = new {}
 }

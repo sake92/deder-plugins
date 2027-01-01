@@ -4,7 +4,7 @@ import "@deder/DederPlugins.pkl" as P
 
 class MissinglinkPlugin extends P.DederPlugin {
   id = "missinglink"
-  version: String = "0.9.1-SNAPSHOT"
+  version: String = "0.10.0"
   deps { "ba.sake::deder-missinglink:\(version)" }
   config: MissinglinkPluginConfig = new {}
 }
