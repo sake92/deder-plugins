@@ -1,0 +1,20 @@
+{
+  "name": "packager",
+  "packageUri": "package://sake92.github.io/deder-plugins/pkl/packager@0.10.0",
+  "version": "0.10.0",
+  "packageZipUrl": "https://github.com/sake92/deder-plugins/releases/download/v0.10.0/packager@0.10.0.zip",
+  "packageZipChecksums": {
+    "sha256": "a0b023de45e7faff03fa42fbe558570f727c65f328c09ed57b16c4be4c572b57"
+  },
+  "dependencies": {
+    "deder": {
+      "uri": "package://sake92.github.io/deder/pkl/config@0.29.0",
+      "checksums": {
+        "sha256": "3088ea2e2477d7074e8c02815137405e101bfc08e146d5a0d49dd440d53f11a4"
+      }
+    }
+  },
+  "sourceCode": "https://github.com/sake92/deder-plugins",
+  "license": "Apache-2.0",
+  "authors": []
+}
