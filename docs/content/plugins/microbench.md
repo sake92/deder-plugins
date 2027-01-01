@@ -10,11 +10,13 @@ layout: page.html
 
 Runs JMH-style benchmarks on the JVM, Scala Native and Scala.js with the [Scala Microbenchmark Harness](https://github.com/WojciechMazur/scala-microbench-harness) (SMH). The same benchmark sources and the same tasks work on every platform.
 
+With Deder 0.29.0 or newer, version 0.9.0 of this plugin works only on the JVM. Scala Native and Scala.js need the first release after it.
+
 Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)):
 
 ```pkl
 dependencies {
-  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.29.0" }
   ["microbench"] { uri = "package://sake92.github.io/deder-plugins/pkl/microbench@0.9.0" }
 }
 ```

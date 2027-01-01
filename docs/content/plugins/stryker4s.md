@@ -12,13 +12,13 @@ Tests your tests, with [Stryker4s](https://stryker-mutator.io/docs/stryker4s/get
 
 Your sources and your normal build don't change: mutated code is compiled into the task's own directory.
 
-Needs a Deder version newer than 0.28.0. Until there is one, use the early-access version: put `version=early-access` in `.deder/server.properties`.
+Needs Deder 0.29.0 or newer.
 
 Add the plugin's package to your project's `PklProject`, next to Deder's (see [Pkl packages](https://sake92.github.io/deder/reference/pkl-project.html)). Use the first release after 0.9.0, which is the first one with this plugin:
 
 ```pkl
 dependencies {
-  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.29.0" }
   ["stryker4s"] { uri = "package://sake92.github.io/deder-plugins/pkl/stryker4s@<version>" }
 }
 ```

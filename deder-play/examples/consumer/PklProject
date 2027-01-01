@@ -1,7 +1,7 @@
 amends "pkl:Project"
 
 dependencies {
-  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.29.0" }
   // the plugins' schemas from this repository
   ["play"] = import("../../pkl/PklProject")
   ["twirl"] = import("../../../deder-twirl/pkl/PklProject")

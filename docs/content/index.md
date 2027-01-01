@@ -19,7 +19,7 @@ Add it to your project's `PklProject`, next to Deder's:
 amends "pkl:Project"
 
 dependencies {
-  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.29.0" }
   ["build-info"] { uri = "package://sake92.github.io/deder-plugins/pkl/build-info@0.9.0" }
 }
 ```
