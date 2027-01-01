@@ -62,13 +62,14 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
         <span class="hljs-property">password</span> = <span class="hljs-keyword">read</span>?(<span class="hljs-string">"env:DB_PASSWORD"</span>) ?? <span class="hljs-string">""</span>
         <span class="hljs-property">jdbcDeps</span> {
           <span class="hljs-string">"org.postgresql:postgresql:42.7.4"</span>
-          <span class="hljs-string">"org.flywaydb:flyway-database-postgresql:11.8.2"</span>
+          <span class="hljs-string">"org.flywaydb:flyway-database-postgresql:13.15.0"</span>
         }
       }
     }
   }
 }
 </code></pre>
+     <p>The plugin uses Flyway 13.15.0. Flyway's database modules, like <code>flyway-database-postgresql</code>, must have the same version.</p>
      <p>Secrets are plain Pkl values; use <code>read?("env:...")</code> to read them from environment variables.</p>
      <p>Defaults:</p>
      <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">enabled</span> = <span class="hljs-literal">true</span>

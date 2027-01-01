@@ -62,7 +62,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
     <span class="hljs-property">id</span> = <span class="hljs-string">"app"</span>
     <span class="hljs-property">scalaVersion</span> = <span class="hljs-string">"3.9.0"</span>
     <span class="hljs-property">deps</span> {
-      <span class="hljs-string">"com.github.ghostdogpr::caliban-client:3.2.1"</span>
+      <span class="hljs-string">"com.github.ghostdogpr::caliban-client:3.3.1"</span>
     }
   }
 }
@@ -168,8 +168,8 @@ println(query.toGraphQL().query) <span class="hljs-comment">// query{user(id:"42
        </tr>
        <tr>
         <td><code>calibanVersion</code></td>
-        <td><code>"3.2.1"</code></td>
-        <td>Codegen version. Keep it equal to your Caliban libraries' version (3.x).</td>
+        <td><code>"3.3.1"</code></td>
+        <td>Codegen version. Keep it equal to your Caliban libraries' version (3.x). Caliban 3.3 needs Scala 3.9 or newer on Scala 3: set e.g. <code>3.2.1</code> for an older one.</td>
        </tr>
        <tr>
         <td><code>inputDirs</code></td>
