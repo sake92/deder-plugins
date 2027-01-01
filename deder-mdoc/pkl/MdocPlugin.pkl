@@ -4,7 +4,7 @@ import "@deder/DederPlugins.pkl" as P
 
 class MdocPlugin extends P.DederPlugin {
   id = "mdoc"
-  version: String = "0.7.1-SNAPSHOT"
+  version: String = "0.9.1-SNAPSHOT"
   deps { "ba.sake::deder-mdoc:\(version)" }
   config: MdocPluginConfig = new {}
 }

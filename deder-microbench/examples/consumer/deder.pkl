@@ -4,7 +4,7 @@ import "@microbench/MicrobenchPlugin.pkl" as Microbench
 local const scalaVer = "3.9.0"
 
 local const microbench = new Microbench.MicrobenchPlugin {
-  version = "0.7.1-SNAPSHOT"
+  version = "0.9.1-SNAPSHOT"
   config { defaults { enabled = true; microbenchVersion = "1.0.1" } }
 }
 
@@ -34,7 +34,7 @@ modules {
     root = "."
     sources { "shared/src" }
     scalaVersion = scalaVer
-    scalaJsVersion = "1.22.0"
+    scalaJsVersion = "1.23.0"
     deps { ...microbench.deps() }
   }
 }

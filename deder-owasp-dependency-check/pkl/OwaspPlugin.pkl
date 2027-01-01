@@ -4,7 +4,7 @@ import "@deder/DederPlugins.pkl" as P
 
 class OwaspPlugin extends P.DederPlugin {
   id = "owasp-dependency-check"
-  version: String = "0.7.1-SNAPSHOT"
+  version: String = "0.9.1-SNAPSHOT"
   deps { "ba.sake::deder-owasp-dependency-check:\(version)" }
   config: OwaspPluginConfig = new {}
 }
@@ -17,7 +17,7 @@ class OwaspPluginConfig {
 }
 class ModuleConfig {
   enabled: Boolean = true
-  dependencyCheckVersion: String = "12.2.2"
+  dependencyCheckVersion: String = "13.1.0"
   formats: Listing<String> = new { "HTML"; "JSON" }
   failOnCvss: Float? = null
   suppressionFiles: Listing<String> = new {}

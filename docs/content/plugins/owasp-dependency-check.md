@@ -45,7 +45,7 @@ Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... 
 | Field | Default | Purpose |
 |---|---|---|
 | `enabled` | `true` | Enable scanning. |
-| `dependencyCheckVersion` | `"12.2.2"` | Dependency-Check CLI version. |
+| `dependencyCheckVersion` | `"13.1.0"` | Dependency-Check CLI version. |
 | `formats` | `HTML`, `JSON` | Report formats. |
 | `failOnCvss` | `null` | Fail on findings at or above this score (0–10); null disables the threshold. |
 | `suppressionFiles` | empty | Suppression file paths. |

@@ -4,7 +4,7 @@ import "@deder/DederPlugins.pkl" as P
 
 class ScoveragePlugin extends P.DederPlugin {
   id = "scoverage"
-  version: String = "0.7.1-SNAPSHOT"
+  version: String = "0.9.1-SNAPSHOT"
   deps { "ba.sake::deder-scoverage:\(version)" }
   config: ScoveragePluginConfig = new {}
 }
@@ -25,7 +25,7 @@ class ModuleConfig {
   enabled: Boolean = true
   /// Version of the scoverage compiler plugin and runtime, used for Scala 2 modules only:
   /// Scala 3 has coverage built into the compiler and its standard library.
-  scoverageVersion: String(!isEmpty) = "2.5.2"
+  scoverageVersion: String(!isEmpty) = "2.5.3"
   /// Regexes of fully qualified class, object and package names that are not instrumented,
   /// e.g. "com\\.example\\.generated\\..*".
   excludedPackages: Listing<String> = new {}

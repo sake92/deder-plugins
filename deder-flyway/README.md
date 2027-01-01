@@ -40,4 +40,4 @@ Run with `deder exec -t <task> -m <module-id>`:
 
 - `classpath:` locations are read from the module's run classpath, so compile first (`deder exec -t compile`) after changing migrations; `flywayMigrate` already depends on the classpath task.
 - Relative `filesystem:` locations are resolved against the project root.
-- Only SQL migrations are supported. Flyway 10+ needs a database module besides the driver for some databases, add it to `jdbcDeps` (e.g. `org.flywaydb:flyway-database-postgresql:11.8.2`).
+- Only SQL migrations are supported. Flyway 10+ needs a database module besides the driver for some databases, add it to `jdbcDeps` with the version of Flyway that the plugin uses (e.g. `org.flywaydb:flyway-database-postgresql:13.15.0`).

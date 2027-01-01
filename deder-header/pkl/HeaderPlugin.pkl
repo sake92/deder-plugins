@@ -9,7 +9,7 @@ typealias CommentStyle = "block" | "line"
 
 class HeaderPlugin extends P.DederPlugin {
   id = "header"
-  version: String = "0.7.1-SNAPSHOT"
+  version: String = "0.9.1-SNAPSHOT"
   deps { "ba.sake::deder-header:\(version)" }
   config: HeaderPluginConfig = new {}
 }

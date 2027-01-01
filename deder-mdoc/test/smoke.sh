@@ -47,7 +47,7 @@ import "@mdoc/MdocPlugin.pkl" as Mdoc
 
 plugins {
   new Mdoc.MdocPlugin {
-    version = "0.7.1-SNAPSHOT"
+    version = "0.9.1-SNAPSHOT"
     config {
       modules {
         ["legacy"] {

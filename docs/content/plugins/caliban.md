@@ -31,7 +31,7 @@ modules {
     id = "app"
     scalaVersion = "3.9.0"
     deps {
-      "com.github.ghostdogpr::caliban-client:3.2.1"
+      "com.github.ghostdogpr::caliban-client:3.3.1"
     }
   }
 }
@@ -130,7 +130,7 @@ Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... 
 | Field | Default | Purpose |
 |-------|---------|---------|
 | `enabled` | `true` | Generate code for this module. |
-| `calibanVersion` | `"3.2.1"` | Codegen version. Keep it equal to your Caliban libraries' version (3.x). |
+| `calibanVersion` | `"3.3.1"` | Codegen version. Keep it equal to your Caliban libraries' version (3.x). Caliban 3.3 needs Scala 3.9 or newer on Scala 3: set e.g. `3.2.1` for an older one. |
 | `inputDirs` | `{}` | Directories with schemas. Empty means `graphql`, or `src/main/graphql` / `src/test/graphql` with the Maven layout. |
 | `schemas` | `{}` | Schema files with their own settings, and schemas from URLs (see above). |
 

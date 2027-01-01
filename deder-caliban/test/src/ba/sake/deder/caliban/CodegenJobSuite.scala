@@ -24,7 +24,7 @@ class CodegenJobSuite extends munit.FunSuite {
     scalafmtPath = None
   )
   private val settings =
-    CalibanSettings(enabled = true, calibanVersion = "3.2.1", inputDirs = Seq("graphql"), codegen, schemas = Seq.empty)
+    CalibanSettings(enabled = true, calibanVersion = "3.3.1", inputDirs = Seq("graphql"), codegen, schemas = Seq.empty)
   private val root = os.Path("/project/api")
   private val out = os.Path("/out")
 
@@ -98,24 +98,24 @@ class CodegenJobSuite extends munit.FunSuite {
     val clientJob = CodegenJob("a.graphql", out / "a.scala", codegen)
     val schemaJob = CodegenJob("b.graphql", out / "b.scala", codegen.copy(genType = "schema"))
     assertEquals(
-      CalibanTasks.checkCalibanDependency(deps("com.github.ghostdogpr::caliban-client:3.2.1"), Seq(clientJob), "3.2.1"),
+      CalibanTasks.checkCalibanDependency(deps("com.github.ghostdogpr::caliban-client:3.3.1"), Seq(clientJob), "3.3.1"),
       Seq.empty
     )
     assert(
       CalibanTasks
-        .checkCalibanDependency(deps("com.github.ghostdogpr::caliban-client:3.2.1"), Seq(schemaJob), "3.2.1")
-        .exists(_.contains("::caliban:3.2.1"))
+        .checkCalibanDependency(deps("com.github.ghostdogpr::caliban-client:3.3.1"), Seq(schemaJob), "3.3.1")
+        .exists(_.contains("::caliban:3.3.1"))
     )
     assertEquals(
-      CalibanTasks.checkCalibanDependency(deps("com.github.ghostdogpr::caliban-quick:3.2.1"), Seq(schemaJob), "3.2.1"),
+      CalibanTasks.checkCalibanDependency(deps("com.github.ghostdogpr::caliban-quick:3.3.1"), Seq(schemaJob), "3.3.1"),
       Seq.empty
     )
     val warnings =
-      CalibanTasks.checkCalibanDependency(deps("org.typelevel::cats-core:2.13.0"), Seq(clientJob), "3.2.1")
+      CalibanTasks.checkCalibanDependency(deps("org.typelevel::cats-core:2.13.0"), Seq(clientJob), "3.3.1")
     assert(warnings.exists(_.contains("caliban-client")), warnings)
     assert(
       CalibanTasks
-        .checkCalibanDependency(deps("com.github.ghostdogpr::caliban-client:3.1.0"), Seq(clientJob), "3.2.1")
+        .checkCalibanDependency(deps("com.github.ghostdogpr::caliban-client:3.1.0"), Seq(clientJob), "3.3.1")
         .exists(_.contains("3.1.0"))
     )
   }

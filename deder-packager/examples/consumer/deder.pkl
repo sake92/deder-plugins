@@ -7,7 +7,7 @@ repositories {
 
 plugins {
   new Packager.PackagerPlugin {
-    version = "0.7.1-SNAPSHOT"
+    version = "0.9.1-SNAPSHOT"
     config {
       modules {
         ["app"] {
@@ -46,6 +46,6 @@ modules {
     root = "app"
     scalaVersion = "3.9.0"
     moduleDeps { core }
-    deps { "com.lihaoyi::os-lib:0.11.4" }
+    deps { "com.lihaoyi::os-lib:0.11.10" }
   }
 }

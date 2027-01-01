@@ -5,7 +5,7 @@ import ba.sake.deder.plugins.Owasp
 import java.util.{List as JList, Map as JMap}
 
 class OwaspTaskSuite extends munit.FunSuite {
-  private def defaults = new Owasp.ModuleConfig(true, "12.2.2", JList.of("HTML", "JSON"), null, JList.of(), ".deder/data", JList.of())
+  private def defaults = new Owasp.ModuleConfig(true, "13.1.0", JList.of("HTML", "JSON"), null, JList.of(), ".deder/data", JList.of())
 
   test("module entries start from defaults and can configure a threshold") {
     val pkl =
@@ -19,7 +19,7 @@ class OwaspTaskSuite extends munit.FunSuite {
     val result = OwaspTask.normalize("app", config)
     assertEquals(result.threshold, Some(7.0))
     assertEquals(result.formats, Seq("SARIF"))
-    assertEquals(result.version, "12.2.2")
+    assertEquals(result.version, "13.1.0")
     assertEquals(OwaspTask.normalize("add", config).formats, Seq("HTML", "JSON", "SARIF"))
     assertEquals(OwaspTask.normalize("other", config).threshold, None)
   }
@@ -32,7 +32,7 @@ class OwaspTaskSuite extends munit.FunSuite {
   }
 
   test("scan arguments include each unique jar, formats and threshold") {
-    val settings = ScanConfig(true, "12.2.2", Seq("HTML", "JSON"), Some(7.0), Seq.empty, "data", Seq("--noupdate"))
+    val settings = ScanConfig(true, "13.1.0", Seq("HTML", "JSON"), Some(7.0), Seq.empty, "data", Seq("--noupdate"))
     val jar = os.Path("/tmp/example.jar")
     val args = OwaspTask.arguments(settings, "app", Seq(jar, jar), os.Path("/tmp/reports"), os.Path("/tmp/data"), os.pwd)
     assertEquals(args.count(_ == "--scan"), 1)
@@ -42,7 +42,7 @@ class OwaspTaskSuite extends munit.FunSuite {
   }
 
   test("disabled modules and modules without dependency jars are skipped, not failed") {
-    val settings = ScanConfig(true, "12.2.2", Seq("HTML"), None, Seq.empty, "data", Seq.empty)
+    val settings = ScanConfig(true, "13.1.0", Seq("HTML"), None, Seq.empty, "data", Seq.empty)
     val jars = Seq(os.Path("/tmp/a.jar"))
     assertEquals(OwaspTask.skipReason(settings, "app", jars), None)
     assert(OwaspTask.skipReason(settings, "app", Seq.empty).exists(_.contains("no dependency jars")))

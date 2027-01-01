@@ -10,7 +10,7 @@ class ScoverageConfigSuite extends munit.FunSuite {
 
   test("defaults apply to modules without an override") {
     val resolved = ScoverageConfigNormalizer.normalize("app", config(""))
-    assertEquals(resolved, ResolvedScoverageConfig(true, "2.5.2", Seq.empty, Seq.empty, 0.0, 0.0))
+    assertEquals(resolved, ResolvedScoverageConfig(true, "2.5.3", Seq.empty, Seq.empty, 0.0, 0.0))
   }
 
   test("module overrides shadow defaults, unset fields keep them") {

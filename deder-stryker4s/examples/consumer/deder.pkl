@@ -61,6 +61,6 @@ modules {
     root = "legacy-test"
     scalaVersion = "2.13.18"
     moduleDeps { legacy }
-    deps { "org.scalatest::scalatest:3.2.19" }
+    deps { "org.scalatest::scalatest:3.2.20" }
   }
 }

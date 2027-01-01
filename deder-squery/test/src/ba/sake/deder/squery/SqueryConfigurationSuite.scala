@@ -10,7 +10,7 @@ class SqueryConfigurationSuite extends FunSuite {
   private def defaults = new Squery.ModuleConfig(
     true,
     "jdbc:h2:mem:default",
-    JList.of("com.h2database:h2:2.5.252"),
+    JList.of("com.h2database:h2:2.6.260"),
     JMap.of("PUBLIC", "example"),
     "camelcase",
     "camelcase",
@@ -31,7 +31,7 @@ class SqueryConfigurationSuite extends FunSuite {
       """config {
         |  defaults {
         |    jdbcUrl = "jdbc:h2:mem:default"
-        |    jdbcDeps { "com.h2database:h2:2.5.252" }
+        |    jdbcDeps { "com.h2database:h2:2.6.260" }
         |    schemaMappings { ["PUBLIC"] = "example" }
         |  }
         |  modules {
@@ -53,7 +53,7 @@ class SqueryConfigurationSuite extends FunSuite {
     assertEquals(resolved.rowTypeSuffix, "Row")
     assertEquals(resolved.newtypes, "none")
     assertEquals(resolved.squeryVersion, "0.13.0")
-    assertEquals(SqueryConfigNormalizer.normalize("default", config).jdbcDeps, Seq("com.h2database:h2:2.5.252"))
+    assertEquals(SqueryConfigNormalizer.normalize("default", config).jdbcDeps, Seq("com.h2database:h2:2.6.260"))
   }
 
   test("newtypes inherits defaults and allows a module to select either mode") {
