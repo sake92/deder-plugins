@@ -48,8 +48,8 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>The jar is written by Spring Boot's own <code>spring-boot-loader-tools</code> (<code>Repackager</code>), a dependency of this plugin. The launcher classes are bundled in that library, so the plugin version decides which Spring Boot launcher version is embedded.</p>
      <p>The jar uses Spring Boot's layout, so it is started by <code>JarLauncher</code> and its <code>LaunchedClassLoader</code>:</p>
      <ul>
-      <li><code>BOOT-INF/classes/</code> application classes and resources</li>
-      <li><code>BOOT-INF/lib/</code> dependency jars (stored uncompressed, nested)</li>
+      <li><code>BOOT-INF/classes/</code> classes and resources of the module</li>
+      <li><code>BOOT-INF/lib/</code> jars of the modules it depends on, and dependency jars (stored uncompressed, nested)</li>
       <li><code>BOOT-INF/classpath.idx</code> classpath index</li>
       <li><code>org/springframework/boot/loader/</code> launcher classes</li>
       <li><code>Main-Class: org.springframework.boot.loader.launch.JarLauncher</code>, <code>Start-Class: &lt;your main class&gt;</code></li>
@@ -96,6 +96,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <ul>
       <li><code>springBootConfig</code> returns the config that changes the jar; it exists so that a config change rebuilds it</li>
       <li><code>springBootRunConfig</code> returns a hash of the whole config; it exists so that <code>springBootRun</code> runs again in watch mode when <code>jvmOptions</code> change</li>
+      <li><code>springBootModuleJars</code> lists the jars of the module and of the modules it depends on</li>
       <li><code>springBootJar</code> builds <code>&lt;module&gt;-spring-boot.jar</code> in the task output dir</li>
       <li><code>springBootRun</code> builds the jar and runs it with <code>java -jar</code> in your terminal, until it ends or you press Ctrl-C; extra args are passed to the app</li>
      </ul>

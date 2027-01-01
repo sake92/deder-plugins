@@ -211,7 +211,7 @@ println(query.toGraphQL().query) <span class="hljs-comment">// query{user(id:"42
        <tr>
         <td><code>scalarMappings</code></td>
         <td><code>{}</code></td>
-        <td>Scala types of custom scalars, e.g. <code>["DateTime"] = "java.time.OffsetDateTime"</code>.</td>
+        <td>Scala types of custom scalars, e.g. <code>["DateTime"] = "java.time.OffsetDateTime"</code>. With <code>genType = "schema"</code>, a schema with <code>ID</code> needs one for it too, e.g. <code>["ID"] = "String"</code>.</td>
        </tr>
        <tr>
         <td><code>imports</code></td>

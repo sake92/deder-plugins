@@ -129,6 +129,8 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
       </tbody>
      </table>
+     <p>Enable it only for the modules that need it, or give each its own <code>packageName</code>. Two modules with the same package and object name, e.g. a module and its test module with <code>defaults { enabled = true }</code>, hide each other's values at runtime.</p>
+     <p>A key of <code>extra</code> with the name of another field replaces it, e.g. <code>["moduleVersion"] = "1.2.3"</code>. An empty value is kept.</p>
      <p>A key of <code>extra</code> that is not a plain name, like <code>build-number</code>, is in backticks in Scala. In Java it is only in <code>toMap()</code>.</p>
      <h2 id="properties-file">Properties file<a href="#properties-file" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Set <code>propertiesFile</code> to also write the values to a file in the module's resources. It ends up on the classpath and in the jar:</p>
