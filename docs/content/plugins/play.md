@@ -14,7 +14,7 @@ Add both packages to your project's `PklProject`, next to Deder's (see [Pkl pack
 
 ```pkl
 dependencies {
-  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.29.0" }
   ["play"] { uri = "package://sake92.github.io/deder-plugins/pkl/play@<version>" }
   ["twirl"] { uri = "package://sake92.github.io/deder-plugins/pkl/twirl@<version>" }
 }

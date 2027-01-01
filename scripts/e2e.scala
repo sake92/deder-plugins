@@ -57,7 +57,7 @@ class Project(plugin: String, version: String, val dir: os.Path) {
       "PklProject",
       s"""amends "pkl:Project"
          |dependencies {
-         |  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+         |  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.29.0" }
          |  ["$plugin"] = import("$root/deder-$plugin/pkl/PklProject")
          |}
          |""".stripMargin

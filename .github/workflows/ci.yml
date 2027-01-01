@@ -57,13 +57,9 @@ jobs:
       - name: Test Deder
         run: deder exec -t test
       - name: End-to-end checks
-        id: e2e
-        # They run on the released Deder 0.28.0, which cannot load plugins with config value tasks.
-        # Remove this when they run on a newer Deder.
-        continue-on-error: true
         run: scala-cli scripts/e2e.scala
       - name: Deder output
-        if: failure() || steps.e2e.outcome == 'failure'
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: deder-logs

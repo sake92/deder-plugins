@@ -17,7 +17,7 @@ Add the plugin's package to your project's `PklProject`, next to Deder's (see [P
 
 ```pkl
 dependencies {
-  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.29.0" }
   ["pkl"] { uri = "package://sake92.github.io/deder-plugins/pkl/pkl@0.9.0" }
 }
 ```

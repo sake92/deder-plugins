@@ -13,9 +13,11 @@ trap cleanup EXIT
 (cd "$plugin_dir/examples/consumer" && cp -R PklProject deder.pkl app app-test core core-test legacy legacy-test "$fixture/")
 (cd "$repo_dir" && deder exec -t publishLocal -m deder-stryker4s)
 cd "$fixture"
-# The plugin needs a Deder newer than 0.28.0. To test with a local build, set e.g. "localPath=/path/to/server.jar"
-mkdir -p .deder
-echo "${DEDER_SERVER_PROPERTIES:-version=early-access}" > .deder/server.properties
+# To test with a local Deder build, set e.g. DEDER_SERVER_PROPERTIES="localPath=/path/to/server.jar"
+if [[ -n "${DEDER_SERVER_PROPERTIES:-}" ]]; then
+  mkdir -p .deder
+  echo "$DEDER_SERVER_PROPERTIES" > .deder/server.properties
+fi
 
 expect() {
   if [[ "$1" != *"$2"* ]]; then
