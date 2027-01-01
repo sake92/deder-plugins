@@ -68,4 +68,8 @@ class BuildInfoConfigNormalizerSuite extends FunSuite {
       assert(error.getMessage.contains("module my-module") && error.getMessage.contains(path), error.getMessage)
     }
   }
+
+  test("an extra key keeps an empty value, e.g. of an environment variable that is not set") {
+    assertEquals(resolve("""config { defaults { extra { ["ciBuild"] = "" } } }""").extra, Map("ciBuild" -> ""))
+  }
 }

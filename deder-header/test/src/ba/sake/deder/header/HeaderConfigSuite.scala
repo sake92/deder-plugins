@@ -75,7 +75,14 @@ class HeaderConfigSuite extends munit.FunSuite {
     val resolved = resolve(
       """config { defaults { license = "MIT"; text = "\n  Proprietary\n" } }"""
     )
-    assertEquals(resolved.headerText, Right("Proprietary"))
+    assertEquals(resolved.headerText, Right("  Proprietary"))
+  }
+
+  test("custom text keeps its indentation, without blank lines around it") {
+    def headerText(text: String) = resolve(s"""config { defaults { license = "MIT"; text = "$text" } }""").headerText
+    assertEquals(headerText("""  SPDX\n\n  Copyright\n"""), Right("  SPDX\n\n  Copyright"))
+    assertEquals(headerText("""\r\n \t\n  SPDX\r\n"""), Right("  SPDX"))
+    assert(headerText(""" \n """).exists(_.startsWith("Permission is hereby granted")))
   }
 
   test("config errors") {

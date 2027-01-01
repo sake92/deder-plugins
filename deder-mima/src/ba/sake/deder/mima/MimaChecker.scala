@@ -74,7 +74,8 @@ object MimaChecker {
 
   private def report(direction: String, problem: Problem, affectedVersion: String): ReportedProblem = {
     val problemType = problem.getClass.getSimpleName
-    val suggestion = s"""new ProblemFilter { problem = "$problemType"; name = "${problem.matchName.value}" }"""
+    // Without a type name, which would need the name the user imported the schema with
+    val suggestion = s"""new { problem = "$problemType"; name = "${problem.matchName.value}" }"""
     ReportedProblem(direction, problem.description(affectedVersion), suggestion)
   }
 

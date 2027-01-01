@@ -13,7 +13,7 @@ class Smithy4sPluginImpl extends DederPlugin {
       val codegenConfig = Smithy4sTasks.configTask(config)
       val sourceGenerator =
         Smithy4sTasks.sourceGeneratorTask(config, sourceFiles, codegenConfig, params.coreTasks.allDependencies)
-      val resourceGenerator = Smithy4sTasks.resourceGeneratorTask(sourceGenerator, codegenConfig)
+      val resourceGenerator = Smithy4sTasks.resourceGeneratorTask(sourceFiles, sourceGenerator, codegenConfig)
       Right(PluginSetup(Seq(sourceFiles, codegenConfig, sourceGenerator, resourceGenerator)))
     } catch {
       case error: Exception => Left(s"Failed to initialize smithy4s plugin config: ${error.getMessage}")

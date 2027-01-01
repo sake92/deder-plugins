@@ -62,7 +62,7 @@ class MimaCheckerSuite extends munit.FunSuite {
     assert(problem.description.contains("removed"), problem.description)
     assertEquals(
       problem.filterSuggestion,
-      """new ProblemFilter { problem = "DirectMissingMethodProblem"; name = "lib.Api.removed" }"""
+      """new { problem = "DirectMissingMethodProblem"; name = "lib.Api.removed" }"""
     )
   }
 

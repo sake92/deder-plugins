@@ -74,7 +74,7 @@ private[owasp] object OwaspTask {
             os.makeDir.all(report)
             val args = arguments(settings, ctx.module.id, jars, report, data, ctx.projectRoot)
             val key = sys.env.get("NVD_API_KEY").filter(_.nonEmpty).toSeq.flatMap(k => Seq("--nvdApiKey", k))
-            val cmd = Seq("java", "-cp", toolClasspath.mkString(java.io.File.pathSeparator), "org.owasp.dependencycheck.App") ++ args ++ key
+            val cmd = Seq((os.Path(sys.props("java.home")) / "bin" / "java").toString, "-cp", toolClasspath.mkString(java.io.File.pathSeparator), "org.owasp.dependencycheck.App") ++ args ++ key
             val channel = FileChannel.open((data / ".deder.lock").toNIO, StandardOpenOption.CREATE, StandardOpenOption.WRITE)
             try {
               // File locks are process-wide; serialize threads in this JVM as well.

@@ -36,7 +36,7 @@ class ModuleConfig {
   copyrightYear: String? = null
   /// Write only an `SPDX-License-Identifier` line instead of the license notice.
   spdx: Boolean = false
-  /// Custom header text, written as is inside the comment. Takes precedence over `license`.
+  /// Custom header text, written as is inside the comment, without blank lines around it. Takes precedence over `license`.
   text: String? = null
   commentStyle: CommentStyle = "block"
   /// Globs of source files to skip, relative to the module root, e.g. "src/generated/**".

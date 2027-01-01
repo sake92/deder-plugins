@@ -119,11 +119,13 @@ object BuildInfoGenerationTasks {
       timestamp: Option[Long]
   ): Seq[Constant] = {
     def string(name: String, value: String) = Constant(name, isLong = false, value)
-    Seq(string("moduleName", moduleName), string("moduleVersion", moduleVersion)) ++
+    val builtIn = Seq(string("moduleName", moduleName), string("moduleVersion", moduleVersion)) ++
       config.scalaVersion.map(string("scalaVersion", _)) ++
       Seq(string("javaVersion", System.getProperty("java.version"))) ++
       gitHash.map(string("gitHead", _)) ++
-      timestamp.map(t => Constant("builtAtMillis", isLong = true, t.toString)) ++
+      timestamp.map(t => Constant("builtAtMillis", isLong = true, t.toString))
+    // An extra key with the name of a built-in one replaces it
+    builtIn.filterNot(c => config.extra.contains(c.name)) ++
       config.extra.toSeq.sortBy(_._1).map((key, value) => string(key, value))
   }
 

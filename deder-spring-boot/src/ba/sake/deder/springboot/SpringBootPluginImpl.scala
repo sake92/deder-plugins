@@ -11,10 +11,11 @@ class SpringBootPluginImpl extends DederPlugin {
       val config = ctx.evaluateConfig(classOf[Springboot]).config
       val core = ctx.coreTasks
       val jarConfig = SpringBootTasks.configTask(config)
-      val jar = SpringBootTasks.jarTask(config, core.runClasspath, core.mainClass, jarConfig)
+      val moduleJars = SpringBootTasks.moduleJarsTask(core.jar)
+      val jar = SpringBootTasks.jarTask(config, moduleJars, core.runClasspath, core.mainClass, jarConfig)
       val runConfig = SpringBootTasks.runConfigTask(config)
       val run = SpringBootTasks.runTask(config, jar, core.javaHome, runConfig)
-      Right(PluginSetup(Seq(jarConfig, runConfig, jar, run)))
+      Right(PluginSetup(Seq(jarConfig, runConfig, moduleJars, jar, run)))
     } catch {
       case error: Exception =>
         Left(s"Failed to initialize spring-boot plugin config: ${error.getMessage}")

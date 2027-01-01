@@ -46,7 +46,8 @@ private[microbench] object MicrobenchTasks {
             ctx.log.error(message)
             throw IllegalArgumentException(message)
           }
-          val sources = sourceFiles.filter(p => p.ext == "scala" && os.isFile(p)).map(os.read(_))
+          val sources = sourceFiles.filter(p => p.ext == "scala" && os.isFile(p))
+            .map(p => p.relativeTo(ctx.projectRoot).toString -> os.read(p))
           val (found, warnings) = BenchmarkScanner.benchmarkClasses(sources)
           warnings.foreach(w => ctx.log.warn(w))
           val classes =
