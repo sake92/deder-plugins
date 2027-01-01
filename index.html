@@ -46,12 +46,12 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <h1 id="deder-plugins">Deder Plugins<a href="#deder-plugins" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <p>Official plugins for the <a href="https://sake92.github.io/deder/">Deder build tool</a>.</p>
      <h2 id="using-a-plugin">Using a Plugin<a href="#using-a-plugin" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>Each plugin's config schema is a <a href="https://sake92.github.io/deder/reference/pkl-project.html">Pkl package</a> (needs Deder 0.28.0 or newer). Add it to your project's <code>PklProject</code>, next to Deder's:</p>
+     <p>Each plugin's config schema is a <a href="https://sake92.github.io/deder/reference/pkl-project.html">Pkl package</a> (plugins 0.10.0 need Deder 0.29.0 or newer). Add it to your project's <code>PklProject</code>, next to Deder's:</p>
      <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-meta">amends <span class="hljs-string">"pkl:Project"</span></span>
 
 <span class="hljs-property">dependencies</span> {
   [<span class="hljs-string">"deder"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder/pkl/config@0.29.0"</span> }
-  [<span class="hljs-string">"build-info"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder-plugins/pkl/build-info@0.9.0"</span> }
+  [<span class="hljs-string">"build-info"</span>] { <span class="hljs-property">uri</span> = <span class="hljs-string">"package://sake92.github.io/deder-plugins/pkl/build-info@0.10.0"</span> }
 }
 </code></pre>
      <p>Then import its config in <code>deder.pkl</code>, and add it in the <code>plugins</code> listing:</p>
@@ -68,9 +68,8 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 </code></pre>
      <p>A release publishes only the plugins that changed, so their latest versions can differ: each plugin's page shows its own. A plugin's package depends on the oldest Deder version it supports: a project on a newer Deder uses its own. For Deder 0.27 and older, plugin schemas were imported from URLs, e.g. <code>https://sake92.github.io/deder-plugins/config/deder-build-info/v0.8.0/BuildInfoPlugin.pkl</code>.</p>
      <p>Each plugin also has an <code>examples/</code> folder in this GitHub repository.</p>
-     <h3 id="snapshot-only-plugins">Snapshot-only plugins<a href="#snapshot-only-plugins" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h3>
-     <p>Only the most used plugins are released to Maven Central. These are published only as snapshots: Avro, Caliban, Header, JaCoCo, japicmp, Java Format, JMH, mdoc, missinglink, OWASP Dependency-Check, Play, Protobuf, Scoverage, Smithy4s, Sourcegen, Spring Boot, Stryker4s and Twirl.</p>
-     <p>To use a snapshot, add the Sonatype snapshots repository to your <code>deder.pkl</code>:</p>
+     <h3 id="snapshots">Snapshots<a href="#snapshots" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h3>
+     <p>Every push to <code>main</code> publishes snapshots of all plugins. To use one, set the plugin's <code>version</code> and add the Sonatype snapshots repository to your <code>deder.pkl</code>:</p>
      <pre><code class="language-pkl hljs" data-highlighted="yes"><span class="hljs-property">repositories</span> {
   <span class="hljs-keyword">new</span> <span class="hljs-property">MavenRepository</span> { <span class="hljs-property">url</span> = <span class="hljs-string">"https://central.sonatype.com/repository/maven-snapshots/"</span> }
 }
@@ -304,7 +303,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
          <ul>
           <li><a href="#using-a-plugin">Using a Plugin</a>
            <ul>
-            <li><a href="#snapshot-only-plugins">Snapshot-only plugins</a></li>
+            <li><a href="#snapshots">Snapshots</a></li>
            </ul></li>
           <li><a href="#available-plugins">Available Plugins</a></li>
          </ul></li>
