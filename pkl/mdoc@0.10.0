@@ -1,0 +1,20 @@
+{
+  "name": "mdoc",
+  "packageUri": "package://sake92.github.io/deder-plugins/pkl/mdoc@0.10.0",
+  "version": "0.10.0",
+  "packageZipUrl": "https://github.com/sake92/deder-plugins/releases/download/v0.10.0/mdoc@0.10.0.zip",
+  "packageZipChecksums": {
+    "sha256": "3e2cf3dba8a10f535a1d7701fea1e73e61b2a332be6e47599b5b658dfe849bf2"
+  },
+  "dependencies": {
+    "deder": {
+      "uri": "package://sake92.github.io/deder/pkl/config@0.29.0",
+      "checksums": {
+        "sha256": "3088ea2e2477d7074e8c02815137405e101bfc08e146d5a0d49dd440d53f11a4"
+      }
+    }
+  },
+  "sourceCode": "https://github.com/sake92/deder-plugins",
+  "license": "Apache-2.0",
+  "authors": []
+}

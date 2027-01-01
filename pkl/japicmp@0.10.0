@@ -1,0 +1,20 @@
+{
+  "name": "japicmp",
+  "packageUri": "package://sake92.github.io/deder-plugins/pkl/japicmp@0.10.0",
+  "version": "0.10.0",
+  "packageZipUrl": "https://github.com/sake92/deder-plugins/releases/download/v0.10.0/japicmp@0.10.0.zip",
+  "packageZipChecksums": {
+    "sha256": "7890e4f18f71af17aa2303283f795eac813e4d0419706f15ea2ee79985297b55"
+  },
+  "dependencies": {
+    "deder": {
+      "uri": "package://sake92.github.io/deder/pkl/config@0.29.0",
+      "checksums": {
+        "sha256": "3088ea2e2477d7074e8c02815137405e101bfc08e146d5a0d49dd440d53f11a4"
+      }
+    }
+  },
+  "sourceCode": "https://github.com/sake92/deder-plugins",
+  "license": "Apache-2.0",
+  "authors": []
+}
