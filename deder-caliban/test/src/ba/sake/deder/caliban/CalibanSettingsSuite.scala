@@ -11,7 +11,7 @@ class CalibanSettingsSuite extends munit.FunSuite {
   test("defaults: a client in package caliban, from graphql/") {
     val settings = CalibanSettings.resolve("api", Seq("src"), config(""))
     assertEquals(settings.enabled, true)
-    assertEquals(settings.calibanVersion, "3.2.1")
+    assertEquals(settings.calibanVersion, "3.3.1")
     assertEquals(settings.inputDirs, Seq("graphql"))
     assertEquals(settings.schemas, Seq.empty)
     assertEquals(settings.codegen.genType, "client")

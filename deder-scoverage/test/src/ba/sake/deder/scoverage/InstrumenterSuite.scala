@@ -5,7 +5,7 @@ import java.io.File
 class InstrumenterSuite extends munit.FunSuite {
 
   private val root = os.root / "project"
-  private val noExcludes = ResolvedScoverageConfig(true, "2.5.2", Seq.empty, Seq.empty, 0, 0)
+  private val noExcludes = ResolvedScoverageConfig(true, "2.5.3", Seq.empty, Seq.empty, 0, 0)
 
   private def args(scalaVersion: String, config: ResolvedScoverageConfig = noExcludes, scalacOptions: Seq[String] = Seq.empty) =
     Instrumenter.compilerArgs(

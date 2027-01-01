@@ -29,7 +29,7 @@ plugins {
     config {
       defaults {
         jdbcUrl = "jdbc:h2:./database"
-        jdbcDeps { "com.h2database:h2:2.5.252" }
+        jdbcDeps { "com.h2database:h2:2.6.260" }
         schemaMappings { ["PUBLIC"] = "example.db" }
       }
     }

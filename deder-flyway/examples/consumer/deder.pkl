@@ -8,7 +8,7 @@ plugins {
       defaults {
         url = "jdbc:h2:./target/example-db"
         user = "sa"
-        jdbcDeps { "com.h2database:h2:2.5.252" }
+        jdbcDeps { "com.h2database:h2:2.6.260" }
       }
     }
   }

@@ -12,7 +12,7 @@ repositories {
 
 plugins {
   new MiMa.MimaPlugin {
-    version = "0.7.1-SNAPSHOT"
+    version = "0.9.1-SNAPSHOT"
     config {
       defaults {
         previousVersions { "0.1.0" }

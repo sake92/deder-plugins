@@ -37,7 +37,7 @@ Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... 
 | `tags` | empty listing | Client tags; empty includes all tags |
 | `input` | first resource directory + `/openapi.json` | OpenAPI document, JSON Schema file, or JSON Schema directory; or an `http(s)://` URL of an OpenAPI document or JSON Schema |
 | `targetDir` | first source directory | Output base directory |
-| `version` | `"0.10.0"` | OpenAPI4s CLI version |
+| `version` | `"0.11.0"` | OpenAPI4s CLI version |
 | `extraArgs` | empty listing | Arguments appended as is to the CLI command, e.g. `new { "--enumFallback" }` |
 
 Set `framework = "none"` or `client = "none"` to omit those CLI options. Generated files can contain hand-written changes, so review regeneration before committing.

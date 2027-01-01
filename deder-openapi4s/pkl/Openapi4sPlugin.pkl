@@ -29,7 +29,7 @@ class ModuleConfig {
   tags: Listing<String> = new {}
   input: String? = null
   targetDir: String? = null
-  version: String = "0.10.0"
+  version: String = "0.11.0"
   /// Arguments appended as is to the OpenAPI4s CLI command, e.g. `new { "--enumFallback" }`,
   /// for CLI options this plugin has no dedicated field for.
   extraArgs: Listing<String> = new {}

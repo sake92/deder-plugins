@@ -230,7 +230,7 @@ def checkPlay(p: Project): Unit = {
 def checkProtobuf(p: Project): Unit = {
   val out = p.out("m", "protobufGenerate")
   val descriptor = p.out("m", "protobufGenerateResources") / "resources/app.desc"
-  val protoc = """protoc { kind = "binary-maven"; dependency = "com.google.protobuf:protoc:4.36.2" }"""
+  val protoc = """protoc { kind = "binary-maven"; dependency = "com.google.protobuf:protoc:4.37.1" }"""
   p.write("protobuf/app.proto", "syntax = \"proto3\";\npackage x;\nmessage One { string a = 1; }\n")
   p.configure(JavaModule, s"""$protoc; descriptor { fileName = "app.desc" }""")
   p.build("-t", "protobufGenerateResources")

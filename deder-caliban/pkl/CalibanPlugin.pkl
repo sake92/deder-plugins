@@ -4,7 +4,7 @@ import "@deder/DederPlugins.pkl" as P
 
 class CalibanPlugin extends P.DederPlugin {
   id = "caliban"
-  version: String = "0.7.1-SNAPSHOT"
+  version: String = "0.9.1-SNAPSHOT"
   deps {
     "ba.sake::deder-caliban:\(version)"
   }
@@ -24,7 +24,7 @@ typealias GenType = "client" | "schema"
 class ModuleConfig {
   enabled: Boolean = true
   /// Caliban codegen version. Keep it equal to the version of the Caliban libraries the module depends on.
-  calibanVersion: String(!isEmpty) = "3.2.1"
+  calibanVersion: String(!isEmpty) = "3.3.1"
   /// Directories with `.graphql` schema files, relative to the module root.
   /// Empty means `graphql`, or `src/main/graphql` (`src/test/graphql`) for modules with the Maven layout.
   inputDirs: Listing<String> = new {}

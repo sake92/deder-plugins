@@ -4,7 +4,7 @@ import "@deder/DederPlugins.pkl" as P
 
 class Smithy4sPlugin extends P.DederPlugin {
   id = "smithy4s"
-  version: String = "0.7.1-SNAPSHOT"
+  version: String = "0.9.1-SNAPSHOT"
   deps {
     "ba.sake::deder-smithy4s:\(version)"
   }

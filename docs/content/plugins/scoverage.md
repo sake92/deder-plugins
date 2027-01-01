@@ -70,7 +70,7 @@ Set fields in `defaults`, for all modules, or in `modules { ["module-id"] { ... 
 | Field | Default | Purpose |
 |-------|---------|---------|
 | `enabled` | `true` | Instrument this module. A disabled module is still compiled normally and its tests still run. |
-| `scoverageVersion` | `"2.5.2"` | Scoverage compiler plugin and runtime version, for Scala 2 only. |
+| `scoverageVersion` | `"2.5.3"` | Scoverage compiler plugin and runtime version, for Scala 2 only. |
 | `excludedPackages` | `{}` | Regexes of fully qualified class, object and package names not to instrument. |
 | `excludedFiles` | `{}` | Regexes of source file paths not to instrument. |
 | `minimumStatementCoverage` | `0` | Fail `scoverageReport` below this statement coverage, in percent. |

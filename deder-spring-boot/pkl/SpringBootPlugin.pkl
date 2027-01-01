@@ -4,7 +4,7 @@ import "@deder/DederPlugins.pkl" as P
 
 class SpringBootPlugin extends P.DederPlugin {
   id = "spring-boot"
-  version: String = "0.7.1-SNAPSHOT"
+  version: String = "0.9.1-SNAPSHOT"
   deps {
     "ba.sake::deder-spring-boot:\(version)"
   }

@@ -68,7 +68,7 @@ plugins {
       defaults {
         protoc {
           kind = "binary-maven"
-          dependency = "com.google.protobuf:protoc:4.36.2"
+          dependency = "com.google.protobuf:protoc:4.37.1"
         }
         plugins {
           new {

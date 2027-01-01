@@ -22,7 +22,7 @@ class CalibanTasksSuite extends munit.FunSuite {
   )
 
   private def settings(schemas: SchemaSettings*) =
-    CalibanSettings(enabled = true, calibanVersion = "3.2.1", inputDirs = Seq("graphql"), codegen, schemas)
+    CalibanSettings(enabled = true, calibanVersion = "3.3.1", inputDirs = Seq("graphql"), codegen, schemas)
 
   private def file(path: String) = SchemaSettings(Some(path), None, Seq.empty, None, None, codegen)
 

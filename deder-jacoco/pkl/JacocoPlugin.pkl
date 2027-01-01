@@ -4,7 +4,7 @@ import "@deder/DederPlugins.pkl" as P
 
 class JacocoPlugin extends P.DederPlugin {
   id = "jacoco"
-  version: String = "0.7.1-SNAPSHOT"
+  version: String = "0.9.1-SNAPSHOT"
   deps { "ba.sake::deder-jacoco:\(version)" }
   config: JacocoPluginConfig = new {}
 }

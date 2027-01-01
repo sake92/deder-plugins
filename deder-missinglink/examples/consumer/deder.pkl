@@ -8,7 +8,7 @@ import "@missinglink/MissinglinkPlugin.pkl" as ML
 // The check fails: Curator 2.13.0 was built against an old Guava, and Guava 33 wins on the run classpath.
 plugins {
   new ML.MissinglinkPlugin {
-    version = "0.7.1-SNAPSHOT"
+    version = "0.9.1-SNAPSHOT"
     config {
       defaults {
         // Curator's calls are in a dependency, not in this module's code

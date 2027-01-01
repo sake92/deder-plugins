@@ -31,13 +31,15 @@ plugins {
         password = read?("env:DB_PASSWORD") ?? ""
         jdbcDeps {
           "org.postgresql:postgresql:42.7.4"
-          "org.flywaydb:flyway-database-postgresql:11.8.2"
+          "org.flywaydb:flyway-database-postgresql:13.15.0"
         }
       }
     }
   }
 }
 ```
+
+The plugin uses Flyway 13.15.0. Flyway's database modules, like `flyway-database-postgresql`, must have the same version.
 
 Secrets are plain Pkl values; use `read?("env:...")` to read them from environment variables.
 

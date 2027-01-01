@@ -45,31 +45,41 @@ object CalibanWorker {
       props.stringPropertyNames.asScala.toList.sorted.collect {
         case key if key.startsWith(prefix) => key.stripPrefix(prefix) -> props.getProperty(key)
       }
-    val options = Options(
-      schemaPath = props.getProperty("schemaPath"),
-      toPath = props.getProperty("toPath"),
-      fmtPath = opt("fmtPath"),
-      headers = Option(prefixed("header.").map((name, value) => Header(name, value))).filter(_.nonEmpty),
-      packageName = opt("packageName"),
-      clientName = opt("clientName"),
-      genView = bool("genView"),
-      effect = opt("effect"),
-      scalarMappings = Option(prefixed("scalar.").toMap).filter(_.nonEmpty),
-      imports = Option(prefixed("import.").map(_._2)).filter(_.nonEmpty),
-      abstractEffectType = bool("abstractEffectType"),
-      splitFiles = bool("splitFiles"),
-      enableFmt = bool("enableFmt"),
-      extensibleEnums = bool("extensibleEnums"),
-      preserveInputNames = bool("preserveInputNames"),
-      supportIsRepeatable = bool("supportIsRepeatable"),
-      addDerives = bool("addDerives"),
-      envForDerives = opt("envForDerives"),
-      excludeDeprecated = bool("excludeDeprecated"),
-      supportDeprecatedArgs = bool("supportDeprecatedArgs")
+    // in the order of Options' parameters
+    val options = makeOptions(
+      props.getProperty("schemaPath"),
+      props.getProperty("toPath"),
+      opt("fmtPath"),
+      Option(prefixed("header.").map((name, value) => Header(name, value))).filter(_.nonEmpty),
+      opt("packageName"),
+      opt("clientName"),
+      bool("genView"),
+      opt("effect"),
+      Option(prefixed("scalar.").toMap).filter(_.nonEmpty),
+      Option(prefixed("import.").map(_._2)).filter(_.nonEmpty),
+      bool("abstractEffectType"),
+      bool("splitFiles"),
+      bool("enableFmt"),
+      bool("extensibleEnums"),
+      bool("preserveInputNames"),
+      bool("supportIsRepeatable"),
+      bool("addDerives"),
+      opt("envForDerives"),
+      bool("excludeDeprecated"),
+      bool("supportDeprecatedArgs")
     )
     val genType = if props.getProperty("genType") == "schema" then Codegen.GenType.Schema else Codegen.GenType.Client
     zio.Unsafe.unsafe { implicit unsafe =>
       zio.Runtime.default.unsafe.run(Codegen.generate(options, genType)).getOrThrowFiberFailure()
     }
+  }
+
+  /** The module chooses the Caliban version, and newer ones add options at the end: 3.3 has one more than 3.2. So this
+    * calls the constructor of the version on the classpath, and leaves out the options that the plugin doesn't know.
+    */
+  private def makeOptions(known: Any*): Options = {
+    val constructor = classOf[Options].getConstructors.head
+    val args = known.padTo(constructor.getParameterCount, None).map(_.asInstanceOf[AnyRef])
+    constructor.newInstance(args*).asInstanceOf[Options]
   }
 }

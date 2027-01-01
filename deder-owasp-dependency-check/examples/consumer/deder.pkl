@@ -4,7 +4,7 @@ import "@owasp-dependency-check/OwaspPlugin.pkl" as OWASP
 
 plugins {
   new OWASP.OwaspPlugin {
-    version = "0.7.1-SNAPSHOT"
+    version = "0.9.1-SNAPSHOT"
   }
 }
 modules {

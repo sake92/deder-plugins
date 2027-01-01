@@ -24,8 +24,8 @@ modules {
     scalaVersion = "3.9.0"
     mainClass = "example.Main"
     deps {
-      "com.github.ghostdogpr::caliban-client:3.2.1"
-      "com.github.ghostdogpr::caliban:3.2.1"
+      "com.github.ghostdogpr::caliban-client:3.3.1"
+      "com.github.ghostdogpr::caliban:3.3.1"
     }
   }
 }

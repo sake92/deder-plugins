@@ -5,7 +5,7 @@ class ScoverageTasksSuite extends munit.FunSuite {
   private val root = os.root / "project"
 
   private def module(id: String) =
-    InstrumentedModule(id, "3.9.0", "2.5.2", root / id / "classes", root / id / "instrumented", root / id / "data",
+    InstrumentedModule(id, "3.9.0", "2.5.3", root / id / "classes", root / id / "instrumented", root / id / "data",
       Seq(root / id / "src"))
 
   test("instrumented classes come right before the classes they shadow") {
@@ -28,7 +28,7 @@ class InstrumentedModuleJsonSuite extends munit.FunSuite {
 
   test("instrumented modules round-trip through JSON") {
     val root = os.root / "p"
-    val m = InstrumentedModule("a", "3.9.0", "2.5.2", root / "c", root / "i", root / "d", Seq(root / "s1", root / "s2"))
+    val m = InstrumentedModule("a", "3.9.0", "2.5.3", root / "c", root / "i", root / "d", Seq(root / "s1", root / "s2"))
     assertEquals(m.toJson().parseJson[InstrumentedModule], m)
   }
 }
